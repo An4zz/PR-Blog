@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type Ref } from 'react'
+import { useEffect, useRef, useState, type Ref, type TouchEventHandler } from 'react'
+import { useDraggable } from '@dnd-kit/core'
 import { Link, useNavigate } from 'react-router-dom'
 import ErrorNote from './ErrorNote'
 import Icon from './Icon'
@@ -6,6 +7,7 @@ import ItemThumb from './ItemThumb'
 import PageHeader from './PageHeader'
 import TimeField from './TimeField'
 import { SunCount } from './TripCard'
+import { DragArea, DropSection } from './TripDrag'
 import TripItemPicker from './TripItemPicker'
 import TripMap from './TripMap'
 import TripPeople from './TripPeople'
@@ -54,7 +56,7 @@ import type {
 type Save = (change: () => Promise<void>) => Promise<boolean>
 
 /** A trip being planned: a shared ideas list and a card for each day. */
-export default function TripPlan({ trip }: { trip: TripWithDetails }) {
+export default function TripPlan({ trip: saved }: { trip: TripWithDetails }) {
   const navigate = useNavigate()
   const { viewer } = useAuth()
   const { reload } = useTrips()
@@ -63,12 +65,28 @@ export default function TripPlan({ trip }: { trip: TripWithDetails }) {
     null
   )
   const [showPeople, setShowPeople] = useState(false)
+  // An item just dropped on a day stays there while the move is saved.
+  const [moving, setMoving] = useState<{ id: string; day_id: string | null } | null>(
+    null
+  )
+  const trip = moving
+    ? {
+        ...saved,
+        items: saved.items.map((i) => (i.id === moving.id ? { ...i, ...moving } : i)),
+      }
+    : saved
 
   const save: Save = (change) =>
     run(async () => {
       await change()
       await reload()
     })
+
+  async function moveItem(item: TripItem, day_id: string | null) {
+    setMoving({ id: item.id, day_id })
+    await save(() => updateItem(item.id, { day_id }))
+    setMoving(null)
+  }
 
   const organizer = isOrganizer(trip, viewer)
   const me = trip.members.find((m) => m.user_id === viewer.userId)
@@ -151,64 +169,67 @@ export default function TripPlan({ trip }: { trip: TripWithDetails }) {
       <div className="mx-auto flex w-full max-w-[77.5rem] flex-col gap-4 px-4 pb-10 pt-5 md:px-6 md:pb-16 md:pt-8">
         <ErrorNote message={error} />
 
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-          <section
-            aria-labelledby="ideas"
-            className="flex flex-col gap-3 rounded-2xl bg-sun p-3.5 lg:w-[22rem] lg:shrink-0"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <h2 id="ideas" className={sectionTitle}>
-                Ideas
-              </h2>
+        <DragArea items={trip.items} onMove={moveItem}>
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+            <DropSection
+              dayId={null}
+              labelledBy="ideas"
+              className="flex flex-col gap-3 rounded-2xl bg-sun p-3.5 lg:w-[22rem] lg:shrink-0"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h2 id="ideas" className={sectionTitle}>
+                  Ideas
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setPicker({ dayId: null, title: 'Add an idea' })}
+                  className={primaryButton}
+                >
+                  Add idea
+                </button>
+              </div>
+              {ideas.length === 0 ? (
+                <p>
+                  {trip.items.length === 0
+                    ? 'Add places and plans here, then move them to a day.'
+                    : 'Every idea has a day.'}
+                </p>
+              ) : (
+                <ul className="flex flex-col gap-2">
+                  {ideas.map((item) => (
+                    <Item key={item.id} item={item} trip={trip} save={save} busy={busy} />
+                  ))}
+                </ul>
+              )}
+            </DropSection>
+
+            <div className="grid min-w-0 flex-1 grid-cols-1 items-start gap-4 md:grid-cols-2">
+              {trip.days.map((day, i) => (
+                <Day
+                  key={day.id}
+                  ref={i === todayIndex ? todayRef : undefined}
+                  day={day}
+                  index={i}
+                  trip={trip}
+                  isToday={i === todayIndex}
+                  canTick={started}
+                  save={save}
+                  busy={busy}
+                  onAdd={() => setPicker({ dayId: day.id, title: `Add to day ${i + 1}` })}
+                />
+              ))}
               <button
                 type="button"
-                onClick={() => setPicker({ dayId: null, title: 'Add an idea' })}
-                className={primaryButton}
+                disabled={busy}
+                onClick={() => save(() => addDay(trip))}
+                className={`border-dashed ${secondaryButton}`}
               >
-                Add idea
+                <Icon name="plus" size={20} />
+                Add a day
               </button>
             </div>
-            {ideas.length === 0 ? (
-              <p>
-                {trip.items.length === 0
-                  ? 'Add places and plans here, then move them to a day.'
-                  : 'Every idea has a day.'}
-              </p>
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {ideas.map((item) => (
-                  <Item key={item.id} item={item} trip={trip} save={save} busy={busy} />
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <div className="grid min-w-0 flex-1 grid-cols-1 items-start gap-4 md:grid-cols-2">
-            {trip.days.map((day, i) => (
-              <Day
-                key={day.id}
-                ref={i === todayIndex ? todayRef : undefined}
-                day={day}
-                index={i}
-                trip={trip}
-                isToday={i === todayIndex}
-                canTick={started}
-                save={save}
-                busy={busy}
-                onAdd={() => setPicker({ dayId: day.id, title: `Add to day ${i + 1}` })}
-              />
-            ))}
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => save(() => addDay(trip))}
-              className={`border-dashed ${secondaryButton}`}
-            >
-              <Icon name="plus" size={20} />
-              Add a day
-            </button>
           </div>
-        </div>
+        </DragArea>
 
         {picker && (
           <TripItemPicker trip={trip} {...picker} onClose={() => setPicker(null)} />
@@ -250,9 +271,10 @@ function Day({
   const next = trip.days[index + 1]
 
   return (
-    <section
+    <DropSection
       ref={ref}
-      aria-labelledby={`day-${day.id}`}
+      dayId={day.id}
+      labelledBy={`day-${day.id}`}
       className={`flex flex-col gap-3 p-3.5 ${card} ${
         isToday ? 'bg-sun!' : items.length === 0 ? 'border-slate-200!' : ''
       }`}
@@ -370,7 +392,7 @@ function Day({
           ))}
         </ul>
       )}
-    </section>
+    </DropSection>
   )
 }
 
@@ -392,12 +414,25 @@ function Item({
   const [editing, setEditing] = useState(false)
   const [note, setNote] = useState('')
   const [time, setTime] = useState<string | null>(null)
+  const { setNodeRef, listeners, isDragging } = useDraggable({
+    id: item.id,
+    disabled: busy,
+  })
   const place = locationOf(item, locations)
   const liked = viewer.userId !== null && item.likes.includes(viewer.userId)
 
   return (
     <li
-      className={`flex flex-col gap-2.5 rounded-lg p-3 ${item.day_id ? 'bg-mist' : 'bg-white'}`}
+      ref={setNodeRef}
+      // A mouse can drag the whole card; a finger needs the grip, so that swiping
+      // over a card still scrolls the page.
+      onMouseDown={(e) => {
+        const control = 'a, button, input, select, textarea, label'
+        if (!(e.target as Element).closest(control)) listeners?.onMouseDown?.(e)
+      }}
+      className={`flex flex-col gap-2.5 rounded-lg p-3 pointer-fine:cursor-grab ${
+        item.day_id ? 'bg-mist' : 'bg-white'
+      } ${isDragging ? 'opacity-40' : ''}`}
     >
       <div className="flex items-start gap-3">
         {canTick && (
@@ -453,6 +488,13 @@ function Item({
       </div>
 
       <div className="flex items-center gap-2">
+        <span
+          title="Drag to another day"
+          onTouchStart={listeners?.onTouchStart as TouchEventHandler}
+          className="-ml-2 flex h-11 w-9 shrink-0 cursor-grab touch-none select-none items-center justify-center [&_svg]:stroke-[3.5]"
+        >
+          <Icon name="grip" size={24} />
+        </span>
         <select
           aria-label={`Move ${item.name}`}
           value={item.day_id ?? ''}
