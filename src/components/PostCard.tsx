@@ -29,7 +29,7 @@ export default function PostCard({ post, onEdit, onChanged }: Props) {
         <span className="font-semibold text-slate-900">{post.author_name}</span>
         <RatingStars value={post.rating} size="sm" />
       </div>
-      <span className="text-xs text-slate-400">
+      <span className="text-xs text-slate-500">
         {new Date(post.created_at).toLocaleDateString()}
       </span>
 
@@ -47,7 +47,7 @@ export default function PostCard({ post, onEdit, onChanged }: Props) {
               type="button"
               onClick={() => setLightboxIndex(i)}
               className="cursor-zoom-in"
-              aria-label="Expand photo"
+              aria-label={`Expand photo ${i + 1} of ${post.photo_urls.length} from ${post.author_name}’s review`}
             >
               <img
                 src={url}
@@ -73,7 +73,8 @@ export default function PostCard({ post, onEdit, onChanged }: Props) {
         <button
           type="button"
           onClick={() => setShowThread((s) => !s)}
-          className="text-sky-600 hover:underline"
+          aria-expanded={showThread}
+          className="text-sky-700 hover:underline"
         >
           {showThread ? 'Hide discussion' : 'Reply / discuss'}
         </button>

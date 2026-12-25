@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { useLocation } from 'react-router-dom'
+import Modal from './Modal'
 import { submitFeedback } from '../data/feedback'
 import { useAuth } from '../context/AuthContext'
 import { friendlyError } from '../lib/errors'
 import type { FeedbackType } from '../lib/types'
 
-/** A floating button on every page that opens a quick bug/suggestion form. */
+/** A button on every page (in the footer) that opens a quick bug/suggestion form. */
 export default function FeedbackButton() {
   const { user } = useAuth()
   const location = useLocation()
@@ -53,33 +54,29 @@ export default function FeedbackButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-4 right-4 z-[1000] flex items-center gap-1 rounded-full bg-slate-900 px-4 py-2 text-sm font-medium text-white shadow-lg hover:bg-slate-700"
+        className="flex items-center gap-1 rounded-full bg-slate-900 px-3 py-1 text-sm font-medium text-white hover:bg-slate-700"
       >
         💬 Feedback
       </button>
 
       {open && (
-        <div
-          className="fixed inset-0 z-[1500] flex items-end justify-center bg-black/40 p-4 sm:items-center"
-          onClick={close}
-          role="dialog"
-          aria-modal="true"
+        <Modal
+          label="Send feedback"
+          onClose={close}
+          className="items-end bg-black/40 sm:items-center"
         >
-          <div
-            className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl">
             {done ? (
               <div className="flex flex-col items-center gap-3 py-4 text-center">
                 <span className="text-3xl">🙌</span>
-                <p className="font-medium text-slate-800">
+                <p role="status" className="font-medium text-slate-800">
                   Thanks! Your {type === 'bug' ? 'bug report' : 'suggestion'} was
                   sent.
                 </p>
                 <button
                   type="button"
                   onClick={close}
-                  className="rounded-md bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700"
+                  className="rounded-md bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800"
                 >
                   Done
                 </button>
@@ -94,7 +91,7 @@ export default function FeedbackButton() {
                     type="button"
                     onClick={close}
                     aria-label="Close"
-                    className="text-xl text-slate-400 hover:text-slate-600"
+                    className="text-xl text-slate-500 hover:text-slate-600"
                   >
                     ×
                   </button>
@@ -106,9 +103,10 @@ export default function FeedbackButton() {
                       key={t}
                       type="button"
                       onClick={() => setType(t)}
+                      aria-pressed={type === t}
                       className={`flex-1 rounded-md border px-3 py-2 text-sm font-medium ${
                         type === t
-                          ? 'border-sky-600 bg-sky-50 text-sky-700'
+                          ? 'border-sky-700 bg-sky-50 text-sky-700'
                           : 'border-slate-300 text-slate-600 hover:bg-slate-50'
                       }`}
                     >
@@ -127,13 +125,13 @@ export default function FeedbackButton() {
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     rows={4}
-                    autoFocus
+                    data-autofocus
                     placeholder={
                       type === 'bug'
                         ? 'Describe the bug and what you were doing…'
                         : 'Describe your idea…'
                     }
-                    className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+                    className="rounded-md border border-slate-500 px-3 py-2 text-sm"
                   />
                 </label>
 
@@ -144,12 +142,17 @@ export default function FeedbackButton() {
                   <input
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+                    className="rounded-md border border-slate-500 px-3 py-2 text-sm"
                   />
                 </label>
 
+                <p className="text-xs text-slate-500">
+                  Anyone with an account here can read feedback, so leave out
+                  anything private.
+                </p>
+
                 {error && (
-                  <p className="rounded-md bg-red-50 p-2 text-sm text-red-700">
+                  <p role="alert" className="rounded-md bg-red-50 p-2 text-sm text-red-700">
                     {error}
                   </p>
                 )}
@@ -157,14 +160,14 @@ export default function FeedbackButton() {
                 <button
                   type="submit"
                   disabled={busy || !message.trim()}
-                  className="rounded-md bg-sky-600 px-4 py-2 font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+                  className="rounded-md bg-sky-700 px-4 py-2 font-medium text-white hover:bg-sky-800 disabled:opacity-50"
                 >
                   {busy ? 'Sending…' : 'Send feedback'}
                 </button>
               </form>
             )}
           </div>
-        </div>
+        </Modal>
       )}
     </>
   )

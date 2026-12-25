@@ -5,6 +5,7 @@ import CategoryBadge from '../components/CategoryBadge'
 import PostCard from '../components/PostCard'
 import PostForm from '../components/PostForm'
 import CommentThread from '../components/CommentThread'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { useLocations } from '../hooks/useLocations'
 import { useAuth } from '../context/AuthContext'
 import { deleteLocation } from '../data/locations'
@@ -20,15 +21,16 @@ export default function LocationDetail() {
   const [editingPost, setEditingPost] = useState<Post | null>(null)
 
   const location = locations.find((l) => l.id === id)
+  usePageTitle(location?.name ?? 'Place')
 
   if (loading && !location) {
-    return <p className="p-8 text-center text-slate-400">Loading…</p>
+    return <p role="status" className="p-8 text-center text-slate-500">Loading…</p>
   }
   if (!location) {
     return (
       <div className="p-8 text-center text-slate-500">
-        <p>That place could not be found.</p>
-        <Link to="/list" className="mt-2 inline-block text-sky-600 underline">
+        <h1>That place could not be found.</h1>
+        <Link to="/list" className="mt-2 inline-block text-sky-700 underline">
           ← Back to list
         </Link>
       </div>
@@ -86,7 +88,7 @@ export default function LocationDetail() {
             href={gmaps}
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700"
+            className="rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800"
           >
             🧭 Open in Google Maps
           </a>
@@ -102,7 +104,7 @@ export default function LocationDetail() {
           )}
         </div>
 
-        <p className="mt-3 text-sm text-slate-400">
+        <p className="mt-3 text-sm text-slate-500">
           Added by {location.author_name} on{' '}
           {new Date(location.created_at).toLocaleDateString()}
         </p>
@@ -133,7 +135,7 @@ export default function LocationDetail() {
               <button
                 type="button"
                 onClick={() => setAddingReview(true)}
-                className="rounded-md bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700"
+                className="rounded-md bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800"
               >
                 ➕ Add your review
               </button>
@@ -141,8 +143,8 @@ export default function LocationDetail() {
           </div>
 
           {!session && (
-            <p className="mb-3 text-sm text-slate-400">
-              <Link to="/login" className="text-sky-600 underline">
+            <p className="mb-3 text-sm text-slate-500">
+              <Link to="/login" className="text-sky-700 underline">
                 Log in
               </Link>{' '}
               to add your own review.
@@ -183,7 +185,7 @@ export default function LocationDetail() {
               )
             )}
             {location.postCount === 0 && !addingReview && (
-              <p className="text-sm text-slate-400">No reviews yet.</p>
+              <p className="text-sm text-slate-500">No reviews yet.</p>
             )}
           </div>
         </div>

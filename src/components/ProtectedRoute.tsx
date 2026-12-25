@@ -8,7 +8,7 @@ export default function ProtectedRoute({ children }: { children: ReactNode }) {
   const location = useLocation()
 
   if (loading) {
-    return <div className="p-8 text-center text-slate-400">Loading…</div>
+    return <div className="p-8 text-center text-slate-500">Loading…</div>
   }
 
   if (!session) {

@@ -4,9 +4,11 @@ import FilterBar from '../components/FilterBar'
 import LocationCard from '../components/LocationCard'
 import { useLocations } from '../hooks/useLocations'
 import { useAuth } from '../context/AuthContext'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { applyFilters, useFilters } from '../hooks/useFilters'
 
 export default function ListView() {
+  usePageTitle('List')
   const { locations, loading, error } = useLocations()
   const { session } = useAuth()
   const { categories, minRating, sort, q } = useFilters()
@@ -18,11 +20,12 @@ export default function ListView() {
 
   return (
     <div className="flex h-full flex-col overflow-y-auto">
+      <h1 className="sr-only">List of places</h1>
       <FilterBar />
       <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-4">
-        {loading && <p className="text-center text-slate-400">Loading…</p>}
+        {loading && <p role="status" className="text-center text-slate-500">Loading…</p>}
         {error && (
-          <p className="rounded-md bg-red-50 p-3 text-center text-red-700">
+          <p role="alert" className="rounded-md bg-red-50 p-3 text-center text-red-700">
             {error}
           </p>
         )}
@@ -30,7 +33,7 @@ export default function ListView() {
           <div className="py-12 text-center text-slate-500">
             <p className="text-lg">No places match these filters.</p>
             {session && (
-              <Link to="/add" className="mt-2 inline-block text-sky-600 underline">
+              <Link to="/add" className="mt-2 inline-block text-sky-700 underline">
                 Add the first one →
               </Link>
             )}

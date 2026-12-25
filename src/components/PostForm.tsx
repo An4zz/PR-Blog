@@ -68,7 +68,7 @@ export default function PostForm({ locationId, existing, onSaved, onCancel }: Pr
           onChange={(e) => setNotes(e.target.value)}
           rows={4}
           placeholder="What did you think? Best time to go, what to order, parking tips…"
-          className="rounded-md border border-slate-300 px-3 py-2"
+          className="rounded-md border border-slate-500 px-3 py-2"
         />
       </label>
 
@@ -87,19 +87,19 @@ export default function PostForm({ locationId, existing, onSaved, onCancel }: Pr
         <input
           value={authorName}
           onChange={(e) => setAuthorName(e.target.value)}
-          className="rounded-md border border-slate-300 px-3 py-2"
+          className="rounded-md border border-slate-500 px-3 py-2"
         />
       </label>
 
       {error && (
-        <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>
+        <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>
       )}
 
       <div className="flex gap-3">
         <button
           type="submit"
           disabled={busy}
-          className="rounded-md bg-sky-600 px-5 py-2 font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+          className="rounded-md bg-sky-700 px-5 py-2 font-medium text-white hover:bg-sky-800 disabled:opacity-50"
         >
           {busy ? 'Saving…' : existing ? 'Save changes' : 'Post review'}
         </button>

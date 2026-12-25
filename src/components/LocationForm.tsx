@@ -123,7 +123,7 @@ export default function LocationForm({ existing }: { existing?: Location }) {
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="e.g. Flamenco Beach"
-          className="rounded-md border border-slate-300 px-3 py-2"
+          className="rounded-md border border-slate-500 px-3 py-2"
         />
       </label>
 
@@ -154,7 +154,7 @@ export default function LocationForm({ existing }: { existing?: Location }) {
         <select
           value={category}
           onChange={(e) => setCategory(e.target.value as CategoryId)}
-          className="w-fit rounded-md border border-slate-300 px-3 py-2"
+          className="w-fit rounded-md border border-slate-500 px-3 py-2"
         >
           {CATEGORIES.map((c) => (
             <option key={c.id} value={c.id}>
@@ -176,7 +176,7 @@ export default function LocationForm({ existing }: { existing?: Location }) {
             value={website}
             onChange={(e) => setWebsite(e.target.value)}
             placeholder="https://…"
-            className="rounded-md border border-slate-300 px-3 py-2"
+            className="rounded-md border border-slate-500 px-3 py-2"
           />
         </label>
         <label className="flex flex-1 flex-col gap-1">
@@ -187,7 +187,7 @@ export default function LocationForm({ existing }: { existing?: Location }) {
             value={gmaps}
             onChange={(e) => setGmaps(e.target.value)}
             placeholder="Auto-filled from the pin if blank"
-            className="rounded-md border border-slate-300 px-3 py-2"
+            className="rounded-md border border-slate-500 px-3 py-2"
           />
         </label>
       </div>
@@ -209,7 +209,7 @@ export default function LocationForm({ existing }: { existing?: Location }) {
               onChange={(e) => setNotes(e.target.value)}
               rows={3}
               placeholder="What did you love or hate? Local tips…"
-              className="rounded-md border border-slate-300 px-3 py-2"
+              className="rounded-md border border-slate-500 px-3 py-2"
             />
           </label>
           <div className="flex flex-col gap-1">
@@ -224,19 +224,19 @@ export default function LocationForm({ existing }: { existing?: Location }) {
         <input
           value={authorName}
           onChange={(e) => setAuthorName(e.target.value)}
-          className="rounded-md border border-slate-300 px-3 py-2"
+          className="rounded-md border border-slate-500 px-3 py-2"
         />
       </label>
 
       {error && (
-        <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>
+        <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>
       )}
 
       <div className="flex gap-3">
         <button
           type="submit"
           disabled={busy}
-          className="rounded-md bg-sky-600 px-5 py-2 font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+          className="rounded-md bg-sky-700 px-5 py-2 font-medium text-white hover:bg-sky-800 disabled:opacity-50"
         >
           {busy ? 'Saving…' : isEdit ? 'Save changes' : 'Add place'}
         </button>

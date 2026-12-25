@@ -28,7 +28,7 @@ export default function FilterBar({ showSort = true }: { showSort?: boolean }) {
   return (
     <div className="flex flex-col gap-3 border-b border-slate-200 bg-white px-4 py-3">
       <div className="relative">
-        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+        <span aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">
           🔍
         </span>
         <input
@@ -36,7 +36,8 @@ export default function FilterBar({ showSort = true }: { showSort?: boolean }) {
           value={q}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search places by name…"
-          className="w-full rounded-md border border-slate-300 py-2 pl-9 pr-3 text-sm"
+          aria-label="Search places by name"
+          className="w-full rounded-md border border-slate-500 py-2 pl-9 pr-3 text-sm"
         />
       </div>
 
@@ -69,7 +70,7 @@ export default function FilterBar({ showSort = true }: { showSort?: boolean }) {
           <select
             value={minRating}
             onChange={(e) => setMinRating(Number(e.target.value))}
-            className="rounded-md border border-slate-300 bg-white px-2 py-1"
+            className="rounded-md border border-slate-500 bg-white px-2 py-1"
           >
             <option value={0}>Any</option>
             <option value={3}>3★ +</option>
@@ -84,7 +85,7 @@ export default function FilterBar({ showSort = true }: { showSort?: boolean }) {
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as SortKey)}
-              className="rounded-md border border-slate-300 bg-white px-2 py-1"
+              className="rounded-md border border-slate-500 bg-white px-2 py-1"
             >
               {SORT_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>

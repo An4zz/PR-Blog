@@ -41,7 +41,6 @@ export default function CommentThread({
     try {
       const authorName =
         (user?.user_metadata?.name as string | undefined) ??
-        user?.email?.split('@')[0] ??
         'Anonymous'
       const created = await insertComment({
         location_id: 'locationId' in target ? target.locationId : null,
@@ -72,9 +71,9 @@ export default function CommentThread({
       </h3>
 
       {loading ? (
-        <p className="text-sm text-slate-400">Loading comments…</p>
+        <p role="status" className="text-sm text-slate-500">Loading comments…</p>
       ) : comments.length === 0 ? (
-        <p className="text-sm text-slate-400">No comments yet.</p>
+        <p className="text-sm text-slate-500">No comments yet.</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {comments.map((c) => (
@@ -83,7 +82,7 @@ export default function CommentThread({
                 <span className="font-medium text-slate-800">
                   {c.author_name}
                 </span>
-                <span className="text-xs text-slate-400">
+                <span className="text-xs text-slate-500">
                   {new Date(c.created_at).toLocaleDateString()}
                 </span>
               </div>
@@ -92,7 +91,8 @@ export default function CommentThread({
                 <button
                   type="button"
                   onClick={() => remove(c.id)}
-                  className="mt-1 text-xs text-slate-400 hover:text-red-600"
+                  aria-label={`Delete comment by ${c.author_name}`}
+                  className="mt-1 py-1 text-xs text-slate-500 hover:text-red-600"
                 >
                   Delete
                 </button>
@@ -109,18 +109,19 @@ export default function CommentThread({
             onChange={(e) => setBody(e.target.value)}
             rows={2}
             placeholder="Add a comment…"
-            className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+            aria-label="Add a comment"
+            className="rounded-md border border-slate-500 px-3 py-2 text-sm"
           />
           <button
             type="submit"
             disabled={busy || !body.trim()}
-            className="self-start rounded-md bg-sky-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+            className="self-start rounded-md bg-sky-700 px-4 py-1.5 text-sm font-medium text-white hover:bg-sky-800 disabled:opacity-50"
           >
             {busy ? 'Posting…' : 'Comment'}
           </button>
         </form>
       ) : (
-        <p className="text-xs text-slate-400">Log in to join the discussion.</p>
+        <p className="text-xs text-slate-500">Log in to join the discussion.</p>
       )}
     </div>
   )

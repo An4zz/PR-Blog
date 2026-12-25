@@ -6,6 +6,7 @@ import FilterBar from '../components/FilterBar'
 import RatingStars from '../components/RatingStars'
 import CategoryBadge from '../components/CategoryBadge'
 import { useLocations } from '../hooks/useLocations'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { applyFilters, useFilters } from '../hooks/useFilters'
 import { categoryIcon, PR_CENTER, PR_ZOOM } from '../lib/leaflet'
 import type { LocationWithStats } from '../lib/types'
@@ -32,6 +33,7 @@ function FitToResults({
 }
 
 export default function MapView() {
+  usePageTitle('Map')
   const { locations, loading } = useLocations()
   const { categories, minRating, sort, q, active } = useFilters()
 
@@ -42,17 +44,18 @@ export default function MapView() {
 
   return (
     <div className="flex h-full flex-col">
+      <h1 className="sr-only">Map of places</h1>
       <FilterBar showSort={false} />
-      <div className="relative flex-1">
+      <section aria-label="Map" className="relative flex-1">
         {loading && (
-          <div className="absolute left-1/2 top-4 z-[1000] -translate-x-1/2 rounded-full bg-white px-4 py-1 text-sm text-slate-500 shadow">
+          <div role="status" className="absolute left-1/2 top-4 z-[1000] -translate-x-1/2 rounded-full bg-white px-4 py-1 text-sm text-slate-500 shadow">
             Loading…
           </div>
         )}
         <MapContainer center={PR_CENTER} zoom={PR_ZOOM} scrollWheelZoom>
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
           <FitToResults locations={visible} active={active} />
           {visible.map((loc) => (
@@ -60,6 +63,7 @@ export default function MapView() {
               key={loc.id}
               position={[loc.latitude, loc.longitude]}
               icon={categoryIcon(loc.category)}
+              title={loc.name}
             >
               <Popup>
                 <div className="flex flex-col gap-1">
@@ -74,11 +78,11 @@ export default function MapView() {
                       </span>
                     </span>
                   ) : (
-                    <span className="text-xs text-slate-400">No reviews yet</span>
+                    <span className="text-xs text-slate-500">No reviews yet</span>
                   )}
                   <Link
                     to={`/location/${loc.id}`}
-                    className="text-sm font-medium text-sky-600 hover:underline"
+                    className="text-sm font-medium text-sky-700 hover:underline"
                   >
                     View details →
                   </Link>
@@ -87,7 +91,7 @@ export default function MapView() {
             </Marker>
           ))}
         </MapContainer>
-      </div>
+      </section>
     </div>
   )
 }

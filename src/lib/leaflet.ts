@@ -35,7 +35,7 @@ export function categoryIcon(category: CategoryId): L.DivIcon {
         border:2px solid #fff;
         box-shadow:0 1px 4px rgba(0,0,0,.4);
         display:flex;align-items:center;justify-content:center;">
-        <span style="transform:rotate(45deg);font-size:14px;line-height:1;">${cat.emoji}</span>
+        <span aria-hidden="true" style="transform:rotate(45deg);font-size:14px;line-height:1;">${cat.emoji}</span>
       </div>`,
     iconSize: [30, 30],
     iconAnchor: [15, 30],
