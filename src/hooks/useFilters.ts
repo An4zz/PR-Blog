@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { getRegion, getTown, type RegionId } from '../lib/regions'
+import { isCalled } from '../lib/names'
 import type { CategoryId, LocationWithStats, SortKey } from '../lib/types'
 
 const DEFAULT_SORT: SortKey = 'region'
@@ -95,7 +96,7 @@ export function applyFilters<T extends LocationWithStats>(
       l.avgRating >= minRating &&
       (!maxPrice || (l.price !== null && l.price <= maxPrice)) &&
       (!needle ||
-        l.name.toLowerCase().includes(needle) ||
+        isCalled(l, needle) ||
         l.posts.some((p) => (p.notes ?? '').toLowerCase().includes(needle)))
   )
 

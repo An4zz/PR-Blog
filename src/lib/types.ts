@@ -15,6 +15,8 @@ export interface Profile {
 export interface Location {
   id: string
   name: string
+  /** What the family calls it; missing until setup.sql has added the column. */
+  nickname?: string | null
   category: CategoryId
   latitude: number
   longitude: number

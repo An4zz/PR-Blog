@@ -13,6 +13,7 @@ import { usePlaceSearch, type PlaceResult } from '../hooks/usePlaceSearch'
 import { useTrips } from '../hooks/useTrips'
 import { isMember, itemIcon } from '../lib/trips'
 import type { IconName } from '../lib/icons'
+import { isCalled } from '../lib/names'
 import type { CategoryId, NewTripItem, TripWithDetails } from '../lib/types'
 
 const MAX_PLACES = 6
@@ -51,7 +52,7 @@ export default function TripItemPicker({
   )
 
   const places = locations
-    .filter((l) => l.name.toLowerCase().includes(needle))
+    .filter((l) => isCalled(l, needle))
     .sort((a, b) => b.avgRating - a.avgRating)
     .slice(0, MAX_PLACES)
 
@@ -128,6 +129,7 @@ export default function TripItemPicker({
                     icon={l.category}
                     name={l.name}
                     detail={
+                      (l.nickname ? `“${l.nickname}”, ` : '') +
                       (l.postCount > 0
                         ? `★ ${l.avgRating} from ${l.postCount} ${l.postCount === 1 ? 'review' : 'reviews'}`
                         : 'No reviews yet') +

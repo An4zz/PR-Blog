@@ -152,6 +152,8 @@ https://an4zz.github.io/PR-Blog/
   browsers can't. The link gives the name plus an address or pin, and
   OpenStreetMap's free Nominatim search supplies the type and website
   (`src/data/googlePlace.ts`). No Google API key is used.
+- **Names**: a place has its real `name` and an optional `nickname`, which is what
+  the family calls it. Search, trips and duplicate checks look at both.
 - **Addresses**: suggestions come from Photon. An address it doesn't know can be
   used as typed; `src/data/typedAddress.ts` then finds the building or street
   on Nominatim. The address is saved in `locations.address`.
