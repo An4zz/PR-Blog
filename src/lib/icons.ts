@@ -22,6 +22,7 @@ const PATHS = {
   plus: '<path d="M12 4v16M4 12h16"/>',
   close: '<path d="M5 5l14 14M19 5 5 19"/>',
   more: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  grip: '<path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/>',
   back: '<path d="M20 12H4M11 5l-7 7 7 7"/>',
   go: '<path d="M21 3 3 10.5l7.5 3L13.5 21z"/>',
