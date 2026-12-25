@@ -5,6 +5,10 @@ import sanJuan from '../data/sanJuan.json'
 // (municipalities) from Overture Maps, © OpenStreetMap contributors (ODbL),
 // simplified and flattened onto a map 1000 units wide. Regions follow the Puerto
 // Rico Tourism Company, with Vieques and Culebra as regions of their own.
+//
+// Two parts of towns count as towns here, since nobody plans a trip by the official
+// line: Isla Verde (in Carolina), and Río Piedras, which is San Juan south of the
+// Martín Peña channel and was a town of its own until 1951.
 
 export type RegionId =
   'metro' | 'north' | 'west' | 'east' | 'south' | 'central' | 'vieques' | 'culebra'
@@ -140,7 +144,9 @@ export interface TownMap {
   /** The part to show, as its middle and top, then its width on a phone and a desktop. */
   view: { x: number; y: number; phone: number; desktop: number }
   hoods: Hood[]
-  /** The land next to it. */
+  /** Towns right next to it that can be picked from its map too. */
+  next: Hood[]
+  /** The rest of the land around it. */
   around: string
 }
 
@@ -149,7 +155,7 @@ export interface TownMap {
 // grouped under the names travelers use. Condado, Ocean Park and Miramar have no
 // surveyed border there, so theirs follow the main roads and the lagoon.
 const TOWN_MAPS: Record<string, TownMap> = {
-  'San Juan': { ...sanJuan, view: { x: 595, y: 39, phone: 68, desktop: 86 } },
+  'San Juan': { ...sanJuan, view: { x: 600, y: 39, phone: 78, desktop: 86 } },
 }
 const HOOD_OUTLINES = Object.fromEntries(
   Object.entries(TOWN_MAPS).map(([name, map]) => [name, outlined(map.hoods)])

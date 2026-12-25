@@ -124,7 +124,8 @@ export default function Places() {
 
   // Straight in to the streets, since there's no closer drawing.
   function pickHood(name: string) {
-    update({ hood: name, street: true })
+    if (hoods?.some((h) => h.name === name)) update({ hood: name, street: true })
+    else update({ region: null, town: name, street: true })
     mapButton.current?.focus({ preventScroll: true })
   }
 
@@ -134,7 +135,7 @@ export default function Places() {
       ? `${hood.name}, ${town?.name}`
       : town
         ? hoods && !street
-          ? `Pick a neighborhood in ${town.name}`
+          ? 'Pick a neighborhood'
           : `${town.name}, ${region?.name} region`
         : region
           ? shown.length > 0

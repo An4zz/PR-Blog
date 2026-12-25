@@ -195,9 +195,10 @@ export default function IslandMap({
   const allPins = useMemo(
     () =>
       townMap
-        ? areaPins(
-            places.filter((p) => p.town?.name === townName),
-            (p) => p.hood
+        ? areaPins(places, (p) =>
+            p.town?.name === townName
+              ? p.hood
+              : (townMap.next.find((t) => t.name === p.town?.name) ?? null)
           )
         : areaPins(places, (p) => p.town),
     [places, townMap, townName]
@@ -213,6 +214,7 @@ export default function IslandMap({
   const hotTown = getTown(
     hover?.town?.name ?? pointedAt.town ?? (pointedAt.region ? null : townName)
   )
+  const hotHood = hover ? (hover.hood ?? hover.town)?.name : pointedAt.hood
   const hotRegion = getRegion(hotTown?.region ?? pointedAt.region ?? regionId)
 
   const at = (x: number, y: number) => ({
@@ -263,7 +265,7 @@ export default function IslandMap({
           <Hoods
             map={townMap}
             busy={busy}
-            hot={hover ? hover.hood?.name : pointedAt.hood}
+            hot={hotHood}
             width={vw}
             onPick={onHood}
             onPoint={(name) => setPointedAt({ hood: name })}
@@ -345,7 +347,10 @@ export default function IslandMap({
 
       <div aria-hidden className="pointer-events-none absolute inset-0">
         {region
-          ? (townMap ? townMap.hoods : TOWNS.filter((t) => t.region === region.id))
+          ? (townMap
+              ? [...townMap.hoods, ...townMap.next]
+              : TOWNS.filter((t) => t.region === region.id)
+            )
               .filter((t) => !busy.has(t.name))
               .map((t) => {
                 const { text, x, y } = labelOf(t)
@@ -386,9 +391,7 @@ export default function IslandMap({
       </div>
 
       {shownPins.map((p, i) => {
-        const hot = p.names.includes(
-          (townMap ? (hover?.hood?.name ?? pointedAt.hood) : hotTown?.name) ?? ''
-        )
+        const hot = p.names.includes((townMap ? hotHood : hotTown?.name) ?? '')
         return (
           <button
             key={p.area.name}
@@ -452,8 +455,9 @@ function Hoods({
   onPick: (name: string) => void
   onPoint: (name: string) => void
 }) {
-  const land = map.around + map.hoods.map((h) => h.d).join('')
-  const hotHood = map.hoods.find((h) => h.name === hot)
+  const areas = [...map.next, ...map.hoods]
+  const land = map.around + areas.map((h) => h.d).join('')
+  const hotHood = areas.find((h) => h.name === hot)
   return (
     <g strokeLinejoin="round">
       <g className="pointer-events-none">
@@ -470,7 +474,7 @@ function Hoods({
           vectorEffect="non-scaling-stroke"
         />
       </g>
-      {map.hoods.map((h) => (
+      {areas.map((h) => (
         <path
           key={h.name}
           d={h.d}
