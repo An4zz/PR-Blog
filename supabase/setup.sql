@@ -25,6 +25,8 @@ create table if not exists public.locations (
 -- Added later, so it isn't in the table above.
 alter table public.locations add column if not exists address text;
 create index if not exists locations_category_idx on public.locations (category);
+-- What else a place is besides its main type (category), such as a hotel's restaurant.
+alter table public.locations add column if not exists other_types text[];
 
 -- 2. Posts (a visit/review of a location) ------------------------------------
 create table if not exists public.posts (
@@ -217,6 +219,8 @@ create index if not exists trip_items_trip_idx   on public.trip_items (trip_id);
 
 -- Roughly when something happens on its day. Each day is sorted by it.
 alter table public.trip_items add column if not exists time_of_day time;
+-- The same as locations.other_types, for a new place that isn't on the blog yet.
+alter table public.trip_items add column if not exists other_types text[];
 
 -- The trip item a review came from. One review per person per item.
 alter table public.posts add column if not exists trip_item_id uuid

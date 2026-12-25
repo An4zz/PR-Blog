@@ -6,8 +6,9 @@ import LocationPicker from './LocationPicker'
 import PageHeader from './PageHeader'
 import PhotosUpload from './PhotosUpload'
 import RatingStars from './RatingStars'
+import TypePicker from './TypePicker'
 import { field, primaryButton, secondaryButton, sectionTitle } from './tripStyles'
-import { CATEGORIES, getCategory } from '../data/categories'
+import { typeLabel, typesOf } from '../data/categories'
 import { insertLocation, updateLocation } from '../data/locations'
 import type { GooglePlace } from '../data/googlePlace'
 import { insertPost, uploadPhotos } from '../data/posts'
@@ -30,7 +31,7 @@ export default function LocationForm({ existing }: { existing?: Location }) {
   const isEdit = Boolean(existing)
 
   const [name, setName] = useState(existing?.name ?? '')
-  const [category, setCategory] = useState<CategoryId>(existing?.category ?? 'beach')
+  const [types, setTypes] = useState<CategoryId[]>(existing ? typesOf(existing) : [])
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(
     existing ? { lat: existing.latitude, lng: existing.longitude } : null
   )
@@ -49,7 +50,8 @@ export default function LocationForm({ existing }: { existing?: Location }) {
   )
 
   const [address, setAddress] = useState(existing?.address ?? '')
-  // The website the last Google link filled in.
+  // What the last Google link filled in.
+  const filledType = useRef<CategoryId | null>(null)
   const filledWebsite = useRef('')
 
   // First review (create mode only).
@@ -69,7 +71,11 @@ export default function LocationForm({ existing }: { existing?: Location }) {
 
   function fillFromGoogle(place: GooglePlace) {
     if (place.name) setName(place.name)
-    if (place.category) setCategory(place.category)
+    // Swap the last link's type for this one's, but keep any that were picked.
+    const picked = types.filter((t) => t !== filledType.current)
+    const found = place.category && !picked.includes(place.category) ? place.category : null
+    setTypes(found ? [...picked, found] : picked)
+    filledType.current = found
     setCoords(place.coords)
     setAddress(place.address ?? '')
     setGmaps(place.url)
@@ -84,6 +90,7 @@ export default function LocationForm({ existing }: { existing?: Location }) {
     e.preventDefault()
     setError(null)
     if (!name.trim()) return setError('Please enter a name.')
+    if (types.length === 0) return setError('Please pick at least one type.')
     if (!coords) return setError('Please set the location on the map.')
     if (!authorName.trim()) return setError('Please enter your name.')
 
@@ -91,11 +98,14 @@ export default function LocationForm({ existing }: { existing?: Location }) {
     try {
       const payload: NewLocation = {
         name: name.trim(),
-        category,
+        category: types[0],
         latitude: coords.lat,
         longitude: coords.lng,
         website_url: website.trim() || null,
-        // Left out when there is none, so saving works before the column exists.
+        // Left out when there is none, so saving works before the columns exist.
+        ...((types.length > 1 || existing?.other_types) && {
+          other_types: types.slice(1),
+        }),
         ...((address.trim() || existing?.address) && {
           address: address.trim() || null,
         }),
@@ -169,7 +179,7 @@ export default function LocationForm({ existing }: { existing?: Location }) {
                     className="inline-flex min-h-11 items-center gap-2 font-bold underline"
                   >
                     <Icon name={l.category} size={20} />
-                    {l.name} ({getCategory(l.category).label})
+                    {l.name} ({typeLabel(l)})
                   </Link>
                 </li>
               ))}
@@ -177,20 +187,7 @@ export default function LocationForm({ existing }: { existing?: Location }) {
           </div>
         )}
 
-        <label className="flex flex-col gap-1">
-          <span className="text-sm font-medium text-slate-700">Type *</span>
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value as CategoryId)}
-            className={field}
-          >
-            {CATEGORIES.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <TypePicker value={types} onChange={setTypes} />
 
         <div className="flex flex-col gap-1">
           <span className="text-sm font-medium text-slate-700">Location *</span>

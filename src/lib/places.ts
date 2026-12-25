@@ -1,4 +1,4 @@
-import { getCategory } from '../data/categories'
+import { typeLabel } from '../data/categories'
 import { distanceMeters } from './geo'
 import { mapsLink } from './mapsLink'
 import { townAt, type Town } from './regions'
@@ -21,9 +21,9 @@ export function count(n: number, noun: string): string {
   return `${n} ${noun}${n === 1 ? '' : 's'}`
 }
 
-/** "Beach in Manatí". */
+/** "Beach in Manatí", or "Stay and Restaurant in Fajardo". */
 export function placeKind(place: MappedPlace): string {
-  const { label } = getCategory(place.category)
+  const label = typeLabel(place)
   return place.town ? `${label} in ${place.town.name}` : label
 }
 

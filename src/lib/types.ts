@@ -2,7 +2,10 @@
 export interface Location {
   id: string
   name: string
+  /** The main type, which gives the place its icon. */
   category: CategoryId
+  /** Anything else it is; missing until setup.sql has added the column. */
+  other_types?: CategoryId[] | null
   latitude: number
   longitude: number
   /** Street address as typed; missing until setup.sql has added the column. */
@@ -98,6 +101,8 @@ export interface TripItem {
   note: string | null
   location_id: string | null
   category: CategoryId | null
+  /** As in Location. */
+  other_types?: CategoryId[] | null
   latitude: number | null
   longitude: number | null
   /** Estimated time as HH:MM:SS, or null for no time. */
@@ -128,6 +133,7 @@ export type NewTripItem = Pick<TripItem, 'name'> &
       | 'note'
       | 'location_id'
       | 'category'
+      | 'other_types'
       | 'latitude'
       | 'longitude'
     >

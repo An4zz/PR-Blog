@@ -11,7 +11,7 @@ import {
 } from 'react-leaflet'
 import L from 'leaflet'
 import Score from './Score'
-import { getCategory } from '../data/categories'
+import { typeLabel } from '../data/categories'
 import { iconSvg } from '../lib/icons'
 import { PR_CENTER, PR_ZOOM } from '../lib/leaflet'
 import { directionsUrl, type MappedPlace } from '../lib/places'
@@ -159,7 +159,7 @@ function Pins({
             <strong className="text-lg font-extrabold leading-tight">
               {place.name}
             </strong>
-            <span>{getCategory(place.category).label}</span>
+            <span>{typeLabel(place)}</span>
             <Score average={place.avgRating} reviews={place.postCount} />
             <span className="flex flex-wrap gap-x-4 font-bold">
               <a

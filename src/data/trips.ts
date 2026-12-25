@@ -223,6 +223,7 @@ export async function ensureLocation(
   const location = await insertLocation({
     name: item.name,
     category: item.category ?? 'other',
+    ...(item.other_types && { other_types: item.other_types }),
     latitude: item.latitude,
     longitude: item.longitude,
     gmaps_url: mapsLink({ latitude: item.latitude, longitude: item.longitude }),
