@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import ErrorNote from '../components/ErrorNote'
 import Icon from '../components/Icon'
@@ -37,6 +37,15 @@ export default function Places() {
   const { filters, update } = useFilters()
   const [hoverTown, setHoverTown] = useState<string | null>(null)
   const mapButton = useRef<HTMLButtonElement>(null)
+  const regionBar = useRef<HTMLDivElement>(null)
+
+  // On a phone the region buttons scroll sideways, so keep the chosen one in view.
+  useEffect(() => {
+    const bar = regionBar.current
+    const chosen = bar?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    if (bar && chosen)
+      bar.scrollLeft = chosen.offsetLeft - (bar.clientWidth - chosen.offsetWidth) / 2
+  }, [filters.region])
 
   const { category, minRating, sort, q, street } = filters
   const region = getRegion(filters.region)
@@ -113,6 +122,7 @@ export default function Places() {
           </div>
 
           <div
+            ref={regionBar}
             role="group"
             aria-label="Region"
             className="no-scrollbar relative z-10 -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 py-1 md:mx-0 md:mt-4 md:flex-wrap md:overflow-visible md:px-0"
