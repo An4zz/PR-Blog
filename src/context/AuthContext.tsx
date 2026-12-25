@@ -7,6 +7,7 @@ import {
 } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import type { Viewer } from '../lib/permissions'
+import { useProfiles } from '../hooks/useProfiles'
 import { supabase, isSupabaseConfigured } from '../lib/supabase'
 
 interface AuthState {
@@ -27,6 +28,7 @@ interface AuthState {
 const AuthContext = createContext<AuthState | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const { profiles } = useProfiles()
   const [session, setSession] = useState<Session | null>(null)
   // Only start in a loading state if there's a session to restore.
   const [loading, setLoading] = useState(isSupabaseConfigured)
@@ -94,7 +96,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         session,
         user: session?.user ?? null,
         displayName:
-          (session?.user.user_metadata.name as string | undefined) || 'Anonymous',
+          (userId !== null && profiles.get(userId)?.name) ||
+          // Until setup.sql has added profiles, or this one has loaded.
+          (session?.user.user_metadata.name as string | undefined) ||
+          'Anonymous',
         viewer: { userId, isAdmin: userId !== null && adminId === userId },
         loading,
         configured: isSupabaseConfigured,

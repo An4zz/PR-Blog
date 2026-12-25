@@ -5,7 +5,7 @@ restaurants, hikes, bars, landmarks and more — with ratings, photos, local
 tips, and a map of the island. (Currently centered on Puerto Rico.)
 
 - **Locations & reviews**: each place is a **location** that anyone can review.
-  Multiple people add their own **posts** (star rating, several photos, notes);
+  Multiple people add their own **posts** (star rating, optional price, several photos, notes);
   the location shows the **average rating**.
 - **Discussion threads** on both locations and individual posts.
 - **Duplicate detection**: adding a place near/like an existing one suggests
@@ -21,6 +21,8 @@ tips, and a map of the island. (Currently centered on Puerto Rico.)
 - **Add form** with current-location / address-search / click-on-map pin,
   multiple photo uploads (drag them in on a computer), and optional Google Maps / website links. Pasting a
   Google share link fills in the name, type, pin and website where it can.
+- **Profiles**: change your name and pick a picture, either a photo or an
+  island icon and color. It shows on reviews, comments and trips.
 - **Public to browse**; anyone with an account can add/review/comment.
 - **100% free** to run: Supabase free tier + GitHub Pages.
 
@@ -131,15 +133,27 @@ https://an4zz.github.io/PR-Blog/
 - **Data model**: `locations` → many `posts` (reviews) → `comments`; comments
   can also attach directly to a location. A location's rating is the average of
   its posts' stars (computed client-side).
+- **Prices**: 1 to 5 dollar signs for what one person spends (`src/lib/price.ts`).
+  A place shows the average from its reviews in `posts.price`. Until there is one,
+  it shows the looked-up `locations.price_guide`, marked "looked up".
+  `supabase/price-guide.sql` fills that in for the first 12 places.
 - **Trips**: `trips` → `trip_members`, `trip_days` and `trip_items` (→ likes). An
   item points to a location, holds a new pin, or is a plain note. Rating an item
   creates a post linked by `posts.trip_item_id`; a new pin becomes a location
   first. People join with the secret code in `trip_invites`. Plans can be read
   only by members; finishing a trip makes it public.
+- **Profiles**: `profiles` holds each account's name and picture (a cropped photo
+  in the `photos` bucket, or an icon and color). Wherever the site shows a person
+  it looks them up there by `user_id` (`src/hooks/useProfiles.tsx`), so a change
+  shows everywhere. `author_name` on posts is a copy for deleted accounts.
+  Profile icons are in `src/lib/profileIcons.ts`, some from
+  [Lucide](https://lucide.dev) (ISC license).
 - **Google links**: `expand_google_link` in the database opens short links, which
   browsers can't. The link gives the name plus an address or pin, and
   OpenStreetMap's free Nominatim search supplies the type and website
   (`src/data/googlePlace.ts`). No Google API key is used.
+- **Names**: a place has its real `name` and an optional `nickname`, which is what
+  the family calls it. Search, trips and duplicate checks look at both.
 - **Addresses**: suggestions come from Photon. An address it doesn't know can be
   used as typed; `src/data/typedAddress.ts` then finds the building or street
   on Nominatim. The address is saved in `locations.address`.

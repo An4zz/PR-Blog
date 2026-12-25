@@ -3,12 +3,14 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
 } from 'react'
 import type { TripWithDetails } from '../lib/types'
 import { fetchTrips } from '../data/trips'
+import { useProfiles } from './useProfiles'
 import { friendlyError } from '../lib/errors'
 import { useAuth } from '../context/AuthContext'
 
@@ -29,7 +31,8 @@ const TripsContext = createContext<TripsState | undefined>(undefined)
 export function TripsProvider({ children }: { children: ReactNode }) {
   const { user, loading: authLoading } = useAuth()
   const userId = user?.id ?? null
-  const [trips, setTrips] = useState<TripWithDetails[]>([])
+  const { profiles, withName } = useProfiles()
+  const [saved, setTrips] = useState<TripWithDetails[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   // Only the latest request may update state, so a slow, older one can't undo a
@@ -67,6 +70,19 @@ export function TripsProvider({ children }: { children: ReactNode }) {
       setLoading(true)
     }
   }, [authLoading, userId, reload])
+
+  const trips = useMemo(
+    () =>
+      saved.map((trip) => ({
+        ...trip,
+        items: trip.items.map(withName),
+        members: trip.members.map((m) => ({
+          ...m,
+          name: (m.user_id !== null && profiles.get(m.user_id)?.name) || m.name,
+        })),
+      })),
+    [saved, profiles, withName]
+  )
 
   return (
     <TripsContext.Provider value={{ trips, loading, error, reload }}>

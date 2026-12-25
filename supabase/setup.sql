@@ -7,6 +7,7 @@
 --   posts      — one person's visit/review of a location (stars, photos, notes).
 --                A location's overall rating is the average of its posts' stars.
 --   comments   — attached to EITHER a location or a post (a discussion thread).
+--   profiles   — each account's name and picture; see section 4e.
 --   trips      — shared itineraries; see section 4c.
 
 -- 1. Locations ---------------------------------------------------------------
@@ -22,8 +23,13 @@ create table if not exists public.locations (
   author_name text not null,
   created_at  timestamptz not null default now()
 );
--- Added later, so it isn't in the table above.
+-- Added later, so they aren't in the table above. The nickname is what the family
+-- calls a place, such as "the chicken place".
 alter table public.locations add column if not exists address text;
+alter table public.locations add column if not exists nickname text;
+-- A looked-up price from 1 to 5, shown until a review gives one.
+alter table public.locations add column if not exists price_guide smallint
+  check (price_guide between 1 and 5);
 create index if not exists locations_category_idx on public.locations (category);
 -- What else a place is besides its main type (category), such as a hotel's restaurant.
 alter table public.locations add column if not exists other_types text[];
@@ -39,6 +45,9 @@ create table if not exists public.posts (
   author_name text not null,
   created_at  timestamptz not null default now()
 );
+-- What it cost, from 1 ($, free or under $10 a person) to 5 ($$$$$, over $100).
+alter table public.posts add column if not exists price smallint
+  check (price between 1 and 5);
 create index if not exists posts_location_idx on public.posts (location_id);
 
 -- 3. Comments (thread on a location OR a post) -------------------------------
@@ -390,6 +399,72 @@ end $$;
 
 revoke execute on function public.expand_google_link(text) from public, anon;
 grant execute on function public.expand_google_link(text) to authenticated;
+
+-- 4e. Profiles ----------------------------------------------------------------
+-- An account's name, and the picture beside it: a photo, or an icon in two
+-- colors, the background and the lines.
+-- The site looks both up by account wherever it shows someone.
+create table if not exists public.profiles (
+  user_id    uuid primary key default auth.uid() references auth.users on delete cascade,
+  name       text not null check (length(trim(name)) between 1 and 60),
+  -- A file name in the photos bucket, never a link to somewhere else.
+  photo_path text check (photo_path ~ '^[0-9a-f-]{36}\.jpg$'),
+  icon       text check (length(icon) <= 30),
+  color      text not null default 'sun' check (length(color) <= 30),
+  line       text not null default 'ink' check (length(line) <= 30)
+);
+
+alter table public.profiles enable row level security;
+drop policy if exists "public read" on public.profiles;
+drop policy if exists "own insert" on public.profiles;
+drop policy if exists "own update" on public.profiles;
+create policy "public read" on public.profiles for select using (true);
+create policy "own insert" on public.profiles for insert to authenticated
+  with check (user_id = auth.uid());
+create policy "own update" on public.profiles for update to authenticated
+  using (user_id = auth.uid() or public.is_admin())
+  with check (user_id = auth.uid() or public.is_admin());
+grant select on public.profiles to anon, authenticated;
+grant insert, update on public.profiles to authenticated;
+
+-- Every account gets a profile, starting with the name it signed up with.
+create or replace function public.add_profile() returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  insert into public.profiles (user_id, name)
+    values (new.id, coalesce(nullif(trim(left(trim(new.raw_user_meta_data ->> 'name'), 60)), ''), 'Anonymous'))
+    on conflict do nothing;
+  return new;
+end $$;
+drop trigger if exists add_profile on auth.users;
+create trigger add_profile after insert on auth.users
+  for each row execute function public.add_profile();
+
+-- Accounts from before profiles existed.
+insert into public.profiles (user_id, name)
+  select id, coalesce(nullif(trim(left(trim(raw_user_meta_data ->> 'name'), 60)), ''), 'Anonymous')
+  from auth.users
+  on conflict do nothing;
+
+-- Posts keep a copy of their author's name for when the account is deleted. This
+-- keeps the copies current.
+create or replace function public.copy_name() returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  update public.locations    set author_name = new.name where user_id = new.user_id;
+  update public.posts        set author_name = new.name where user_id = new.user_id;
+  update public.comments     set author_name = new.name where user_id = new.user_id;
+  update public.trip_items   set author_name = new.name where user_id = new.user_id;
+  update public.trip_members set name = new.name        where user_id = new.user_id;
+  return new;
+end $$;
+drop trigger if exists copy_name on public.profiles;
+create trigger copy_name after update on public.profiles
+  for each row when (new.name <> old.name) execute function public.copy_name();
+
+revoke execute on function public.add_profile(), public.copy_name() from public, anon, authenticated;
 
 -- 5. Storage policies for the `photos` bucket --------------------------------
 -- First create a PUBLIC bucket named `photos` in Dashboard → Storage, then run:

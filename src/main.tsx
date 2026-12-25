@@ -8,6 +8,7 @@ import App from './App.tsx'
 import ErrorBoundary from './components/ErrorBoundary'
 import { AuthProvider } from './context/AuthContext'
 import { LocationsProvider } from './hooks/useLocations'
+import { ProfilesProvider } from './hooks/useProfiles'
 import { TripsProvider } from './hooks/useTrips'
 
 // HashRouter is used so deep links and refreshes work on GitHub Pages without
@@ -16,13 +17,15 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
       <HashRouter>
-        <AuthProvider>
-          <LocationsProvider>
-            <TripsProvider>
-              <App />
-            </TripsProvider>
-          </LocationsProvider>
-        </AuthProvider>
+        <ProfilesProvider>
+          <AuthProvider>
+            <LocationsProvider>
+              <TripsProvider>
+                <App />
+              </TripsProvider>
+            </LocationsProvider>
+          </AuthProvider>
+        </ProfilesProvider>
       </HashRouter>
     </ErrorBoundary>
   </StrictMode>

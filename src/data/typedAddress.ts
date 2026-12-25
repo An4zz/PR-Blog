@@ -1,4 +1,4 @@
-import { plain } from '../lib/placeType'
+import { plain } from '../lib/names'
 import { PUERTO_RICO, pointOf, searchOsm, type Point } from './googlePlace'
 
 /** Each try is a request, and Nominatim allows one a second. */

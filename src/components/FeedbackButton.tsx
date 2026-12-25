@@ -9,16 +9,14 @@ import type { FeedbackType } from '../lib/types'
 
 /** A button on every page (in the footer) that opens a quick bug/suggestion form. */
 export default function FeedbackButton() {
-  const { user } = useAuth()
+  const { session, displayName } = useAuth()
   const location = useLocation()
   const [open, setOpen] = useState(false)
   const [type, setType] = useState<FeedbackType>('bug')
   const [message, setMessage] = useState('')
-  const [name, setName] = useState(
-    (user?.user_metadata?.name as string | undefined) ??
-      user?.email?.split('@')[0] ??
-      ''
-  )
+  // null until it's typed in, so it follows who is logged in.
+  const [typedName, setName] = useState<string | null>(null)
+  const name = typedName ?? (session ? displayName : '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)

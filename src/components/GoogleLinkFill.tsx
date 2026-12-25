@@ -7,8 +7,11 @@ import { field, primaryButton } from './tripStyles'
 
 /** Paste a Google link to fill in the rest of the form. */
 export default function GoogleLinkFill({
+  knownAs,
   onFill,
 }: {
+  /** The name typed in the form so far. */
+  knownAs: string
   onFill: (place: GooglePlace) => void
 }) {
   const [link, setLink] = useState('')
@@ -22,7 +25,7 @@ export default function GoogleLinkFill({
     setError(null)
     setFilled(null)
     try {
-      const place = await lookUpGooglePlace(text)
+      const place = await lookUpGooglePlace(text, knownAs)
       onFill(place)
       setFilled(place)
     } catch (err) {
@@ -38,7 +41,8 @@ export default function GoogleLinkFill({
       </label>
       <p id="google-link-help">
         In Google Maps, open the place, tap Share and copy the link. Paste it here to
-        fill in the details below.
+        fill in the details below. If you’ve already typed your own name for it, that’s
+        kept too.
       </p>
       <div className="flex flex-col gap-2 sm:flex-row">
         <input

@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import ErrorNote from '../components/ErrorNote'
 import PageHeader from '../components/PageHeader'
 import TileStrip from '../components/TileStrip'
-import { field, primaryButton, secondaryButton } from '../components/tripStyles'
+import { primaryButton, secondaryButton } from '../components/tripStyles'
 import { useAuth } from '../context/AuthContext'
 import { fetchInvite, joinTrip, type InvitePreview } from '../data/trips'
 import { useAction } from '../hooks/useAction'
@@ -25,7 +25,6 @@ export default function JoinTrip() {
   const [invite, setInvite] = useState<InvitePreview | null>()
   const [loadError, setLoadError] = useState<string | null>(null)
   const [who, setWho] = useState<string | null>(null)
-  const [name, setName] = useState(displayName)
 
   useEffect(() => {
     let active = true
@@ -75,7 +74,7 @@ export default function JoinTrip() {
     const ok = await run(async () => {
       tripId = await joinTrip(
         code,
-        selected === SOMEONE_ELSE ? { name: name.trim() } : { memberId: selected }
+        selected === SOMEONE_ELSE ? { name: displayName } : { memberId: selected }
       )
       await reload()
     })
@@ -110,17 +109,6 @@ export default function JoinTrip() {
             )
           )}
         </fieldset>
-        {selected === SOMEONE_ELSE && (
-          <label className="flex flex-col gap-1">
-            <span className="text-sm font-medium text-slate-700">Your name</span>
-            <input
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className={field}
-            />
-          </label>
-        )}
         <ErrorNote message={error} />
         <button type="submit" disabled={busy || !selected} className={primaryButton}>
           {busy ? 'Joining…' : 'Join trip'}

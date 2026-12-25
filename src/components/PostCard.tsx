@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { PriceSigns } from './Price'
 import RatingStars from './RatingStars'
 import CommentThread from './CommentThread'
 import Lightbox from './Lightbox'
-import { Avatar } from './TripPeople'
+import Avatar from './Avatar'
 import { textButton } from './tripStyles'
 import { deletePost } from '../data/posts'
 import { useAuth } from '../context/AuthContext'
@@ -38,10 +39,17 @@ export default function PostCard({ post, onEdit, onChanged, showPhotos }: Props)
   return (
     <article>
       <div className="flex items-center gap-3">
-        <Avatar name={post.author_name} className="h-12 w-12 bg-sun text-lg text-ink" />
+        <Avatar
+          userId={post.user_id}
+          name={post.author_name}
+          className="h-12 w-12 text-lg"
+        />
         <div className="min-w-0 flex-1">
           <h3 className="text-lg font-extrabold leading-tight">{post.author_name}</h3>
-          <RatingStars value={post.rating} size="sm" />
+          <div className="flex flex-wrap items-center gap-x-3">
+            <RatingStars value={post.rating} size="sm" />
+            {post.price && <PriceSigns value={post.price} />}
+          </div>
         </div>
         <span className="self-start text-right text-[0.95rem] text-soft">
           {new Date(post.created_at).toLocaleDateString('en-US', {
