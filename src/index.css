@@ -19,3 +19,10 @@ body {
   height: 100%;
   width: 100%;
 }
+
+/* The review that will take the photos being dragged over it */
+:is(form, [data-photo-drop]):has([data-dropping]) {
+  outline: 3px dashed #0369a1;
+  outline-offset: 6px;
+  border-radius: 0.5rem;
+}
