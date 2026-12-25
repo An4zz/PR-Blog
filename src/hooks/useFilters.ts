@@ -8,6 +8,8 @@ const DEFAULT_SORT: SortKey = 'region'
 export interface Filters {
   category: CategoryId | null
   minRating: number
+  /** The highest price to show, from 1 to 5; 0 for any. */
+  maxPrice: number
   sort: SortKey
   q: string
   /** The part of the island being looked at, if any. */
@@ -32,6 +34,7 @@ export function useFilters() {
     return {
       category: (params.get('cat')?.split(',')[0] || null) as CategoryId | null,
       minRating: Number(params.get('minRating') ?? '0'),
+      maxPrice: Number(params.get('maxPrice') ?? '0'),
       sort: (params.get('sort') as SortKey) ?? DEFAULT_SORT,
       q: params.get('q') ?? '',
       region: town?.region ?? getRegion(params.get('region'))?.id ?? null,
@@ -51,6 +54,8 @@ export function useFilters() {
           if ('category' in next) put('cat', next.category)
           if (next.minRating !== undefined)
             put('minRating', next.minRating > 0 ? String(next.minRating) : null)
+          if (next.maxPrice !== undefined)
+            put('maxPrice', next.maxPrice > 0 ? String(next.maxPrice) : null)
           if (next.sort !== undefined)
             put('sort', next.sort === DEFAULT_SORT ? null : next.sort)
           if (next.q !== undefined) put('q', next.q.trim() ? next.q : null)
@@ -71,22 +76,24 @@ export function useFilters() {
   return { filters, update }
 }
 
-/** The places that match the type, rating and search, in the chosen order.
+/** The places that match the type, rating, price and search, in the chosen order.
  *  Search covers names and the text of reviews; rating uses the average. */
 export function applyFilters<T extends LocationWithStats>(
   locations: T[],
   {
     category,
     minRating,
+    maxPrice,
     sort,
     q,
-  }: Pick<Filters, 'category' | 'minRating' | 'sort' | 'q'>
+  }: Pick<Filters, 'category' | 'minRating' | 'maxPrice' | 'sort' | 'q'>
 ): T[] {
   const needle = q.trim().toLowerCase()
   const matching = locations.filter(
     (l) =>
       (!category || l.category === category) &&
       l.avgRating >= minRating &&
+      (!maxPrice || (l.price !== null && l.price <= maxPrice)) &&
       (!needle ||
         l.name.toLowerCase().includes(needle) ||
         l.posts.some((p) => (p.notes ?? '').toLowerCase().includes(needle)))
@@ -95,6 +102,11 @@ export function applyFilters<T extends LocationWithStats>(
   switch (sort) {
     case 'rating_asc':
       return matching.sort((a, b) => a.avgRating - b.avgRating)
+    // Places without a price go last, and the best come first within a price.
+    case 'price_asc':
+      return matching.sort(
+        (a, b) => (a.price ?? 6) - (b.price ?? 6) || b.avgRating - a.avgRating
+      )
     case 'newest':
       return matching.sort((a, b) => b.created_at.localeCompare(a.created_at))
     case 'oldest':

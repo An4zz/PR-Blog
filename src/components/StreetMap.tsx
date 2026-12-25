@@ -10,6 +10,7 @@ import {
   useMapEvents,
 } from 'react-leaflet'
 import L from 'leaflet'
+import Price from './Price'
 import Score from './Score'
 import { getCategory } from '../data/categories'
 import { iconSvg } from '../lib/icons'
@@ -161,6 +162,7 @@ function Pins({
             </strong>
             <span>{getCategory(place.category).label}</span>
             <Score average={place.avgRating} reviews={place.postCount} />
+            <Price place={place} />
             <span className="flex flex-wrap gap-x-4 font-bold">
               <a
                 href={directionsUrl(place)}

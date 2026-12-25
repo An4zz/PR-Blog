@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import Icon from './Icon'
+import Price from './Price'
 import Score from './Score'
 import { textButton } from './tripStyles'
 import { placeKind, type MappedPlace } from '../lib/places'
@@ -41,6 +42,7 @@ export default function PlaceCard({
         <span className="flex flex-col text-[0.95rem] sm:flex-row sm:flex-wrap sm:gap-x-3">
           <span className="text-soft">{placeKind(place)}</span>
           <Score average={place.avgRating} reviews={place.postCount} />
+          <Price place={place} />
         </span>
         {quote && <span className="line-clamp-2 sm:line-clamp-3">“{quote}”</span>}
         <button

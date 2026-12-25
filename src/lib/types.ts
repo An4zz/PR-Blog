@@ -20,6 +20,9 @@ export interface Location {
   longitude: number
   /** Street address as typed; missing until setup.sql has added the column. */
   address?: string | null
+  /** Looked-up price from 1 to 5, used until a review gives one. Missing until
+   *  setup.sql has added the column. */
+  price_guide?: number | null
   gmaps_url: string | null
   website_url: string | null
   /** The account that wrote this; null on rows from before this was recorded. */
@@ -33,6 +36,8 @@ export interface Post {
   id: string
   location_id: string
   rating: number // 1-5
+  /** 1-5, see lib/price. Missing until setup.sql has added the column. */
+  price?: number | null
   notes: string | null
   photo_urls: string[]
   /** The trip item this review was written for, if any. */
@@ -60,6 +65,9 @@ export interface LocationWithStats extends Location {
   posts: Post[]
   avgRating: number // 0 when there are no posts yet
   postCount: number
+  /** The average price from reviews, else the looked-up one. */
+  price: number | null
+  priceCount: number // reviews that gave a price
   photos: string[] // all photos across posts (first is used as the thumbnail)
 }
 
@@ -158,7 +166,8 @@ export type CategoryId =
   | 'other'
 
 export type SortKey =
-  'region' | 'rating_desc' | 'rating_asc' | 'newest' | 'oldest' | 'name'
+  'region' | 'rating_desc' | 'rating_asc'
+  | 'price_asc' | 'newest' | 'oldest' | 'name'
 
 export type FeedbackType = 'bug' | 'suggestion'
 export type FeedbackStatus = 'open' | 'resolved'

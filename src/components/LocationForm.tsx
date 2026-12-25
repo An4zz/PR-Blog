@@ -5,6 +5,7 @@ import Icon from './Icon'
 import LocationPicker from './LocationPicker'
 import PageHeader from './PageHeader'
 import PhotosUpload from './PhotosUpload'
+import { PriceInput } from './Price'
 import RatingStars from './RatingStars'
 import { field, primaryButton, secondaryButton, sectionTitle } from './tripStyles'
 import { CATEGORIES, getCategory } from '../data/categories'
@@ -47,6 +48,7 @@ export default function LocationForm({ existing }: { existing?: Location }) {
 
   // First review (create mode only).
   const [rating, setRating] = useState(5)
+  const [price, setPrice] = useState<number | null>(null)
   const [notes, setNotes] = useState('')
   const [files, setFiles] = useState<File[]>([])
 
@@ -115,6 +117,8 @@ export default function LocationForm({ existing }: { existing?: Location }) {
       await insertPost({
         location_id: location.id,
         rating,
+        // Left out when there is none, so saving works before the column exists.
+        ...(price && { price }),
         notes: notes.trim() || null,
         photo_urls,
         author_name: displayName,
@@ -232,6 +236,10 @@ export default function LocationForm({ existing }: { existing?: Location }) {
             <div className="flex flex-col gap-1">
               <span className="text-sm font-medium text-slate-700">Rating</span>
               <RatingStars value={rating} onChange={setRating} size="lg" />
+            </div>
+            <div className="flex flex-col gap-1">
+              <span className="text-sm font-medium text-slate-700">Price</span>
+              <PriceInput value={price} onChange={setPrice} />
             </div>
             <label className="flex flex-col gap-1">
               <span className="text-sm font-medium text-slate-700">
