@@ -8,7 +8,8 @@ export default function Privacy() {
       <p>
         This is a non-commercial travel guide that one family runs for its own
         use. It has no ads, analytics or tracking, and we don’t sell anyone’s
-        information. The site is public, so please post with that in mind.
+        information. We ask search engines not to list the site, but anyone with the
+        link can open it, so please post with that in mind.
       </p>
 
       <h2>What is public</h2>
