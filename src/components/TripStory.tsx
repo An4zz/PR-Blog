@@ -23,6 +23,7 @@ import {
   tripAreas,
   tripDates,
 } from '../lib/trips'
+import { formatTime } from '../lib/times'
 import type { TripItem, TripWithDetails } from '../lib/types'
 
 /** A finished trip: what the group did each day and what they thought of it. */
@@ -204,6 +205,9 @@ function ItemList({ items }: { items: TripItem[] }) {
               <ItemName item={item} />
               {rating !== null && <Rating value={rating} />}
             </div>
+            {item.time_of_day && (
+              <p className="text-sm text-slate-600">{formatTime(item.time_of_day)}</p>
+            )}
             {item.note && <p className="text-sm text-slate-600">{item.note}</p>}
             {itemReviews(item, locations).map((review) => (
               <div key={review.id} className="text-sm text-slate-700">

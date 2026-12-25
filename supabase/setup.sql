@@ -213,6 +213,9 @@ create index if not exists trip_members_user_idx on public.trip_members (user_id
 create index if not exists trip_days_trip_idx    on public.trip_days (trip_id);
 create index if not exists trip_items_trip_idx   on public.trip_items (trip_id);
 
+-- Roughly when something happens on its day. Each day is sorted by it.
+alter table public.trip_items add column if not exists time_of_day time;
+
 -- The trip item a review came from. One review per person per item.
 alter table public.posts add column if not exists trip_item_id uuid
   references public.trip_items on delete set null;

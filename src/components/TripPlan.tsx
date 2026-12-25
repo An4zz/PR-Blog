@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type Ref } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import ErrorNote from './ErrorNote'
+import TimeField from './TimeField'
 import TripItemPicker from './TripItemPicker'
 import TripMap from './TripMap'
 import TripPeople from './TripPeople'
@@ -30,6 +31,7 @@ import {
   isPlace,
   tripDates,
 } from '../lib/trips'
+import { formatTime } from '../lib/times'
 import type { LocationWithStats, TripDay, TripItem, TripWithDetails } from '../lib/types'
 
 /** Runs a change to the trip, then refreshes it. */
@@ -355,6 +357,7 @@ function Item({
   const { viewer } = useAuth()
   const [editing, setEditing] = useState(false)
   const [note, setNote] = useState('')
+  const [time, setTime] = useState<string | null>(null)
   const place = locationOf(item, locations)
   const liked = viewer.userId !== null && item.likes.includes(viewer.userId)
 
@@ -374,6 +377,11 @@ function Item({
           </label>
         )}
         <div className="min-w-0 flex-1">
+          {item.time_of_day && (
+            <p className="text-sm font-semibold text-sky-800">
+              {formatTime(item.time_of_day)}
+            </p>
+          )}
           <p className="break-words font-semibold text-slate-900">
             <span aria-hidden>{itemEmoji(item, locations)}</span>{' '}
             {place ? (
@@ -429,14 +437,15 @@ function Item({
         <button
           type="button"
           aria-expanded={editing}
-          aria-label={`More for ${item.name}: note or remove`}
+          aria-label={`Edit ${item.name}: time, note or remove`}
           onClick={() => {
             setNote(item.note ?? '')
+            setTime(item.time_of_day)
             setEditing((e) => !e)
           }}
           className={secondaryButton}
         >
-          More
+          Edit
         </button>
       </div>
 
@@ -444,24 +453,28 @@ function Item({
         <form
           onSubmit={async (e) => {
             e.preventDefault()
-            if (await save(() => updateItem(item.id, { note: note.trim() || null })))
-              setEditing(false)
+            const changes = {
+              note: note.trim() || null,
+              ...(time !== item.time_of_day && { time_of_day: time }),
+            }
+            if (await save(() => updateItem(item.id, changes))) setEditing(false)
           }}
           className="flex flex-col gap-2"
         >
+          <TimeField value={time} onChange={setTime} />
           <label className="flex flex-col gap-1">
             <span className="text-sm font-medium text-slate-700">Note</span>
             <textarea
               rows={2}
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="Time, booking number, what to bring…"
+              placeholder="Booking number, what to bring…"
               className={field}
             />
           </label>
           <div className="flex gap-2">
             <button type="submit" disabled={busy} className={primaryButton}>
-              Save note
+              Save
             </button>
             <button
               type="button"
