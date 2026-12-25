@@ -3,6 +3,7 @@ import { areaFor } from './areas'
 import type {
   CategoryId,
   LocationWithStats,
+  NewTripItem,
   Post,
   TripItem,
   TripWithDetails,
@@ -74,6 +75,15 @@ export function dayDate(trip: TripWithDetails, index: number): string | null {
   })
 }
 
+/** "Day 2, Sun, Mar 14: Rincón beaches", or null for something without a day. */
+export function dayLabel(trip: TripWithDetails, dayId: string | null): string | null {
+  const index = trip.days.findIndex((d) => d.id === dayId)
+  if (index === -1) return null
+  const when = [`Day ${index + 1}`, dayDate(trip, index)].filter(Boolean).join(', ')
+  const { title } = trip.days[index]
+  return title ? `${when}: ${title}` : when
+}
+
 /** Days until the trip starts, or null when the dates aren't set. */
 export function daysUntil(trip: TripWithDetails): number | null {
   return trip.start_date ? daysFromToday(addDays(trip.start_date, 0)) : null
@@ -138,6 +148,49 @@ function shownItems(trip: TripWithDetails): TripItem[] {
   return trip.items.filter((i) =>
     trip.status === 'finished' ? i.done : i.day_id !== null
   )
+}
+
+export interface TripPlace {
+  item: TripItem
+  category: CategoryId
+  latitude: number
+  longitude: number
+}
+
+/** Everything to pin on the trip's map: what was done, or the whole plan. */
+export function tripPlaces(
+  trip: TripWithDetails,
+  locations: LocationWithStats[]
+): TripPlace[] {
+  return trip.items.flatMap((item) => {
+    const { latitude, longitude } = locationOf(item, locations) ?? item
+    if (latitude === null || longitude === null) return []
+    if (trip.status === 'finished' && !item.done) return []
+    const category = categoryOf(item, locations) ?? 'other'
+    return [{ item, category, latitude, longitude }]
+  })
+}
+
+/**
+ * The places of a trip, ready to plan again. What was done (or planned) keeps its
+ * day; anything missed becomes an idea. Notes belong to the old trip, so they stay.
+ */
+export function itemsToCopy(
+  trip: TripWithDetails
+): { dayIndex: number; item: NewTripItem }[] {
+  return trip.items.filter(isPlace).map((i) => ({
+    dayIndex:
+      trip.status === 'finished' && !i.done
+        ? -1
+        : trip.days.findIndex((d) => d.id === i.day_id),
+    item: {
+      name: i.name,
+      location_id: i.location_id,
+      category: i.category,
+      latitude: i.latitude,
+      longitude: i.longitude,
+    },
+  }))
 }
 
 /** The towns a trip visits, in day order. */

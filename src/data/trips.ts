@@ -47,12 +47,16 @@ export async function fetchTrips(): Promise<TripWithDetails[]> {
   )
 }
 
-/** Create a private plan with empty days. The creator is its organizer. */
+/**
+ * Create a private plan. The creator is its organizer. `items` places things on
+ * the day at `dayIndex`; one the trip doesn't have makes it an idea.
+ */
 export async function createTrip(
   trip: NewTrip,
-  dayCount: number,
+  dayTitles: (string | null)[],
   myName: string,
-  otherNames: string[]
+  otherNames: string[],
+  items: { dayIndex: number; item: NewTripItem }[] = []
 ): Promise<string> {
   const { data, error } = await supabase
     .from('trips')
@@ -77,8 +81,21 @@ export async function createTrip(
     }
     const days = await supabase
       .from('trip_days')
-      .insert(Array.from({ length: dayCount }, (_, position) => ({ trip_id, position })))
+      .insert(dayTitles.map((title, position) => ({ trip_id, position, title })))
+      .select('id, position')
     if (days.error) throw days.error
+    if (items.length > 0) {
+      const dayIds = new Map(days.data.map((d) => [d.position, d.id]))
+      const copied = await supabase.from('trip_items').insert(
+        items.map(({ dayIndex, item }) => ({
+          ...item,
+          trip_id,
+          day_id: dayIds.get(dayIndex) ?? null,
+          author_name: myName,
+        }))
+      )
+      if (copied.error) throw copied.error
+    }
   } catch (e) {
     // Don't leave a half-made trip behind.
     await deleteTrip(trip_id)

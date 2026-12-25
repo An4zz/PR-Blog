@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type Ref } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import ErrorNote from './ErrorNote'
 import TripItemPicker from './TripItemPicker'
+import TripMap from './TripMap'
 import TripPeople from './TripPeople'
 import TripPeopleDialog from './TripPeopleDialog'
 import { card, dangerButton, field, primaryButton, secondaryButton } from './tripStyles'
@@ -103,6 +104,7 @@ export default function TripPlan({ trip }: { trip: TripWithDetails }) {
               Leave trip
             </button>
           )}
+          <TripMap trip={trip} />
           <Link to={`/trips/${trip.id}/edit`} className={secondaryButton}>
             Edit
           </Link>

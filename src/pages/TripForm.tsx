@@ -8,7 +8,7 @@ import { useAction } from '../hooks/useAction'
 import { useLocations } from '../hooks/useLocations'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { useTrips } from '../hooks/useTrips'
-import { formatDates, isMember, isOrganizer, tripPhotos } from '../lib/trips'
+import { formatDates, isMember, isOrganizer, itemsToCopy, tripPhotos } from '../lib/trips'
 import type { TripWithDetails } from '../lib/types'
 
 const MAX_DAYS = 60
@@ -19,6 +19,8 @@ export default function TripFormPage() {
   const { trips, loading } = useTrips()
   const { viewer } = useAuth()
   const existing = trips.find((t) => t.id === id)
+  const copyId = useSearchParams()[0].get('copy')
+  const source = trips.find((t) => t.id === copyId)
 
   if (id && !existing) {
     return (
@@ -34,14 +36,28 @@ export default function TripFormPage() {
       </p>
     )
   }
+  if (copyId && !source) {
+    return (
+      <p role="status" className="p-8 text-center text-slate-600">
+        {loading ? 'Loading…' : 'The trip to copy could not be found.'}
+      </p>
+    )
+  }
   return (
     <div className="h-full overflow-y-auto">
-      <TripForm key={id ?? 'new'} existing={existing} />
+      <TripForm key={id ?? copyId ?? 'new'} existing={existing} source={source} />
     </div>
   )
 }
 
-function TripForm({ existing }: { existing?: TripWithDetails }) {
+function TripForm({
+  existing,
+  source,
+}: {
+  existing?: TripWithDetails
+  /** The trip a new one starts as a copy of. */
+  source?: TripWithDetails
+}) {
   const navigate = useNavigate()
   const { displayName, viewer } = useAuth()
   const { reload } = useTrips()
@@ -54,7 +70,7 @@ function TripForm({ existing }: { existing?: TripWithDetails }) {
   const [title, setTitle] = useState(existing?.title ?? '')
   const [summary, setSummary] = useState(existing?.summary ?? '')
   const [startDate, setStartDate] = useState(existing?.start_date ?? '')
-  const [dayCount, setDayCount] = useState('5')
+  const [dayCount, setDayCount] = useState(String(source?.days.length || 5))
   const [myName, setMyName] = useState(displayName)
   const [others, setOthers] = useState('')
   const [cover, setCover] = useState(existing?.cover_photo_url ?? null)
@@ -80,7 +96,13 @@ function TripForm({ existing }: { existing?: TripWithDetails }) {
           .split(/[,\n]/)
           .map((n) => n.trim())
           .filter(Boolean)
-        id = await createTrip(details, days, myName.trim(), [...new Set(names)])
+        id = await createTrip(
+          details,
+          Array.from({ length: days }, (_, i) => source?.days[i]?.title ?? null),
+          myName.trim(),
+          [...new Set(names)],
+          source && itemsToCopy(source)
+        )
       }
       await reload()
     })
@@ -113,6 +135,12 @@ function TripForm({ existing }: { existing?: TripWithDetails }) {
           {isPast
             ? 'Start with the basics. Next you’ll add what you did each day, then rate it.'
             : 'Only you can see the plan until you invite people to it.'}
+        </p>
+      )}
+      {source && (
+        <p className="rounded-lg bg-sky-100 p-3 text-slate-800">
+          Starts with the places from “{source.title}”, on the same days. Its people,
+          notes and reviews aren’t copied.
         </p>
       )}
 

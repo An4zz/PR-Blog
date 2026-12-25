@@ -12,7 +12,8 @@ tips, and a filterable map. (Currently centered on Puerto Rico.)
   joining it instead of creating a duplicate.
 - **Trips**: plan together with a shared ideas list and a card per day, then tick
   off and rate what you did. Ratings become reviews, and finished trips go in the
-  trip log. Plans are private to the people on them.
+  trip log. Plans are private to the people on them. Any trip can be seen on a map,
+  and a finished one can be copied to start a new one.
 - **Map view** with colored pins filterable by type; **list view** sortable by
   rating, date, or name; **text search** across both.
 - **Add form** with current-location / address-search / click-on-map pin,
