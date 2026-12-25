@@ -1,7 +1,7 @@
 import { getCategory } from '../data/categories'
 import { distanceMeters } from './geo'
 import { mapsLink } from './mapsLink'
-import { townAt, type Town } from './regions'
+import { hoodAt, townAt, type Hood, type Town } from './regions'
 import type { LocationWithStats } from './types'
 
 /** About half an hour's drive. */
@@ -10,10 +10,14 @@ const MAX_NEARBY_MILES = 15
 /** A place along with the town it's in; null when it's off the map. */
 export interface MappedPlace extends LocationWithStats {
   town: Town | null
+  /** The part of town, in towns that have a map of their own. */
+  hood: Hood | null
 }
 
 export function withTown(location: LocationWithStats): MappedPlace {
-  return { ...location, town: townAt(location.latitude, location.longitude) }
+  const { latitude, longitude } = location
+  const town = townAt(latitude, longitude)
+  return { ...location, town, hood: hoodAt(town, latitude, longitude) }
 }
 
 /** "1 review", "2 reviews". */

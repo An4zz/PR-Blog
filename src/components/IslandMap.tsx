@@ -3,13 +3,16 @@ import { count, type MappedPlace } from '../lib/places'
 import {
   getRegion,
   getTown,
+  getTownMap,
   ISLAND,
   project,
   REGIONS,
   TOWNS,
+  type Hood,
   type Region,
   type RegionId,
   type Town,
+  type TownMap,
 } from '../lib/regions'
 
 /** The part of the drawn map on show: left, top, width. */
@@ -23,7 +26,16 @@ function homeView(phone: boolean): View {
   return phone ? [-45, 170 - (1040 * PHONE_RATIO) / 2, 1040] : [-60, -26, 1080]
 }
 
-function viewOf(region: Region | undefined, phone: boolean): View {
+function viewOf(
+  region: Region | undefined,
+  townMap: TownMap | undefined,
+  phone: boolean
+): View {
+  if (townMap) {
+    const { x, y, ...widths } = townMap.view
+    const width = phone ? widths.phone : widths.desktop
+    return [x - width / 2, y, width]
+  }
   const home = homeView(phone)
   if (!region) return home
   const ratio = phone ? PHONE_RATIO : DESKTOP_RATIO
@@ -68,23 +80,30 @@ function useGlide(target: View): View {
   return view
 }
 
+/** Closer than this, the simplified island gives way to the town's own map. */
+const TOWN_MAP_WIDTH = 110
+
 interface Pin {
-  town: Town
+  area: Town | Hood
   x: number
   y: number
   n: number
-  /** More than one town when their pins would overlap. */
+  /** More than one when their pins would overlap. */
   names: string[]
 }
 
-/** One pin per town, in the middle of its places. */
-function townPins(places: MappedPlace[]): Pin[] {
+/** One pin per town, or part of town, in the middle of its places. */
+function areaPins(
+  places: MappedPlace[],
+  areaOf: (p: MappedPlace) => Pin['area'] | null
+) {
   const pins = new Map<string, Pin>()
-  for (const { town, latitude, longitude } of places) {
-    if (!town) continue
-    const [x, y] = project(latitude, longitude)
-    const pin = pins.get(town.name)
-    if (!pin) pins.set(town.name, { town, x, y, n: 1, names: [town.name] })
+  for (const place of places) {
+    const area = areaOf(place)
+    if (!area) continue
+    const [x, y] = project(place.latitude, place.longitude)
+    const pin = pins.get(area.name)
+    if (!pin) pins.set(area.name, { area, x, y, n: 1, names: [area.name] })
     else {
       pin.x += (x - pin.x) / (pin.n + 1)
       pin.y += (y - pin.y) / (pin.n + 1)
@@ -129,24 +148,31 @@ interface Props {
   places: MappedPlace[]
   region: RegionId | null
   town: string | null
-  /** A town to light up while its place is pointed at in the list. */
-  hoverTown: string | null
+  /** A place pointed at in the list, to light up where it is. */
+  hover: MappedPlace | null
   onRegion: (id: RegionId) => void
   onTown: (name: string) => void
+  onHood: (name: string) => void
 }
 
-/** The drawn island: pick a region to zoom in, then a town. */
+/** The drawn island: pick a region to zoom in, then a town. The biggest towns
+ *  open up into their neighborhoods. */
 export default function IslandMap({
   places,
   region: regionId,
   town: townName,
-  hoverTown,
+  hover,
   onRegion,
   onTown,
+  onHood,
 }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState(() => Math.min(window.innerWidth, 1192))
-  const [pointedAt, setPointedAt] = useState<{ region?: RegionId; town?: string }>({})
+  const [pointedAt, setPointedAt] = useState<{
+    region?: RegionId
+    town?: string
+    hood?: string
+  }>({})
 
   useLayoutEffect(() => {
     const element = box.current
@@ -161,18 +187,31 @@ export default function IslandMap({
   const phone = size < PHONE_WIDTH
   const ratio = phone ? PHONE_RATIO : DESKTOP_RATIO
   const region = getRegion(regionId)
-  const [vx, vy, vw] = useGlide(viewOf(region, phone))
+  const townMap = getTownMap(townName)
+  const [vx, vy, vw] = useGlide(viewOf(region, townMap, phone))
   const scale = size / vw
   const vh = vw * ratio
 
-  const allPins = useMemo(() => townPins(places), [places])
-  const busyTowns = new Set(allPins.map((p) => p.town.name))
-  const pins = (region ? allPins : mergePins(allPins, 32 / scale)).filter(
-    (p) => p.x > vx && p.x < vx + vw && p.y > vy && p.y < vy + vh
+  const allPins = useMemo(
+    () =>
+      townMap
+        ? areaPins(
+            places.filter((p) => p.town?.name === townName),
+            (p) => p.hood
+          )
+        : areaPins(places, (p) => p.town),
+    [places, townMap, townName]
   )
+  const busy = new Set(allPins.map((p) => p.area.name))
+  const pins = townMap
+    ? // Places far down in the hills sit on the bottom edge.
+      allPins.map((p) => ({ ...p, y: Math.min(p.y, vy + vh - 24 / scale) }))
+    : (region ? allPins : mergePins(allPins, 32 / scale)).filter(
+        (p) => p.x > vx && p.x < vx + vw && p.y > vy && p.y < vy + vh
+      )
 
   const hotTown = getTown(
-    hoverTown ?? pointedAt.town ?? (pointedAt.region ? null : townName)
+    hover?.town?.name ?? pointedAt.town ?? (pointedAt.region ? null : townName)
   )
   const hotRegion = getRegion(hotTown?.region ?? pointedAt.region ?? regionId)
 
@@ -192,15 +231,15 @@ export default function IslandMap({
     if (phone && !region) return null
     const x = (p.x - vx) * scale
     const y = (p.y - vy) * scale
-    const width = name.length * (phone ? 8 : 9) + 14
+    const width = name.length * (phone ? 7 : 8) + 14
     const above = () => space.claim(x, y - 31, width, 26)
     const below = () => space.claim(x, y + 31, width, 26)
-    if (p.y > 240) return below() ? 'below' : above() ? 'above' : null
+    if (!townMap && p.y > 240) return below() ? 'below' : above() ? 'above' : null
     return above() ? 'above' : below() ? 'below' : null
   }
   const shownPins = pins.map((p) => {
     const name =
-      p.names.length > 1 ? `${p.town.name} +${p.names.length - 1}` : p.town.name
+      p.names.length > 1 ? `${p.area.name} +${p.names.length - 1}` : p.area.name
     return { ...p, name, side: nameSide(p, name) }
   })
 
@@ -220,75 +259,96 @@ export default function IslandMap({
         // Zoomed in, the coast fills the page's width but not its height.
         style={{ clipPath: region ? 'inset(-10px -100vw)' : undefined }}
       >
-        {!region && <circle cx="905" cy="48" r="74" className="fill-sun" />}
-        <g className="pointer-events-none" strokeLinejoin="round">
-          <path d={ISLAND.land} fill="none" className="stroke-shoal" strokeWidth="46" />
-          <path
-            d={ISLAND.land}
-            className="fill-ink stroke-ink"
-            strokeWidth="2"
-            transform="translate(3 6)"
+        {townMap && vw < TOWN_MAP_WIDTH ? (
+          <Hoods
+            map={townMap}
+            busy={busy}
+            hot={hover ? hover.hood?.name : pointedAt.hood}
+            width={vw}
+            onPick={onHood}
+            onPoint={(name) => setPointedAt({ hood: name })}
           />
-        </g>
-        {REGIONS.map((r) => (
-          <path
-            key={r.id}
-            d={r.d}
-            fill={r.id === hotRegion?.id ? '#ffe9a3' : region ? '#fff3ef' : '#ffffff'}
-            className="cursor-pointer transition-[fill]"
-            onClick={() => onRegion(r.id)}
-            onMouseEnter={() => setPointedAt({ region: r.id })}
-          />
-        ))}
-        {TOWNS.filter((t) => busyTowns.has(t.name)).map((t) => (
-          <path
-            key={t.name}
-            d={t.d}
-            className={`cursor-pointer transition-[fill] ${
-              t === hotTown ? 'fill-flame' : 'fill-sun'
-            }`}
-            onClick={() => onTown(t.name)}
-            onMouseEnter={() => setPointedAt({ town: t.name })}
-          />
-        ))}
-        <g
-          className="pointer-events-none stroke-ink"
-          fill="none"
-          strokeLinejoin="round"
-          strokeWidth="2"
-        >
-          <path
-            d={ISLAND.townLines}
-            stroke="#7fa3a7"
-            strokeWidth="1"
-            vectorEffect="non-scaling-stroke"
-          />
-          <path
-            d={ISLAND.regionLines}
-            className="stroke-ink"
-            vectorEffect="non-scaling-stroke"
-          />
-          <path
-            d={ISLAND.land}
-            className="stroke-ink"
-            vectorEffect="non-scaling-stroke"
-          />
-          {hotRegion && (
-            <path
-              d={(hotTown ?? hotRegion).d}
-              className="stroke-ink"
-              strokeWidth="4"
-              vectorEffect="non-scaling-stroke"
-            />
-          )}
-        </g>
+        ) : (
+          <>
+            {!region && <circle cx="905" cy="48" r="74" className="fill-sun" />}
+            <g className="pointer-events-none" strokeLinejoin="round">
+              <path
+                d={ISLAND.land}
+                fill="none"
+                className="stroke-shoal"
+                strokeWidth="46"
+              />
+              <path
+                d={ISLAND.land}
+                className="fill-ink stroke-ink"
+                strokeWidth="2"
+                transform="translate(3 6)"
+              />
+            </g>
+            {REGIONS.map((r) => (
+              <path
+                key={r.id}
+                d={r.d}
+                fill={
+                  r.id === hotRegion?.id ? '#ffe9a3' : region ? '#fff3ef' : '#ffffff'
+                }
+                className="cursor-pointer transition-[fill]"
+                onClick={() => onRegion(r.id)}
+                onMouseEnter={() => setPointedAt({ region: r.id })}
+              />
+            ))}
+            {TOWNS.filter((t) => busy.has(t.name)).map((t) => (
+              <path
+                key={t.name}
+                d={t.d}
+                className={`cursor-pointer transition-[fill] ${
+                  t === hotTown ? 'fill-flame' : 'fill-sun'
+                }`}
+                onClick={() => onTown(t.name)}
+                onMouseEnter={() => setPointedAt({ town: t.name })}
+              />
+            ))}
+            <g
+              className="pointer-events-none stroke-ink"
+              fill="none"
+              strokeLinejoin="round"
+              strokeWidth="2"
+            >
+              <path
+                d={ISLAND.townLines}
+                stroke="#7fa3a7"
+                strokeWidth="1"
+                vectorEffect="non-scaling-stroke"
+              />
+              <path
+                d={ISLAND.regionLines}
+                className="stroke-ink"
+                vectorEffect="non-scaling-stroke"
+              />
+              <path
+                d={ISLAND.land}
+                className="stroke-ink"
+                vectorEffect="non-scaling-stroke"
+              />
+              {hotRegion && (
+                <path
+                  d={(hotTown ?? hotRegion).d}
+                  className="stroke-ink"
+                  strokeWidth="4"
+                  vectorEffect="non-scaling-stroke"
+                />
+              )}
+            </g>
+          </>
+        )}
       </svg>
 
       <div aria-hidden className="pointer-events-none absolute inset-0">
         {region
-          ? TOWNS.filter((t) => t.region === region.id && !busyTowns.has(t.name)).map(
-              (t) => {
-                const { text, x, y } = townLabel(t)
+          ? (townMap ? townMap.hoods : TOWNS.filter((t) => t.region === region.id))
+              .filter((t) => !busy.has(t.name))
+              .map((t) => {
+                const { text, x, y } = labelOf(t)
                 const width = text.length * (phone ? 6.6 : 7.6) + 4
                 if (!space.claim((x - vx) * scale, (y - vy) * scale, width, 18))
                   return null
@@ -301,8 +361,7 @@ export default function IslandMap({
                     {text}
                   </span>
                 )
-              }
-            )
+              })
           : REGIONS.map((r) => {
               const small = r.id === 'vieques' || r.id === 'culebra'
               return (
@@ -327,15 +386,19 @@ export default function IslandMap({
       </div>
 
       {shownPins.map((p, i) => {
-        const hot = p.names.includes(hotTown?.name ?? '')
+        const hot = p.names.includes(
+          (townMap ? (hover?.hood?.name ?? pointedAt.hood) : hotTown?.name) ?? ''
+        )
         return (
           <button
-            key={p.town.name}
+            key={p.area.name}
             type="button"
             aria-label={`${p.names.join(' and ')}, ${count(p.n, 'place')}`}
-            aria-pressed={p.town.name === townName}
-            onClick={() => onTown(p.town.name)}
-            onMouseEnter={() => setPointedAt({ town: p.town.name })}
+            aria-pressed={townMap ? undefined : p.area.name === townName}
+            onClick={() => (townMap ? onHood : onTown)(p.area.name)}
+            onMouseEnter={() =>
+              setPointedAt(townMap ? { hood: p.area.name } : { town: p.area.name })
+            }
             className="absolute -ml-[22px] -mt-[22px] flex h-11 w-11 animate-drop items-center justify-center rounded-full"
             style={{ ...at(p.x, p.y), animationDelay: `${0.15 + 0.08 * i}s` }}
           >
@@ -365,11 +428,72 @@ export default function IslandMap({
 const HALO = '0 0 3px #fff, 0 0 3px #fff, 0 0 5px #fff'
 
 /** The island towns' names go beside their shapes, which are too small for them. */
-function townLabel(town: Town): { text: string; x: number; y: number } {
+function labelOf(town: Town | Hood): { text: string; x: number; y: number } {
   // The town on Vieques is called Isabel Segunda.
   if (town.name === 'Vieques') return { text: 'Isabel Segunda', x: 891, y: 197 }
   if (town.name === 'Culebra') return { text: town.name, x: town.x, y: town.y + 30 }
   return { text: town.name, x: town.x, y: town.y }
+}
+
+/** A town's own map: its neighborhoods, with those next door behind them. */
+function Hoods({
+  map,
+  busy,
+  hot,
+  width,
+  onPick,
+  onPoint,
+}: {
+  map: TownMap
+  busy: Set<string>
+  hot: string | undefined
+  /** How much of the map is on show, to size the coast to. */
+  width: number
+  onPick: (name: string) => void
+  onPoint: (name: string) => void
+}) {
+  const land = map.around + map.hoods.map((h) => h.d).join('')
+  const hotHood = map.hoods.find((h) => h.name === hot)
+  return (
+    <g strokeLinejoin="round">
+      <g className="pointer-events-none">
+        <path d={land} fill="none" className="stroke-shoal" strokeWidth={width / 28} />
+        <path
+          d={land}
+          className="fill-ink"
+          transform={`translate(${width / 360} ${width / 180})`}
+        />
+        <path
+          d={map.around}
+          fill="#ffe1d8"
+          stroke="#7fa3a7"
+          vectorEffect="non-scaling-stroke"
+        />
+      </g>
+      {map.hoods.map((h) => (
+        <path
+          key={h.name}
+          d={h.d}
+          strokeWidth="2"
+          vectorEffect="non-scaling-stroke"
+          className={`cursor-pointer stroke-ink transition-[fill] ${
+            h === hotHood ? 'fill-flame' : busy.has(h.name) ? 'fill-sun' : 'fill-white'
+          }`}
+          onClick={() => onPick(h.name)}
+          onMouseEnter={() => onPoint(h.name)}
+        />
+      ))}
+      {hotHood && (
+        <path
+          d={hotHood.d}
+          fill="none"
+          strokeWidth="4"
+          vectorEffect="non-scaling-stroke"
+          className="pointer-events-none stroke-ink"
+        />
+      )}
+    </g>
+  )
 }
 
 /** A small still picture of the island with one town picked out. */

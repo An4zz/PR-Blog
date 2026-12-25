@@ -15,6 +15,8 @@ import { count, withTown, type MappedPlace } from '../lib/places'
 import {
   getRegion,
   getTown,
+  getTownMap,
+  hoodOutline,
   regionCorners,
   REGIONS,
   type RegionId,
@@ -36,7 +38,7 @@ export default function Places() {
   usePageTitle('Places')
   const { locations, loading, error } = useLocations()
   const { filters, update } = useFilters()
-  const [hoverTown, setHoverTown] = useState<string | null>(null)
+  const [hover, setHover] = useState<MappedPlace | null>(null)
   const mapButton = useRef<HTMLButtonElement>(null)
   const regionBar = useRef<HTMLDivElement>(null)
   const map = useRef<HTMLElement>(null)
@@ -60,6 +62,8 @@ export default function Places() {
   const { category, minRating, maxPrice, sort, q, street } = filters
   const region = getRegion(filters.region)
   const town = getTown(filters.town)
+  const hoods = getTownMap(town?.name)?.hoods
+  const hood = hoods?.find((h) => h.name === filters.hood)
 
   const mapped = useMemo(() => locations.map(withTown), [locations])
   const matching = useMemo(
@@ -68,7 +72,9 @@ export default function Places() {
   )
   const shown = matching.filter(
     (p) =>
-      (!region || p.town?.region === region.id) && (!town || p.town?.name === town.name)
+      (!region || p.town?.region === region.id) &&
+      (!town || p.town?.name === town.name) &&
+      (!hood || p.hood?.name === hood.name)
   )
 
   const picked = street ? shown.find((p) => p.id === filters.place) : undefined
@@ -81,7 +87,7 @@ export default function Places() {
     ]),
   ].sort((a, b) => a.localeCompare(b))
 
-  const area = town?.name ?? region?.name
+  const area = hood?.name ?? town?.name ?? region?.name
   const groups: { name: string | null; places: MappedPlace[] }[] =
     sort !== 'region' || region
       ? [{ name: null, places: shown }]
@@ -113,18 +119,28 @@ export default function Places() {
     if (name === town?.name && !street) {
       update({ street: true })
       mapButton.current?.focus({ preventScroll: true })
-    } else update({ region: null, town: name })
+    } else update({ region: null, town: name, street: street && !getTownMap(name) })
+  }
+
+  // Straight in to the streets, since there's no closer drawing.
+  function pickHood(name: string) {
+    update({ hood: name, street: true })
+    mapButton.current?.focus({ preventScroll: true })
   }
 
   const hint = picked
     ? [picked.name, picked.town?.name].filter(Boolean).join(', ')
-    : town
-      ? `${town.name}, ${region?.name} region`
-      : region
-        ? shown.length > 0
-          ? `Pick a yellow town in the ${region.name} region`
-          : `No places in ${region.name} yet`
-        : 'Pick a region to zoom in'
+    : hood
+      ? `${hood.name}, ${town?.name}`
+      : town
+        ? hoods && !street
+          ? `Pick a neighborhood in ${town.name}`
+          : `${town.name}, ${region?.name} region`
+        : region
+          ? shown.length > 0
+            ? `Pick a yellow town in the ${region.name} region`
+            : `No places in ${region.name} yet`
+          : 'Pick a region to zoom in'
 
   return (
     <>
@@ -187,13 +203,16 @@ export default function Places() {
                     picked
                       ? [[picked.latitude, picked.longitude]]
                       : shown.length === 0 && region
-                        ? regionCorners(region)
+                        ? hood
+                          ? hoodOutline(hood).flat()
+                          : regionCorners(region)
                         : (shown.length > 0 ? shown : mapped).map((p) => [
                             p.latitude,
                             p.longitude,
                           ])
                   }
                   town={(picked?.town ?? town)?.name ?? null}
+                  hood={picked ? null : hood}
                 />
               </div>
             ) : (
@@ -201,9 +220,10 @@ export default function Places() {
                 places={matching}
                 region={filters.region}
                 town={filters.town}
-                hoverTown={hoverTown}
+                hover={hover}
                 onRegion={pickRegion}
                 onTown={pickTown}
+                onHood={pickHood}
               />
             )}
           </section>
@@ -222,15 +242,28 @@ export default function Places() {
                   Back to list
                 </button>
               )}
+              {hoods && !street && (
+                <button
+                  type="button"
+                  onClick={() => pickRegion(filters.region)}
+                  className={secondaryButton}
+                >
+                  <Icon name="back" size={19} />
+                  {region?.name}
+                </button>
+              )}
               <button
                 ref={mapButton}
                 type="button"
-                onClick={() => update({ street: !street })}
+                // Leaving a neighborhood's streets goes back to the whole town.
+                onClick={() => update({ street: !street, hood: null })}
                 className={primaryButton}
               >
                 <Icon name={street ? 'back' : 'map'} size={19} />
                 {street
-                  ? 'Island map'
+                  ? hoods && town
+                    ? `${town.name} map`
+                    : 'Island map'
                   : town
                     ? `Street map of ${town.name}`
                     : 'Street map'}
@@ -242,7 +275,13 @@ export default function Places() {
       <TileStrip />
 
       <div className="mx-auto w-full max-w-[77.5rem] px-4 pb-10 pt-4 md:px-6 md:pb-16 md:pt-7">
-        <div className="grid grid-cols-2 gap-x-3 gap-y-2.5 *:first:col-span-2 md:grid-cols-5 md:*:first:col-span-1">
+        <div
+          className={`grid grid-cols-2 gap-x-3 gap-y-2.5 ${
+            hoods
+              ? 'md:grid-cols-6'
+              : '*:first:col-span-2 md:grid-cols-5 md:*:first:col-span-1'
+          }`}
+        >
           <Menu
             label="Town"
             value={town?.name ?? ''}
@@ -255,6 +294,20 @@ export default function Places() {
               <option key={t}>{t}</option>
             ))}
           </Menu>
+          {hoods && (
+            <Menu
+              label="Neighborhood"
+              value={hood?.name ?? ''}
+              onChange={(name) =>
+                name ? pickHood(name) : update({ hood: null, street: false })
+              }
+            >
+              <option value="">All parts</option>
+              {hoods.map((h) => (
+                <option key={h.name}>{h.name}</option>
+              ))}
+            </Menu>
+          )}
           <Menu
             label="Type"
             value={category ?? ''}
@@ -360,7 +413,7 @@ export default function Places() {
                     <li key={p.id} id={`place-${p.id}`}>
                       <PlaceCard
                         place={p}
-                        onPoint={setHoverTown}
+                        onPoint={setHover}
                         onShowOnMap={() => showOnMap(p)}
                       />
                     </li>

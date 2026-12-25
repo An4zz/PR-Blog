@@ -12,11 +12,11 @@ export default function PlaceCard({
   onShowOnMap,
 }: {
   place: MappedPlace
-  /** Called with the place's town while it's pointed at, then with null. */
-  onPoint: (town: string | null) => void
+  /** Called with the place while it's pointed at, then with null. */
+  onPoint: (place: MappedPlace | null) => void
   onShowOnMap: () => void
 }) {
-  const point = () => onPoint(place.town?.name ?? null)
+  const point = () => onPoint(place)
   const leave = () => onPoint(null)
   const quote = place.posts.find((p) => p.notes)?.notes
   return (

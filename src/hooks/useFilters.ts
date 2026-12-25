@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { getRegion, getTown, type RegionId } from '../lib/regions'
+import { getRegion, getTown, getTownMap, type RegionId } from '../lib/regions'
 import { isCalled } from '../lib/names'
 import type { CategoryId, LocationWithStats, SortKey } from '../lib/types'
 
@@ -16,6 +16,8 @@ export interface Filters {
   /** The part of the island being looked at, if any. */
   region: RegionId | null
   town: string | null
+  /** The part of town, in towns that have a map of their own. */
+  hood: string | null
   /** Whether the street map is showing instead of the island. */
   street: boolean
   /** The place picked out on the street map, by id. */
@@ -40,6 +42,7 @@ export function useFilters() {
       q: params.get('q') ?? '',
       region: town?.region ?? getRegion(params.get('region'))?.id ?? null,
       town: town?.name ?? null,
+      hood: getTownMap(town?.name) ? params.get('hood') : null,
       street: params.has('street'),
       place: params.get('place'),
     }
@@ -62,6 +65,9 @@ export function useFilters() {
           if (next.q !== undefined) put('q', next.q.trim() ? next.q : null)
           if ('region' in next) put('region', next.region)
           if ('town' in next) put('town', next.town)
+          // A new region or town leaves the old part of town behind.
+          if (['region', 'town', 'hood'].some((key) => key in next))
+            put('hood', next.hood)
           if ('street' in next) put('street', next.street ? '1' : null)
           // Anything else that moves the map lets go of the place.
           if (['region', 'town', 'street', 'place'].some((key) => key in next))

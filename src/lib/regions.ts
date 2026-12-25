@@ -1,4 +1,5 @@
 import puertoRico from '../data/puertoRico.json'
+import sanJuan from '../data/sanJuan.json'
 
 // Shapes come from src/data/puertoRico.json: Puerto Rico's 78 towns
 // (municipalities) from Overture Maps, © OpenStreetMap contributors (ODbL),
@@ -53,22 +54,21 @@ export function project(lat: number, lng: number): Point {
   ]
 }
 
+/** Turns a point on the drawn map back into a latitude and longitude. */
+export const unproject = ([x, y]: Point): Point => [
+  NORTH_EDGE - y / UNITS_PER_DEGREE,
+  WEST_EDGE + x / (UNITS_PER_DEGREE * SQUEEZE),
+]
+
 /** The corners of a region, as latitude and longitude. */
 export function regionCorners({ box }: Region): Point[] {
   const [left, top, right, bottom] = box
-  return [
-    [left, top],
-    [right, bottom],
-  ].map(([x, y]) => [
-    NORTH_EDGE - y / UNITS_PER_DEGREE,
-    WEST_EDGE + x / (UNITS_PER_DEGREE * SQUEEZE),
-  ])
+  return [unproject([left, top]), unproject([right, bottom])]
 }
 
-/** Each town's outlines as points, read back from its drawn path. */
-const RINGS: [Town, Point[][]][] = TOWNS.map((town) => [
-  town,
-  town.d
+/** The points of each outline in a drawn path. */
+const readPath = (d: string): Point[][] =>
+  d
     .split('M')
     .slice(1)
     .map((ring) =>
@@ -76,22 +76,32 @@ const RINGS: [Town, Point[][]][] = TOWNS.map((town) => [
         .replace('Z', '')
         .split('L')
         .map((p) => p.split(' ').map(Number) as Point)
-    ),
-])
+    )
+
+type Outlined<T> = [T, Point[][]][]
+
+const outlined = <T extends { d: string }>(shapes: T[]): Outlined<T> =>
+  shapes.map((shape) => [shape, readPath(shape.d)])
+
+const TOWN_OUTLINES = outlined(TOWNS)
 
 /** Beaches and boat trips sit just off the coast: about 9 km still counts. */
 const MAX_OFFSHORE = 40
 
 /** The town a place is in, or the nearest one if it's just off the coast. */
-export function townAt(lat: number, lng: number): Town | null {
+export const townAt = (lat: number, lng: number): Town | null =>
+  shapeAt(TOWN_OUTLINES, lat, lng)
+
+/** The shape a point is in, or the nearest one that isn't too far off. */
+function shapeAt<T>(shapes: Outlined<T>, lat: number, lng: number): T | null {
   const [x, y] = project(lat, lng)
-  let nearest: Town | null = null
+  let nearest: T | null = null
   let best = MAX_OFFSHORE
-  for (const [town, rings] of RINGS) {
+  for (const [shape, rings] of shapes) {
     for (const ring of rings) {
       let inside = false
-      for (let i = 1; i < ring.length; i++) {
-        const [ax, ay] = ring[i - 1]
+      for (let i = 0; i < ring.length; i++) {
+        const [ax, ay] = ring.at(i - 1)!
         const [bx, by] = ring[i]
         if (ay > y !== by > y && x < ax + ((y - ay) / (by - ay)) * (bx - ax))
           inside = !inside
@@ -108,11 +118,50 @@ export function townAt(lat: number, lng: number): Town | null {
         )
         if (distance < best) {
           best = distance
-          nearest = town
+          nearest = shape
         }
       }
-      if (inside) return town
+      if (inside) return shape
     }
   }
   return nearest
 }
+
+/** A part of a town, such as Condado. */
+export interface Hood {
+  name: string
+  x: number
+  y: number
+  d: string
+}
+
+/** A town big enough for a map of its own. */
+export interface TownMap {
+  /** The part to show, as its middle and top, then its width on a phone and a desktop. */
+  view: { x: number; y: number; phone: number; desktop: number }
+  hoods: Hood[]
+  /** The land next to it. */
+  around: string
+}
+
+// src/data/sanJuan.json is on the same map as the towns. Its outer borders are the
+// official wards (barrios) from Overture Maps, © OpenStreetMap contributors (ODbL),
+// grouped under the names travelers use. Condado, Ocean Park and Miramar have no
+// surveyed border there, so theirs follow the main roads and the lagoon.
+const TOWN_MAPS: Record<string, TownMap> = {
+  'San Juan': { ...sanJuan, view: { x: 595, y: 39, phone: 68, desktop: 86 } },
+}
+const HOOD_OUTLINES = Object.fromEntries(
+  Object.entries(TOWN_MAPS).map(([name, map]) => [name, outlined(map.hoods)])
+)
+
+export const getTownMap = (town: string | null | undefined): TownMap | undefined =>
+  TOWN_MAPS[town ?? '']
+
+/** The part of town a place is in; null in towns without a map of their own. */
+export const hoodAt = (town: Town | null, lat: number, lng: number): Hood | null =>
+  shapeAt(HOOD_OUTLINES[town?.name ?? ''] ?? [], lat, lng)
+
+/** A part of town's borders, as latitudes and longitudes. */
+export const hoodOutline = (hood: Hood): Point[][] =>
+  readPath(hood.d).map((ring) => ring.map(unproject))
