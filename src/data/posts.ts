@@ -1,10 +1,11 @@
+import { shrinkPhoto } from '../lib/image'
 import { supabase } from '../lib/supabase'
 import type { NewPost, Post } from '../lib/types'
 
 const BUCKET = 'photos'
 
-/** Upload one photo to the public bucket and return its public URL. */
-export async function uploadPhoto(file: File): Promise<string> {
+/** Upload one (already shrunk) photo to the public bucket and return its public URL. */
+async function uploadPhoto(file: File): Promise<string> {
   const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg'
   const path = `${crypto.randomUUID()}.${ext}`
   const { error } = await supabase.storage.from(BUCKET).upload(path, file, {
@@ -15,9 +16,13 @@ export async function uploadPhoto(file: File): Promise<string> {
   return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
 }
 
-/** Upload several photos in parallel, returning their public URLs in order. */
+/** Shrink and upload several photos, returning their public URLs in order. */
 export async function uploadPhotos(files: File[]): Promise<string[]> {
-  return Promise.all(files.map(uploadPhoto))
+  // Shrink one at a time (full-size photos can exhaust a phone's memory), and
+  // all before uploading, so an unreadable photo can't leave others orphaned.
+  const shrunk: File[] = []
+  for (const file of files) shrunk.push(await shrinkPhoto(file))
+  return Promise.all(shrunk.map(uploadPhoto))
 }
 
 export async function insertPost(post: NewPost): Promise<Post> {
