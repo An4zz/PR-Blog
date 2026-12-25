@@ -381,12 +381,17 @@ begin
   for hop in 1..5 loop
     -- Anything else is where the link leads, so it is returned, not opened.
     exit when link !~* '^https://(maps\.app\.goo\.gl/|goo\.gl/maps/|share\.google/|g\.co/kgs/|(www\.)?google\.com/share\.google\?)[^[:space:]]+$';
-    -- http_head doesn't follow redirects, so every step is checked above.
+    -- http_head stops at each redirect, so every step is checked above. Google
+    -- only answers share.google? to a normal request, which goes on to open the
+    -- page it leads to. Only the address of that page is used, never what's on it.
     select h.value into next_url
-      from extensions.http_head(link) r, unnest(r.headers) h
-      where lower(h.field) = 'location' limit 1;
+      from (
+        select (case when link ~* '/share\.google\?'
+          then extensions.http_get(link) else extensions.http_head(link) end).headers
+      ) r, unnest(r.headers) with ordinality h(field, value, n)
+      where lower(h.field) = 'location' order by h.n limit 1;
     if next_url is null then
-      raise exception 'Google didn''t recognize that link. Copy it again from Share in Google Maps.';
+      raise exception 'Google didn''t recognize that link. Copy it again from Share in Google.';
     end if;
     link := next_url;
   end loop;

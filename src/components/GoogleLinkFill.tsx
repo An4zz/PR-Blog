@@ -40,7 +40,7 @@ export default function GoogleLinkFill({
         Have a Google link?
       </label>
       <p id="google-link-help">
-        In Google Maps, open the place, tap Share and copy the link. Paste it here to
+        Open the place in Google Maps or Google search, tap Share and copy the link. Paste it here to
         fill in the details below. If you’ve already typed your own name for it, that’s
         kept too.
       </p>
@@ -63,7 +63,7 @@ export default function GoogleLinkFill({
             e.preventDefault() // Don't submit the whole form.
             fill(link)
           }}
-          placeholder="https://maps.app.goo.gl/…"
+          placeholder="Paste the link here"
           inputMode="url"
           autoComplete="off"
           className={field}
