@@ -118,7 +118,7 @@ export default function LocationPicker({ value, onChange, onAddress, onFinding }
           className="w-full rounded-md border border-slate-500 px-3 py-2 text-sm"
         />
         {(results.length > 0 || searching || searched) && (
-          <ul className="absolute z-[1000] mt-1 max-h-48 w-full overflow-auto rounded-md border border-slate-200 bg-white shadow-lg">
+          <ul className="absolute z-[1100] mt-1 max-h-48 w-full overflow-auto rounded-md border border-slate-200 bg-white shadow-lg">
             {searching && (
               <li role="status" className="px-3 py-2 text-sm text-slate-500">Searching…</li>
             )}
