@@ -4,6 +4,7 @@ import CommentThread from './CommentThread'
 import Lightbox from './Lightbox'
 import { deletePost } from '../data/posts'
 import { useAuth } from '../context/AuthContext'
+import { canEdit } from '../lib/permissions'
 import type { Post } from '../lib/types'
 
 interface Props {
@@ -13,7 +14,7 @@ interface Props {
 }
 
 export default function PostCard({ post, onEdit, onChanged }: Props) {
-  const { session } = useAuth()
+  const { viewer } = useAuth()
   const [showThread, setShowThread] = useState(false)
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
 
@@ -78,7 +79,7 @@ export default function PostCard({ post, onEdit, onChanged }: Props) {
         >
           {showThread ? 'Hide discussion' : 'Reply / discuss'}
         </button>
-        {session && (
+        {canEdit(post, viewer) && (
           <>
             <button
               type="button"

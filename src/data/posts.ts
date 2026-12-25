@@ -1,5 +1,5 @@
 import { shrinkPhoto } from '../lib/image'
-import { supabase } from '../lib/supabase'
+import { currentUserId, supabase } from '../lib/supabase'
 import type { NewPost, Post } from '../lib/types'
 
 const BUCKET = 'photos'
@@ -28,7 +28,7 @@ export async function uploadPhotos(files: File[]): Promise<string[]> {
 export async function insertPost(post: NewPost): Promise<Post> {
   const { data, error } = await supabase
     .from('posts')
-    .insert(post)
+    .insert({ ...post, user_id: await currentUserId() })
     .select()
     .single()
   if (error) throw error

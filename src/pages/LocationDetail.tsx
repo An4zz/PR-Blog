@@ -9,13 +9,14 @@ import { usePageTitle } from '../hooks/usePageTitle'
 import { useLocations } from '../hooks/useLocations'
 import { useAuth } from '../context/AuthContext'
 import { deleteLocation } from '../data/locations'
+import { canDeleteLocation, canEdit } from '../lib/permissions'
 import type { Post } from '../lib/types'
 
 export default function LocationDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { locations, loading, reload } = useLocations()
-  const { session } = useAuth()
+  const { session, viewer } = useAuth()
 
   const [addingReview, setAddingReview] = useState(false)
   const [editingPost, setEditingPost] = useState<Post | null>(null)
@@ -109,7 +110,7 @@ export default function LocationDetail() {
           {new Date(location.created_at).toLocaleDateString()}
         </p>
 
-        {session && (
+        {canEdit(location, viewer) && (
           <div className="mt-3 flex gap-3 text-sm">
             <Link
               to={`/location/${location.id}/edit`}
@@ -117,13 +118,15 @@ export default function LocationDetail() {
             >
               ✏️ Edit place
             </Link>
-            <button
-              type="button"
-              onClick={handleDeleteLocation}
-              className="rounded-md border border-red-300 px-3 py-1.5 text-red-600 hover:bg-red-50"
-            >
-              🗑️ Delete place
-            </button>
+            {canDeleteLocation(location, viewer) && (
+              <button
+                type="button"
+                onClick={handleDeleteLocation}
+                className="rounded-md border border-red-300 px-3 py-1.5 text-red-600 hover:bg-red-50"
+              >
+                🗑️ Delete place
+              </button>
+            )}
           </div>
         )}
 

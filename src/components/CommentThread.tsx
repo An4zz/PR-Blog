@@ -1,12 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { fetchComments, insertComment, deleteComment } from '../data/comments'
 import { useAuth } from '../context/AuthContext'
+import { canEdit } from '../lib/permissions'
 import type { Comment } from '../lib/types'
 
 type Target = { locationId: string } | { postId: string }
 
 /** A flat comment thread for a location or a post: lists comments and, when
- *  logged in, lets you add or delete them. */
+ *  logged in, lets you add comments and delete
+ *  your own. */
 export default function CommentThread({
   target,
   compact = false,
@@ -14,7 +16,7 @@ export default function CommentThread({
   target: Target
   compact?: boolean
 }) {
-  const { session, user } = useAuth()
+  const { session, user, viewer } = useAuth()
   const [comments, setComments] = useState<Comment[]>([])
   const [loading, setLoading] = useState(true)
   const [body, setBody] = useState('')
@@ -87,7 +89,7 @@ export default function CommentThread({
                 </span>
               </div>
               <p className="whitespace-pre-wrap text-slate-700">{c.body}</p>
-              {session && (
+              {canEdit(c, viewer) && (
                 <button
                   type="button"
                   onClick={() => remove(c.id)}

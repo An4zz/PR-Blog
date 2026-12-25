@@ -36,8 +36,8 @@ export default function Privacy() {
           account and isn’t shown on the site.
         </li>
         <li>
-          <strong>If you post:</strong> what you write, the photos you add and
-          the map pin you choose.
+          <strong>If you post:</strong> what you write, the photos you add,
+          the map pin you choose and which account posted it.
         </li>
         <li>
           <strong>If you send feedback:</strong> your message, the page you were
@@ -95,7 +95,9 @@ export default function Privacy() {
 
       <h2>Changing or deleting your information</h2>
       <p>
-        You can edit or delete posts and delete comments while logged in.
+        While logged in, you can edit or delete your own reviews and delete your
+        own comments. The person who runs the site can also edit or remove
+        anything posted here.
         Deleting a review doesn’t yet delete its photo files, and deleting an
         account doesn’t remove its posts. To have either removed, or to see,
         correct or delete your account information, send a request with the

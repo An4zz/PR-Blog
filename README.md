@@ -64,9 +64,35 @@ places. In **Authentication → Providers → Email**:
   then shows a "check your email" message after sign-up. Note Supabase's
   built-in email is rate-limited, so configure custom SMTP for real volume.)
 
-> Heads up: with open sign-up, the current RLS policies let any logged-in user
-> edit/delete any entry. To restrict edits to each author later, add a
-> `user_id` column and tighten the update/delete policies.
+People can edit and delete only what they posted themselves.
+
+#### Make yourself an admin
+An admin can edit or remove anything, including spam and posts from before
+accounts were recorded. Sign up on the site, then run this once in the SQL Editor
+with your own email:
+
+```sql
+insert into public.admins (user_id)
+select id from auth.users where email = 'you@example.com'
+on conflict do nothing;
+```
+
+#### Match older posts to accounts
+Posts from before accounts were recorded can only be edited by an admin until
+they are matched. Check who is who first, because display names aren't unique:
+
+```sql
+select author_name, count(*) from public.posts where user_id is null group by 1;
+select id, email, raw_user_meta_data ->> 'name' as name from auth.users;
+```
+
+Then, for each person, run this with their name and id (and again for
+`locations` and `comments`):
+
+```sql
+update public.posts set user_id = 'their-id'
+where user_id is null and author_name = 'Their name';
+```
 
 ### 5. Wire up environment variables
 - **Locally:** put the values in `.env.local`:
@@ -104,8 +130,8 @@ https://an4zz.github.io/PR-Blog/
   JPEG) to conserve the free tier's 1 GB, then uploaded to the public `photos`
   Supabase Storage bucket; each post stores an array of public photo URLs.
 - **Security**: the anon key in the bundle is public by design — all writes are
-  gated by Row Level Security, which only permits authenticated (logged-in)
-  users.
+  gated by Row Level Security: you must be logged in to post, and can only
+  change what you posted yourself (admins can change anything).
 
 ## Project structure
 

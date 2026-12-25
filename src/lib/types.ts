@@ -7,6 +7,8 @@ export interface Location {
   longitude: number
   gmaps_url: string | null
   website_url: string | null
+  /** The account that wrote this; null on rows from before this was recorded. */
+  user_id: string | null
   author_name: string
   created_at: string
 }
@@ -18,6 +20,8 @@ export interface Post {
   rating: number // 1-5
   notes: string | null
   photo_urls: string[]
+  /** The account that wrote this; null on rows from before this was recorded. */
+  user_id: string | null
   author_name: string
   created_at: string
 }
@@ -28,6 +32,8 @@ export interface Comment {
   location_id: string | null
   post_id: string | null
   body: string
+  /** The account that wrote this; null on rows from before this was recorded. */
+  user_id: string | null
   author_name: string
   created_at: string
 }
@@ -40,9 +46,9 @@ export interface LocationWithStats extends Location {
   photos: string[] // all photos across posts (first is used as the thumbnail)
 }
 
-export type NewLocation = Omit<Location, 'id' | 'created_at'>
-export type NewPost = Omit<Post, 'id' | 'created_at'>
-export type NewComment = Omit<Comment, 'id' | 'created_at'>
+export type NewLocation = Omit<Location, 'id' | 'created_at' | 'user_id'>
+export type NewPost = Omit<Post, 'id' | 'created_at' | 'user_id'>
+export type NewComment = Omit<Comment, 'id' | 'created_at' | 'user_id'>
 
 export type CategoryId =
   | 'beach'

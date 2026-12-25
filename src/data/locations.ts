@@ -1,4 +1,4 @@
-import { supabase, isSupabaseConfigured } from '../lib/supabase'
+import { currentUserId, supabase, isSupabaseConfigured } from '../lib/supabase'
 import type {
   Location,
   LocationWithStats,
@@ -48,7 +48,7 @@ export async function fetchLocations(): Promise<LocationWithStats[]> {
 export async function insertLocation(location: NewLocation): Promise<Location> {
   const { data, error } = await supabase
     .from('locations')
-    .insert(location)
+    .insert({ ...location, user_id: await currentUserId() })
     .select()
     .single()
   if (error) throw error
