@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
+  CircleMarker,
   MapContainer,
   Marker,
   Polygon,
+  Polyline,
   Popup,
   TileLayer,
   useMap,
@@ -16,6 +18,7 @@ import { typeLabel } from '../data/categories'
 import { iconSvg } from '../lib/icons'
 import { PR_CENTER, PR_ZOOM } from '../lib/leaflet'
 import { directionsUrl, type MappedPlace } from '../lib/places'
+import { hoodOutline, type Hood } from '../lib/regions'
 
 type Outline = [lat: number, lng: number][]
 
@@ -32,6 +35,8 @@ interface Props {
   focus: [lat: number, lng: number][]
   /** The town to outline. */
   town: string | null
+  /** The part of town to outline instead. */
+  hood?: Hood | null
   /** The place whose own page this is on. */
   current?: string
   /** The place to pick out, with its details open. */
@@ -39,7 +44,14 @@ interface Props {
 }
 
 /** A zoomable street map with a photo pin for each place. */
-export default function StreetMap({ places, focus, town, current, selected }: Props) {
+export default function StreetMap({
+  places,
+  focus,
+  town,
+  hood,
+  current,
+  selected,
+}: Props) {
   const [outlines, setOutlines] = useState<Record<string, Outline[]> | null>(null)
 
   useEffect(() => {
@@ -53,13 +65,18 @@ export default function StreetMap({ places, focus, town, current, selected }: Pr
     }
   }, [])
 
-  const outline = town && outlines?.[town]
+  const outline = useMemo(
+    () => (hood ? hoodOutline(hood) : town ? outlines?.[town] : undefined),
+    [hood, town, outlines]
+  )
   const line = { color: '#e8412f', fill: false, interactive: false }
 
   return (
     <MapContainer
-      center={PR_CENTER}
-      zoom={PR_ZOOM}
+      // Opens right on the places, so that their pins never start out bunched up.
+      {...(focus.length > 0
+        ? { bounds: L.latLngBounds(focus), boundsOptions: FIT }
+        : { center: PR_CENTER, zoom: PR_ZOOM })}
       maxZoom={19}
       scrollWheelZoom={false}
     >
@@ -77,27 +94,61 @@ export default function StreetMap({ places, focus, town, current, selected }: Pr
           <Polygon positions={outline} pathOptions={{ ...line, weight: 2.5 }} />
         </>
       )}
-      <Focus points={focus} town={town} />
+      <Focus points={focus} area={hood?.name ?? town} />
       <Pins places={places} current={current} selected={selected} />
     </MapContainer>
   )
 }
 
+const FIT: L.FitBoundsOptions = { padding: [60, 60], maxZoom: 15 }
+
 /** Moves the map to the chosen places whenever the choice changes. */
-function Focus({ points, town }: { points: [number, number][]; town: string | null }) {
+function Focus({ points, area }: { points: [number, number][]; area: string | null }) {
   const map = useMap()
-  const key = `${town} ${points.join()}`
+  const key = `${area} ${points.join()}`
+  const shown = useRef(key)
   useEffect(() => {
-    if (points.length > 0)
-      map.fitBounds(L.latLngBounds(points), { padding: [60, 60], maxZoom: 15 })
+    if (shown.current === key) return
+    shown.current = key
+    if (points.length > 0) map.fitBounds(L.latLngBounds(points), FIT)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, map])
   return null
 }
 
 const OVERLAP = 42
+/** How far apart pins are pushed, a little more than their own width. */
+const APART = 54
+/** From here in, a few close pins spread out instead of sharing a number. */
+const SPREAD_ZOOM = 13
+const MAX_SPREAD = 8
 
-/** Places that would overlap at this zoom share one numbered pin. */
+/** Nudges pins apart until none overlap. The first `fixed` pins stay put. */
+function spread(points: L.Point[], fixed: number): L.Point[] {
+  // Starting a hair off center gives pins on the very same spot a way to part.
+  const at = points.map((p, i) => p.add([Math.cos(i * 2.4), Math.sin(i * 2.4)]))
+  for (let round = 0; round < 80; round++) {
+    let moved = false
+    for (let i = 0; i < at.length; i++) {
+      for (let j = i + 1; j < at.length; j++) {
+        const gap = at[j].subtract(at[i])
+        const distance = gap.distanceTo([0, 0])
+        if (distance >= APART - 0.5) continue
+        moved = true
+        const push = gap.multiplyBy((APART - distance) / distance / (i < fixed ? 1 : 2))
+        at[j] = at[j].add(push)
+        if (i >= fixed) at[i] = at[i].subtract(push)
+      }
+    }
+    if (!moved) break
+  }
+  return at
+}
+
+/**
+ * One pin per place. Up close, pins that would overlap are pushed apart, each with a
+ * line to its real spot; further out they share one numbered pin.
+ */
 function Pins({
   places,
   current,
@@ -106,9 +157,13 @@ function Pins({
   const chosen = current ?? selected
   const map = useMap()
   const [zoom, setZoom] = useState(() => map.getZoom())
-  useMapEvents({ zoomend: () => setZoom(map.getZoom()) })
+  useMapEvents({
+    // Sorts the pins for where the map is heading, not where it was.
+    zoomanim: (e) => setZoom(e.zoom),
+    zoomend: () => setZoom(map.getZoom()),
+  })
 
-  const groups = useMemo(() => {
+  const { groups, singles } = useMemo(() => {
     const found: { at: L.Point; places: MappedPlace[] }[] = []
     // The chosen place comes first, so that it's never hidden in a group.
     const ordered = [...places].sort(
@@ -122,16 +177,28 @@ function Pins({
       if (near && zoom < map.getMaxZoom()) near.places.push(place)
       else found.push({ at, places: [place] })
     }
-    return found.map((g) => g.places)
+    const most = zoom >= SPREAD_ZOOM ? MAX_SPREAD : 1
+    const alone = found.flatMap((g) => (g.places.length <= most ? g.places : []))
+    const spots = alone.map((p) => map.project([p.latitude, p.longitude], zoom))
+    const pins =
+      zoom >= SPREAD_ZOOM ? spread(spots, alone[0]?.id === chosen ? 1 : 0) : spots
+    return {
+      groups: found.flatMap((g) => (g.places.length > most ? [g.places] : [])),
+      singles: alone.map((place, i) => ({
+        place,
+        pin: map.unproject(pins[i], zoom),
+        // Too small a nudge to be worth a line.
+        moved: pins[i].distanceTo(spots[i]) > 6,
+      })),
+    }
   }, [places, chosen, zoom, map])
 
-  return groups.map((group) => {
-    const [place] = group
-    if (group.length > 1) {
-      return (
+  return (
+    <>
+      {groups.map((group) => (
         <Marker
           key={group.map((p) => p.id).join()}
-          position={[place.latitude, place.longitude]}
+          position={[group[0].latitude, group[0].longitude]}
           icon={groupIcon(group.length)}
           title={`${group.length} places close together, zoom in`}
           eventHandlers={{
@@ -142,50 +209,73 @@ function Pins({
               ),
           }}
         />
-      )
-    }
-    return (
-      <Marker
-        key={place.id}
-        position={[place.latitude, place.longitude]}
-        icon={placeIcon(place, place.id === chosen)}
-        title={place.name}
-        zIndexOffset={place.id === chosen ? 1000 : 0}
-        eventHandlers={
-          place.id === selected ? { add: (e) => e.target.openPopup() } : undefined
-        }
-      >
-        <Popup>
-          <div className="flex flex-col gap-0.5 text-base leading-snug">
-            <strong className="text-lg font-extrabold leading-tight">
-              {place.name}
-            </strong>
-            <span>{typeLabel(place)}</span>
-            <Score average={place.avgRating} reviews={place.postCount} />
-            <Price place={place} />
-            <span className="flex flex-wrap gap-x-4 font-bold">
-              <a
-                href={directionsUrl(place)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-11 items-center underline"
-              >
-                Directions
-              </a>
-              {place.id !== current && (
-                <Link
-                  to={`/location/${place.id}`}
-                  className="inline-flex min-h-11 items-center underline"
-                >
-                  Open place
-                </Link>
-              )}
-            </span>
-          </div>
-        </Popup>
-      </Marker>
-    )
-  })
+      ))}
+      {singles.map(({ place, pin, moved }) => (
+        <Fragment key={place.id}>
+          {moved && (
+            <>
+              <Polyline
+                positions={[pin, [place.latitude, place.longitude]]}
+                pathOptions={LEASH}
+              />
+              <CircleMarker
+                center={[place.latitude, place.longitude]}
+                radius={5}
+                pathOptions={SPOT}
+              />
+            </>
+          )}
+          <Marker
+            position={pin}
+            icon={placeIcon(place, place.id === chosen)}
+            title={place.name}
+            zIndexOffset={place.id === chosen ? 1000 : 0}
+            eventHandlers={
+              place.id === selected ? { add: (e) => e.target.openPopup() } : undefined
+            }
+          >
+            <Popup>
+              <div className="flex flex-col gap-0.5 text-base leading-snug">
+                <strong className="text-lg font-extrabold leading-tight">
+                  {place.name}
+                </strong>
+                <span>{typeLabel(place)}</span>
+                <Score average={place.avgRating} reviews={place.postCount} />
+                <Price place={place} />
+                <span className="flex flex-wrap gap-x-4 font-bold">
+                  <a
+                    href={directionsUrl(place)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 items-center underline"
+                  >
+                    Directions
+                  </a>
+                  {place.id !== current && (
+                    <Link
+                      to={`/location/${place.id}`}
+                      className="inline-flex min-h-11 items-center underline"
+                    >
+                      Open place
+                    </Link>
+                  )}
+                </span>
+              </div>
+            </Popup>
+          </Marker>
+        </Fragment>
+      ))}
+    </>
+  )
+}
+
+const LEASH = { color: '#0b3a42', weight: 2.5, interactive: false }
+const SPOT = {
+  color: '#ffffff',
+  weight: 2,
+  fillColor: '#0b3a42',
+  fillOpacity: 1,
+  interactive: false,
 }
 
 const PIN =
