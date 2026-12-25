@@ -26,10 +26,10 @@ create table if not exists public.locations (
 -- Added later, so they aren't in the table above. The nickname is what the family
 -- calls a place, such as "the chicken place".
 alter table public.locations add column if not exists address text;
+alter table public.locations add column if not exists nickname text;
 -- A looked-up price from 1 to 5, shown until a review gives one.
 alter table public.locations add column if not exists price_guide smallint
   check (price_guide between 1 and 5);
-alter table public.locations add column if not exists nickname text;
 create index if not exists locations_category_idx on public.locations (category);
 
 -- 2. Posts (a visit/review of a location) ------------------------------------
