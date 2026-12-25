@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
+import Icon from './Icon'
+import { field, secondaryButton } from './tripStyles'
 import { usePlaceSearch, type PlaceResult } from '../hooks/usePlaceSearch'
 import { locateTypedAddress } from '../data/typedAddress'
 import { PR_CENTER, PR_ZOOM } from '../lib/leaflet'
@@ -33,12 +35,15 @@ function Recenter({ coords }: { coords: { lat: number; lng: number } | null }) {
   return null
 }
 
-export default function LocationPicker({ value, onChange, onAddress, onFinding }: Props) {
+export default function LocationPicker({
+  value,
+  onChange,
+  onAddress,
+  onFinding,
+}: Props) {
   const [query, setQuery] = useState('')
   const [picked, setPicked] = useState('')
-  const { results, searching, searched } = usePlaceSearch(
-    query === picked ? '' : query
-  )
+  const { results, searching, searched } = usePlaceSearch(query === picked ? '' : query)
   const [locating, setLocating] = useState(false)
   const [geoError, setGeoError] = useState<string | null>(null)
   // What happened to the pin after using an address as typed.
@@ -115,15 +120,17 @@ export default function LocationPicker({ value, onChange, onAddress, onFinding }
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search an address or place in Puerto Rico…"
           aria-label="Search for an address or place"
-          className="w-full rounded-md border border-slate-500 px-3 py-2 text-sm"
+          className={field}
         />
         {(results.length > 0 || searching || searched) && (
-          <ul className="absolute z-[1100] mt-1 max-h-48 w-full overflow-auto rounded-md border border-slate-200 bg-white shadow-lg">
+          <ul className="absolute z-[1100] mt-1 max-h-64 w-full overflow-auto rounded-md border-2 border-ink bg-white">
             {searching && (
-              <li role="status" className="px-3 py-2 text-sm text-slate-500">Searching…</li>
+              <li role="status" className="px-3 py-2 text-soft">
+                Searching…
+              </li>
             )}
             {!searching && searched && results.length === 0 && (
-              <li role="status" className="px-3 py-2 text-sm text-slate-500">
+              <li role="status" className="px-3 py-2 text-soft">
                 No matches. Try a different name, or use what you typed.
               </li>
             )}
@@ -132,7 +139,7 @@ export default function LocationPicker({ value, onChange, onAddress, onFinding }
                 <button
                   type="button"
                   onClick={() => pickResult(r)}
-                  className="block w-full px-3 py-2 text-left text-sm hover:bg-slate-50"
+                  className="block w-full px-3 min-h-11 py-2 text-left hover:bg-mist"
                 >
                   {r.label}
                 </button>
@@ -143,9 +150,9 @@ export default function LocationPicker({ value, onChange, onAddress, onFinding }
                 <button
                   type="button"
                   onClick={acceptTyped}
-                  className="block w-full px-3 py-2 text-left text-sm hover:bg-slate-50"
+                  className="block w-full px-3 min-h-11 py-2 text-left hover:bg-mist"
                 >
-                  <span className="block font-medium text-sky-700">
+                  <span className="block font-bold text-lagoon">
                     Not listed? Use the address you typed
                   </span>
                   <span className="block text-slate-600">{query.trim()}</span>
@@ -163,13 +170,18 @@ export default function LocationPicker({ value, onChange, onAddress, onFinding }
         type="button"
         onClick={useCurrentLocation}
         disabled={locating}
-        className="inline-flex w-fit items-center gap-1 rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+        className={`w-fit ${secondaryButton}`}
       >
-        📍 {locating ? 'Locating…' : 'Use my current location'}
+        <Icon name="other" size={20} />
+        {locating ? 'Locating…' : 'Use my current location'}
       </button>
-      {geoError && <p role="alert" className="text-xs text-red-600">{geoError}</p>}
+      {geoError && (
+        <p role="alert" className="text-red-700">
+          {geoError}
+        </p>
+      )}
 
-      <div className="h-64 overflow-hidden rounded-md border border-slate-300">
+      <div className="h-64 overflow-hidden rounded-xl border-2 border-ink">
         <MapContainer center={PR_CENTER} zoom={PR_ZOOM} scrollWheelZoom>
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -196,9 +208,9 @@ export default function LocationPicker({ value, onChange, onAddress, onFinding }
         </MapContainer>
       </div>
 
-      <p className="text-xs text-slate-500">
+      <p className="text-sm text-soft">
         {value
-          ? `📍 ${value.lat.toFixed(5)}, ${value.lng.toFixed(5)} — click the map or drag the pin to adjust.`
+          ? `${value.lat.toFixed(5)}, ${value.lng.toFixed(5)} — click the map or drag the pin to adjust.`
           : 'Click the map to drop a pin, or search above.'}
       </p>
     </div>

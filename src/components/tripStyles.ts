@@ -1,13 +1,21 @@
-/** Shared by the trip screens. Buttons are at least 44px tall for thumbs. */
-export const primaryButton =
-  'inline-flex min-h-11 items-center justify-center rounded-md bg-sky-700 px-4 font-medium text-white hover:bg-sky-800 disabled:opacity-50'
+/** Shared controls. Buttons are at least 44px tall for thumbs. */
+const button =
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-center font-bold disabled:opacity-50'
 
-export const secondaryButton =
-  'inline-flex min-h-11 items-center justify-center rounded-md border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50'
+export const primaryButton = `${button} bg-ink text-white hover:bg-lagoon`
 
-export const dangerButton =
-  'inline-flex min-h-11 items-center justify-center rounded-md border border-red-300 bg-white px-4 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50'
+export const secondaryButton = `${button} border-2 border-ink bg-white text-ink hover:bg-mist`
 
-export const field = 'min-h-11 w-full rounded-md border border-slate-500 bg-white px-3 py-2'
+export const sunButton = `${button} border-2 border-ink bg-sun text-ink hover:bg-white`
 
-export const card = 'rounded-xl border border-slate-200 bg-white shadow-sm'
+export const dangerButton = `${button} border-2 border-red-700 bg-white text-red-700 hover:bg-red-50`
+
+export const textButton =
+  'inline-flex min-h-11 items-center gap-2 font-bold underline underline-offset-4 hover:text-lagoon'
+
+export const field =
+  'min-h-12 w-full rounded-md border-2 border-ink bg-white px-3 py-2'
+
+export const card = 'rounded-2xl border-2 border-ink bg-white'
+
+export const sectionTitle = 'font-display text-[1.65rem] leading-tight md:text-[2.1rem]'

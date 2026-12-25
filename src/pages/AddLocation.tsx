@@ -11,9 +11,7 @@ export default function AddLocation() {
   const existing = id ? locations.find((l) => l.id === id) : undefined
 
   return (
-    <div className="h-full overflow-y-auto">
-      {/* Keyed so that a refreshed edit page fills in once the place has loaded. */}
-      <LocationForm key={existing?.id} existing={existing} />
-    </div>
+    // Keyed so that a refreshed edit page fills in once the place has loaded.
+    <LocationForm key={existing?.id} existing={existing} />
   )
 }

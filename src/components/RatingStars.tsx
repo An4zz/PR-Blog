@@ -9,21 +9,23 @@ interface Props {
   label?: string
 }
 
-const SIZES = { sm: 'text-sm', md: 'text-lg', lg: 'text-2xl' }
+const SIZES = { sm: 'text-lg', md: 'text-xl', lg: 'text-4xl' }
 
 /** Filled and empty stars differ in shape as well as color. */
 function Star({ filled }: { filled: boolean }) {
   return (
-    <span
-      aria-hidden
-      className={filled ? 'text-amber-600' : 'text-slate-500'}
-    >
+    <span aria-hidden className={filled ? 'text-ink' : 'text-slate-400'}>
       {filled ? '★' : '☆'}
     </span>
   )
 }
 
-export default function RatingStars({ value, onChange, size = 'md', label = 'Rating' }: Props) {
+export default function RatingStars({
+  value,
+  onChange,
+  size = 'md',
+  label = 'Rating',
+}: Props) {
   const name = useId()
   const stars = [1, 2, 3, 4, 5]
   const className = `inline-flex ${SIZES[size]} leading-none`

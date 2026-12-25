@@ -1,18 +1,32 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import RatingStars from '../components/RatingStars'
-import CategoryBadge from '../components/CategoryBadge'
-import PostCard from '../components/PostCard'
-import PostForm from '../components/PostForm'
 import AddToTrip from '../components/AddToTrip'
 import CommentThread from '../components/CommentThread'
+import Icon from '../components/Icon'
+import { IslandLocator } from '../components/IslandMap'
+import PhotoGallery from '../components/PhotoGallery'
+import { PlacePhoto } from '../components/PlaceCard'
+import PostCard from '../components/PostCard'
+import PostForm from '../components/PostForm'
+import Score from '../components/Score'
+import StreetMap from '../components/StreetMap'
+import TileStrip from '../components/TileStrip'
+import {
+  dangerButton,
+  primaryButton,
+  secondaryButton,
+  sectionTitle,
+  sunButton,
+  textButton,
+} from '../components/tripStyles'
+import { getCategory } from '../data/categories'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { useLocations } from '../hooks/useLocations'
 import { useTrips } from '../hooks/useTrips'
 import { useAuth } from '../context/AuthContext'
 import { deleteLocation } from '../data/locations'
-import { mapsLink } from '../lib/mapsLink'
 import { canDeleteLocation, canEdit } from '../lib/permissions'
+import { directionsUrl, nearby, placeKind, withTown } from '../lib/places'
 import type { Post } from '../lib/types'
 
 export default function LocationDetail() {
@@ -24,37 +38,45 @@ export default function LocationDetail() {
   const [addingReview, setAddingReview] = useState(false)
   const [editingPost, setEditingPost] = useState<Post | null>(null)
 
-  const location = locations.find((l) => l.id === id)
+  const places = useMemo(() => locations.map(withTown), [locations])
+  const place = places.find((l) => l.id === id)
   const { trips } = useTrips()
   const visits = trips.filter(
     (t) =>
       t.status === 'finished' && t.items.some((i) => i.done && i.location_id === id)
   )
-  usePageTitle(location?.name ?? 'Place')
+  usePageTitle(place?.name ?? 'Place')
 
-  if (loading && !location) {
-    return <p role="status" className="p-8 text-center text-slate-500">Loading…</p>
-  }
-  if (!location) {
+  if (!place) {
     return (
-      <div className="p-8 text-center text-slate-500">
-        <h1>That place could not be found.</h1>
-        <Link to="/list" className="mt-2 inline-block text-sky-700 underline">
-          ← Back to list
-        </Link>
-      </div>
+      <>
+        <TileStrip />
+        <div className="flex flex-col items-center gap-4 px-4 py-14 text-center">
+          {loading ? (
+            <p role="status">Loading…</p>
+          ) : (
+            <>
+              <h1 className="text-3xl">That place could not be found.</h1>
+              <Link to="/" className={secondaryButton}>
+                All places
+              </Link>
+            </>
+          )}
+        </div>
+      </>
     )
   }
 
-  const gmaps = location.gmaps_url || mapsLink(location)
+  const { town } = place
+  const closest = nearby(place, places, 3)
 
   async function handleDeleteLocation() {
-    if (!location) return
-    if (!confirm(`Delete "${location.name}" and all its reviews? This cannot be undone.`))
+    if (!place) return
+    if (!confirm(`Delete "${place.name}" and all its reviews? This cannot be undone.`))
       return
-    await deleteLocation(location.id)
+    await deleteLocation(place.id)
     await reload()
-    navigate('/list')
+    navigate('/')
   }
 
   async function afterPostSaved() {
@@ -64,164 +86,242 @@ export default function LocationDetail() {
   }
 
   return (
-    <div className="h-full overflow-y-auto">
-      <div className="mx-auto w-full max-w-2xl px-4 py-6">
-        <button
-          type="button"
-          onClick={() => navigate(-1)}
-          className="mb-4 text-sm text-slate-500 hover:text-slate-700"
-        >
-          ← Back
-        </button>
-
-        <div className="flex items-start justify-between gap-3">
-          <h1 className="text-3xl font-bold text-slate-900">{location.name}</h1>
-          {location.postCount > 0 && (
-            <span className="flex items-center gap-1 whitespace-nowrap">
-              <RatingStars value={Math.round(location.avgRating)} />
-              <span className="text-sm text-slate-500">
-                {location.avgRating.toFixed(1)} ({location.postCount})
-              </span>
-            </span>
-          )}
+    <article>
+      <PhotoGallery photos={place.photos} name={place.name} layout="phone" />
+      {place.photos.length > 0 && (
+        <div className="md:hidden">
+          <TileStrip />
         </div>
-
-        <div className="mt-2">
-          <CategoryBadge category={location.category} />
-        </div>
-
-        {location.address && (
-          <p className="mt-2 text-slate-700">📍 {location.address}</p>
-        )}
-
-        <div className="mt-4 flex flex-wrap gap-3">
-          <a
-            href={gmaps}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800"
+      )}
+      <div className={place.photos.length > 0 ? 'md:bg-guava' : 'bg-guava'}>
+        <div className="mx-auto w-full max-w-[77.5rem] px-4 pb-6 pt-4 md:px-6 md:pb-8 md:pt-2">
+          <Link
+            to="/"
+            onClick={(e) => {
+              // Back to the same filters when that's where they came from.
+              if (window.history.state?.idx > 0) {
+                e.preventDefault()
+                navigate(-1)
+              }
+            }}
+            className={`${textButton} hover:text-ink! ${
+              // On a phone the photo has its own back button.
+              place.photos.length > 0 ? 'hidden! md:inline-flex!' : ''
+            }`}
           >
-            🧭 Open in Google Maps
-          </a>
-          {location.website_url && (
-            <a
-              href={location.website_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              🔗 Website
-            </a>
-          )}
-          <AddToTrip item={{ name: location.name, location_id: location.id }} />
-        </div>
-
-        <p className="mt-3 text-sm text-slate-500">
-          Added by {location.author_name} on{' '}
-          {new Date(location.created_at).toLocaleDateString()}
-        </p>
-        {visits.length > 0 && (
-          <p className="mt-1 text-sm text-slate-600">
-            Trips that went here:{' '}
-            {visits.map((t, i) => (
-              <Fragment key={t.id}>
-                {i > 0 && ', '}
-                <Link to={`/trips/${t.id}`} className="text-sky-700 underline">
-                  {t.title}
-                </Link>
-              </Fragment>
-            ))}
-          </p>
-        )}
-
-        {canEdit(location, viewer) && (
-          <div className="mt-3 flex gap-3 text-sm">
-            <Link
-              to={`/location/${location.id}/edit`}
-              className="rounded-md border border-slate-300 px-3 py-1.5 hover:bg-slate-50"
-            >
-              ✏️ Edit place
-            </Link>
-            {canDeleteLocation(location, viewer) && (
-              <button
-                type="button"
-                onClick={handleDeleteLocation}
-                className="rounded-md border border-red-300 px-3 py-1.5 text-red-600 hover:bg-red-50"
+            <Icon name="back" size={20} />
+            Back
+          </Link>
+          <div className="mt-1 flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+            <div className="min-w-0">
+              <h1 className="animate-rise text-[2.4rem] md:text-[3.5rem]">
+                {place.name}
+              </h1>
+              <p
+                className={`mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 md:text-lg md:[&_*]:text-ink ${
+                  place.photos.length > 0 ? '' : '[&_*]:text-ink'
+                }`}
               >
-                🗑️ Delete place
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* Reviews */}
-        <div className="mt-8">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-xl font-bold text-slate-900">Reviews</h2>
-            {session && !addingReview && !editingPost && (
-              <button
-                type="button"
-                onClick={() => setAddingReview(true)}
-                className="rounded-md bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800"
-              >
-                ➕ Add your review
-              </button>
-            )}
-          </div>
-
-          {!session && (
-            <p className="mb-3 text-sm text-slate-500">
-              <Link to="/login" className="text-sky-700 underline">
-                Log in
-              </Link>{' '}
-              to add your own review.
-            </p>
-          )}
-
-          {addingReview && (
-            <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <PostForm
-                locationId={location.id}
-                onSaved={afterPostSaved}
-                onCancel={() => setAddingReview(false)}
-              />
+                <span>{placeKind(place)}</span>
+                <Score average={place.avgRating} reviews={place.postCount} />
+              </p>
+              {place.address && <p className="mt-1 break-words">{place.address}</p>}
             </div>
-          )}
-
-          <div className="flex flex-col gap-3">
-            {location.posts.map((post) =>
-              editingPost?.id === post.id ? (
-                <div
-                  key={post.id}
-                  className="rounded-xl border border-slate-200 bg-slate-50 p-4"
+            <div className="flex w-full flex-wrap gap-2.5 *:flex-1 md:w-auto md:*:flex-none">
+              <a
+                href={directionsUrl(place)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={primaryButton}
+              >
+                <Icon name="go" size={20} />
+                Directions
+              </a>
+              <AddToTrip item={{ name: place.name, location_id: place.id }} />
+              {place.website_url && (
+                <a
+                  href={place.website_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={secondaryButton}
                 >
-                  <PostForm
-                    locationId={location.id}
-                    existing={post}
-                    onSaved={afterPostSaved}
-                    onCancel={() => setEditingPost(null)}
-                  />
-                </div>
-              ) : (
-                <PostCard
-                  key={post.id}
-                  post={post}
-                  onEdit={setEditingPost}
-                  onChanged={reload}
-                />
-              )
-            )}
-            {location.postCount === 0 && !addingReview && (
-              <p className="text-sm text-slate-500">No reviews yet.</p>
-            )}
+                  <Icon name="link" size={20} />
+                  Website
+                </a>
+              )}
+            </div>
           </div>
-        </div>
-
-        {/* Location-level discussion thread */}
-        <div className="mt-8 border-t border-slate-200 pt-6">
-          <CommentThread target={{ locationId: location.id }} />
         </div>
       </div>
-    </div>
+      <div className={place.photos.length > 0 ? 'hidden md:block' : ''}>
+        <TileStrip />
+      </div>
+
+      <div className="mx-auto w-full max-w-[77.5rem] px-4 pb-10 pt-1 md:px-6 md:pb-16 md:pt-8">
+        <PhotoGallery photos={place.photos} name={place.name} layout="desktop" />
+
+        <div className="flex flex-col gap-10 lg:flex-row lg:items-start lg:gap-16">
+          <div className="min-w-0 flex-1">
+            <section aria-labelledby="reviews" className="pt-5 md:pt-0">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <h2 id="reviews" className={sectionTitle}>
+                  What we thought
+                </h2>
+                {session ? (
+                  !addingReview &&
+                  !editingPost && (
+                    <button
+                      type="button"
+                      onClick={() => setAddingReview(true)}
+                      className={sunButton}
+                    >
+                      Add your review
+                    </button>
+                  )
+                ) : (
+                  <Link
+                    to="/login"
+                    state={{ from: `/location/${place.id}` }}
+                    className={secondaryButton}
+                  >
+                    Log in to review
+                  </Link>
+                )}
+              </div>
+
+              {addingReview && (
+                <div className="mb-6 rounded-2xl bg-mist p-4 md:p-5">
+                  <PostForm
+                    locationId={place.id}
+                    onSaved={afterPostSaved}
+                    onCancel={() => setAddingReview(false)}
+                  />
+                </div>
+              )}
+
+              <div className="flex flex-col gap-8">
+                {place.posts.map((post) =>
+                  editingPost?.id === post.id ? (
+                    <div key={post.id} className="rounded-2xl bg-mist p-4 md:p-5">
+                      <PostForm
+                        locationId={place.id}
+                        existing={post}
+                        onSaved={afterPostSaved}
+                        onCancel={() => setEditingPost(null)}
+                      />
+                    </div>
+                  ) : (
+                    <PostCard
+                      key={post.id}
+                      post={post}
+                      onEdit={setEditingPost}
+                      onChanged={reload}
+                      // With one review, the gallery already shows its photos.
+                      showPhotos={place.postCount > 1}
+                    />
+                  )
+                )}
+                {place.postCount === 0 && !addingReview && (
+                  <p className="text-soft">Nobody has reviewed this one yet.</p>
+                )}
+              </div>
+            </section>
+
+            <section className="mt-10 border-t-2 border-mist pt-8">
+              <CommentThread target={{ locationId: place.id }} />
+            </section>
+          </div>
+
+          <aside className="lg:w-[23.5rem] lg:shrink-0">
+            <div className="-mx-4 flex flex-col gap-4 overflow-hidden bg-guava px-4 py-6 md:mx-0 md:rounded-2xl md:p-6">
+              <h2 className={sectionTitle}>
+                {closest.length > 0 && town
+                  ? `While you’re in ${town.name}`
+                  : 'Where it is'}
+              </h2>
+              {town && (
+                <div className="mx-auto w-full max-w-sm">
+                  <IslandLocator town={town} />
+                </div>
+              )}
+              <div className="h-80 overflow-hidden rounded-2xl border-2 border-ink">
+                <StreetMap
+                  places={places}
+                  focus={[[place.latitude, place.longitude]]}
+                  town={town?.name ?? null}
+                  current={place.id}
+                />
+              </div>
+              {closest.length > 0 && (
+                <ul className="flex flex-col gap-3">
+                  {closest.map(({ place: other, miles }) => (
+                    <li key={other.id}>
+                      <Link
+                        to={`/location/${other.id}`}
+                        className="group flex items-center gap-3.5"
+                      >
+                        <PlacePhoto place={other} className="h-20 w-24" />
+                        <span className="min-w-0">
+                          <strong className="block break-words text-lg font-extrabold leading-tight group-hover:underline">
+                            {other.name}
+                          </strong>
+                          <span>
+                            {getCategory(other.category).label}, {milesAway(miles)}
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="mt-4 flex flex-col gap-3 text-soft">
+              <p>
+                Added by {place.author_name},{' '}
+                {new Date(place.created_at).toLocaleDateString('en-US', {
+                  dateStyle: 'long',
+                })}
+              </p>
+              {visits.length > 0 && (
+                <p>
+                  Trips that went here:{' '}
+                  {visits.map((t, i) => (
+                    <Fragment key={t.id}>
+                      {i > 0 && ', '}
+                      <Link to={`/trips/${t.id}`} className="text-lagoon underline">
+                        {t.title}
+                      </Link>
+                    </Fragment>
+                  ))}
+                </p>
+              )}
+              {canEdit(place, viewer) && (
+                <div className="flex flex-wrap gap-2.5">
+                  <Link to={`/location/${place.id}/edit`} className={secondaryButton}>
+                    Edit place
+                  </Link>
+                  {canDeleteLocation(place, viewer) && (
+                    <button
+                      type="button"
+                      onClick={handleDeleteLocation}
+                      className={dangerButton}
+                    >
+                      Delete place
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          </aside>
+        </div>
+      </div>
+    </article>
   )
+}
+
+function milesAway(miles: number): string {
+  if (miles < 0.1) return 'next door'
+  const rounded = miles.toFixed(1)
+  return `${rounded} ${rounded === '1.0' ? 'mile' : 'miles'} away`
 }

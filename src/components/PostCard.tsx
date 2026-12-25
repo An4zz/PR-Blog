@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import RatingStars from './RatingStars'
 import CommentThread from './CommentThread'
 import Lightbox from './Lightbox'
+import { Avatar } from './TripPeople'
+import { textButton } from './tripStyles'
 import { deletePost } from '../data/posts'
 import { useAuth } from '../context/AuthContext'
 import { useTrips } from '../hooks/useTrips'
@@ -13,9 +15,10 @@ interface Props {
   post: Post
   onEdit: (post: Post) => void
   onChanged: () => void
+  showPhotos: boolean
 }
 
-export default function PostCard({ post, onEdit, onChanged }: Props) {
+export default function PostCard({ post, onEdit, onChanged, showPhotos }: Props) {
   const { viewer } = useAuth()
   const { trips } = useTrips()
   // Only found when the viewer may see the trip.
@@ -33,30 +36,35 @@ export default function PostCard({ post, onEdit, onChanged }: Props) {
   }
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
-      <div className="flex items-start justify-between gap-2">
-        <span className="font-semibold text-slate-900">{post.author_name}</span>
-        <RatingStars value={post.rating} size="sm" />
+    <article>
+      <div className="flex items-center gap-3">
+        <Avatar name={post.author_name} className="h-12 w-12 bg-sun text-lg text-ink" />
+        <div className="min-w-0 flex-1">
+          <h3 className="text-lg font-extrabold leading-tight">{post.author_name}</h3>
+          <RatingStars value={post.rating} size="sm" />
+        </div>
+        <span className="self-start text-right text-[0.95rem] text-soft">
+          {new Date(post.created_at).toLocaleDateString('en-US', {
+            dateStyle: 'medium',
+          })}
+          {trip && (
+            <>
+              {', from '}
+              <Link to={`/trips/${trip.id}`} className="text-lagoon underline">
+                {trip.title}
+              </Link>
+            </>
+          )}
+        </span>
       </div>
-      <span className="text-xs text-slate-500">
-        {new Date(post.created_at).toLocaleDateString()}
-        {trip && (
-          <>
-            {' · from '}
-            <Link to={`/trips/${trip.id}`} className="text-sky-700 underline">
-              {trip.title}
-            </Link>
-          </>
-        )}
-      </span>
 
       {post.notes && (
-        <p className="mt-2 whitespace-pre-wrap text-sm text-slate-700">
+        <p className="mt-3.5 max-w-prose whitespace-pre-wrap break-words text-lg">
           {post.notes}
         </p>
       )}
 
-      {post.photo_urls.length > 0 && (
+      {showPhotos && post.photo_urls.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2">
           {post.photo_urls.map((url, i) => (
             <button
@@ -86,29 +94,21 @@ export default function PostCard({ post, onEdit, onChanged }: Props) {
         />
       )}
 
-      <div className="mt-3 flex items-center gap-4 text-sm">
+      <div className="mt-2 flex flex-wrap items-center gap-x-5">
         <button
           type="button"
           onClick={() => setShowThread((s) => !s)}
           aria-expanded={showThread}
-          className="text-sky-700 hover:underline"
+          className={textButton}
         >
-          {showThread ? 'Hide discussion' : 'Reply / discuss'}
+          {showThread ? 'Hide replies' : `Reply to ${post.author_name.split(' ')[0]}`}
         </button>
         {canEdit(post, viewer) && (
           <>
-            <button
-              type="button"
-              onClick={() => onEdit(post)}
-              className="text-slate-500 hover:text-slate-700"
-            >
+            <button type="button" onClick={() => onEdit(post)} className={textButton}>
               Edit
             </button>
-            <button
-              type="button"
-              onClick={handleDelete}
-              className="text-slate-500 hover:text-red-600"
-            >
+            <button type="button" onClick={handleDelete} className={textButton}>
               Delete
             </button>
           </>
@@ -116,10 +116,10 @@ export default function PostCard({ post, onEdit, onChanged }: Props) {
       </div>
 
       {showThread && (
-        <div className="mt-3 border-t border-slate-100 pt-3">
+        <div className="mt-3 rounded-2xl bg-mist p-4">
           <CommentThread target={{ postId: post.id }} compact />
         </div>
       )}
-    </div>
+    </article>
   )
 }

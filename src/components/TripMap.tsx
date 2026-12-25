@@ -25,11 +25,11 @@ export default function TripMap({ trip }: { trip: TripWithDetails }) {
         <Modal
           label="Trip map"
           onClose={() => setOpen(false)}
-          className="items-center bg-black/50"
+          className="items-center bg-ink/60"
         >
           <div className="flex h-full max-h-[44rem] w-full max-w-4xl flex-col gap-3 rounded-2xl bg-white p-4">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="min-w-0 break-words text-lg font-bold text-slate-900">
+              <h2 className="min-w-0 break-words font-display text-2xl leading-tight">
                 {trip.title}
               </h2>
               <button
@@ -40,7 +40,7 @@ export default function TripMap({ trip }: { trip: TripWithDetails }) {
                 Close
               </button>
             </div>
-            <div className="min-h-0 flex-1 overflow-hidden rounded-lg">
+            <div className="min-h-0 flex-1 overflow-hidden rounded-xl border-2 border-ink">
               <MapContainer
                 bounds={L.latLngBounds(places.map((p) => [p.latitude, p.longitude]))}
                 boundsOptions={{ padding: [40, 40], maxZoom: 14 }}
@@ -58,16 +58,16 @@ export default function TripMap({ trip }: { trip: TripWithDetails }) {
                     title={item.name}
                   >
                     <Popup>
-                      <div className="flex flex-col gap-1 text-sm">
+                      <div className="flex flex-col gap-1 text-base">
                         <strong>{item.name}</strong>
-                        <span className="text-slate-600">
+                        <span className="text-soft">
                           {dayLabel(trip, item.day_id) ??
                             (trip.status === 'finished' ? 'Also did' : 'Idea')}
                         </span>
                         {item.location_id && (
                           <Link
                             to={`/location/${item.location_id}`}
-                            className="font-medium text-sky-700 hover:underline"
+                            className="inline-flex min-h-11 items-center font-bold underline"
                           >
                             View details
                           </Link>
