@@ -9,12 +9,9 @@ import { insertLocation, updateLocation } from '../data/locations'
 import { insertPost, uploadPhotos } from '../data/posts'
 import { useLocations } from '../hooks/useLocations'
 import { useAuth } from '../context/AuthContext'
-import { distanceMeters } from '../lib/geo'
+import { findDuplicates } from '../lib/geo'
 import { friendlyError } from '../lib/errors'
 import type { CategoryId, Location, NewLocation } from '../lib/types'
-
-/** Distance under which a new place is treated as a possible duplicate. */
-const DUPLICATE_RADIUS_M = 200
 
 export default function LocationForm({ existing }: { existing?: Location }) {
   const navigate = useNavigate()
@@ -47,19 +44,10 @@ export default function LocationForm({ existing }: { existing?: Location }) {
   const [error, setError] = useState<string | null>(null)
 
   // Duplicate suggestions: existing locations that are nearby or name-match.
-  const duplicates = useMemo(() => {
-    if (isEdit) return []
-    const needle = name.trim().toLowerCase()
-    return locations
-      .filter((l) => {
-        const near =
-          coords && distanceMeters(coords, { lat: l.latitude, lng: l.longitude }) <
-            DUPLICATE_RADIUS_M
-        const nameMatch = needle.length >= 3 && l.name.toLowerCase().includes(needle)
-        return near || nameMatch
-      })
-      .slice(0, 5)
-  }, [isEdit, locations, coords, name])
+  const duplicates = useMemo(
+    () => (isEdit ? [] : findDuplicates(locations, name, coords)),
+    [isEdit, locations, coords, name]
+  )
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()

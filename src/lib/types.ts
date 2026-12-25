@@ -20,6 +20,8 @@ export interface Post {
   rating: number // 1-5
   notes: string | null
   photo_urls: string[]
+  /** The trip item this review was written for, if any. */
+  trip_item_id: string | null
   /** The account that wrote this; null on rows from before this was recorded. */
   user_id: string | null
   author_name: string
@@ -47,8 +49,79 @@ export interface LocationWithStats extends Location {
 }
 
 export type NewLocation = Omit<Location, 'id' | 'created_at' | 'user_id'>
-export type NewPost = Omit<Post, 'id' | 'created_at' | 'user_id'>
+export type NewPost = Omit<
+  Post,
+  'id' | 'created_at' | 'user_id' | 'trip_item_id'
+> & { trip_item_id?: string }
 export type NewComment = Omit<Comment, 'id' | 'created_at' | 'user_id'>
+
+/** A shared itinerary. Private to its members until it is finished. */
+export interface Trip {
+  id: string
+  title: string
+  summary: string | null
+  /** YYYY-MM-DD, or null while the group is still deciding. */
+  start_date: string | null
+  status: 'planning' | 'finished'
+  cover_photo_url: string | null
+  /** The organizer's account. */
+  owner_id: string | null
+  created_at: string
+}
+
+/** Someone on a trip. `user_id` is null until that person joins. */
+export interface TripMember {
+  id: string
+  trip_id: string
+  name: string
+  user_id: string | null
+}
+
+/** One day of a trip. Its date is the trip's start date plus its place in order. */
+export interface TripDay {
+  id: string
+  trip_id: string
+  position: number
+  title: string | null
+}
+
+/**
+ * Something on a trip: a place on the blog (`location_id`), a new place
+ * (`latitude`/`longitude`), or a plain note (neither). No day means it's an idea.
+ */
+export interface TripItem {
+  id: string
+  trip_id: string
+  day_id: string | null
+  name: string
+  note: string | null
+  location_id: string | null
+  category: CategoryId | null
+  latitude: number | null
+  longitude: number | null
+  done: boolean
+  user_id: string | null
+  author_name: string
+  created_at: string
+  /** Accounts that like this. */
+  likes: string[]
+}
+
+/** A trip with everything on it. Days are in order; items oldest first. */
+export interface TripWithDetails extends Trip {
+  members: TripMember[]
+  days: TripDay[]
+  items: TripItem[]
+}
+
+export type NewTrip = Pick<Trip, 'title' | 'summary' | 'start_date'>
+export type NewTripItem = Pick<TripItem, 'name'> &
+  Partial<
+    Pick<
+      TripItem,
+      'day_id' | 'done' | 'note' | 'location_id' | 'category' | 'latitude' | 'longitude'
+    >
+  >
 
 export type CategoryId =
   | 'beach'

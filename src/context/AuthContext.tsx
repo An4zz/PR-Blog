@@ -12,6 +12,8 @@ import { supabase, isSupabaseConfigured } from '../lib/supabase'
 interface AuthState {
   session: Session | null
   user: User | null
+  /** The name shown on what this account posts. */
+  displayName: string
   /** For permission checks; see lib/permissions. */
   viewer: Viewer
   loading: boolean
@@ -91,6 +93,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         session,
         user: session?.user ?? null,
+        displayName:
+          (session?.user.user_metadata.name as string | undefined) || 'Anonymous',
         viewer: { userId, isAdmin: userId !== null && adminId === userId },
         loading,
         configured: isSupabaseConfigured,

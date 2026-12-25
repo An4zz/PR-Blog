@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import RatingStars from './RatingStars'
 import CommentThread from './CommentThread'
 import Lightbox from './Lightbox'
 import { deletePost } from '../data/posts'
 import { useAuth } from '../context/AuthContext'
+import { useTrips } from '../hooks/useTrips'
 import { canEdit } from '../lib/permissions'
 import type { Post } from '../lib/types'
 
@@ -15,6 +17,12 @@ interface Props {
 
 export default function PostCard({ post, onEdit, onChanged }: Props) {
   const { viewer } = useAuth()
+  const { trips } = useTrips()
+  // Only found when the viewer may see the trip.
+  const trip =
+    post.trip_item_id !== null
+      ? trips.find((t) => t.items.some((i) => i.id === post.trip_item_id))
+      : undefined
   const [showThread, setShowThread] = useState(false)
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
 
@@ -32,6 +40,14 @@ export default function PostCard({ post, onEdit, onChanged }: Props) {
       </div>
       <span className="text-xs text-slate-500">
         {new Date(post.created_at).toLocaleDateString()}
+        {trip && (
+          <>
+            {' · from '}
+            <Link to={`/trips/${trip.id}`} className="text-sky-700 underline">
+              {trip.title}
+            </Link>
+          </>
+        )}
       </span>
 
       {post.notes && (

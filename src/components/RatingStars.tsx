@@ -5,6 +5,8 @@ interface Props {
   /** When provided, renders an interactive star input. */
   onChange?: (value: number) => void
   size?: 'sm' | 'md' | 'lg'
+  /** Names the input for screen readers when a page has several. */
+  label?: string
 }
 
 const SIZES = { sm: 'text-sm', md: 'text-lg', lg: 'text-2xl' }
@@ -21,7 +23,7 @@ function Star({ filled }: { filled: boolean }) {
   )
 }
 
-export default function RatingStars({ value, onChange, size = 'md' }: Props) {
+export default function RatingStars({ value, onChange, size = 'md', label = 'Rating' }: Props) {
   const name = useId()
   const stars = [1, 2, 3, 4, 5]
   const className = `inline-flex ${SIZES[size]} leading-none`
@@ -38,7 +40,7 @@ export default function RatingStars({ value, onChange, size = 'md' }: Props) {
 
   // Native radio buttons, so arrow keys and screen readers work as expected.
   return (
-    <div className={className} role="radiogroup" aria-label="Rating">
+    <div className={className} role="radiogroup" aria-label={label}>
       {stars.map((n) => (
         <label
           key={n}

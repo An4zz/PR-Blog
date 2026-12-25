@@ -1,12 +1,14 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import RatingStars from '../components/RatingStars'
 import CategoryBadge from '../components/CategoryBadge'
 import PostCard from '../components/PostCard'
 import PostForm from '../components/PostForm'
+import AddToTrip from '../components/AddToTrip'
 import CommentThread from '../components/CommentThread'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { useLocations } from '../hooks/useLocations'
+import { useTrips } from '../hooks/useTrips'
 import { useAuth } from '../context/AuthContext'
 import { deleteLocation } from '../data/locations'
 import { canDeleteLocation, canEdit } from '../lib/permissions'
@@ -22,6 +24,11 @@ export default function LocationDetail() {
   const [editingPost, setEditingPost] = useState<Post | null>(null)
 
   const location = locations.find((l) => l.id === id)
+  const { trips } = useTrips()
+  const visits = trips.filter(
+    (t) =>
+      t.status === 'finished' && t.items.some((i) => i.done && i.location_id === id)
+  )
   usePageTitle(location?.name ?? 'Place')
 
   if (loading && !location) {
@@ -103,12 +110,26 @@ export default function LocationDetail() {
               🔗 Website
             </a>
           )}
+          <AddToTrip item={{ name: location.name, location_id: location.id }} />
         </div>
 
         <p className="mt-3 text-sm text-slate-500">
           Added by {location.author_name} on{' '}
           {new Date(location.created_at).toLocaleDateString()}
         </p>
+        {visits.length > 0 && (
+          <p className="mt-1 text-sm text-slate-600">
+            Trips that went here:{' '}
+            {visits.map((t, i) => (
+              <Fragment key={t.id}>
+                {i > 0 && ', '}
+                <Link to={`/trips/${t.id}`} className="text-sky-700 underline">
+                  {t.title}
+                </Link>
+              </Fragment>
+            ))}
+          </p>
+        )}
 
         {canEdit(location, viewer) && (
           <div className="mt-3 flex gap-3 text-sm">

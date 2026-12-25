@@ -16,6 +16,14 @@ export default function Privacy() {
       <p>
         Anyone on the internet can see the places, reviews, ratings, comments
         and photos posted here, along with the display name and date on each.
+        They can also see finished trips: the title, dates, names of the people
+        who went, notes and what the group did each day.
+      </p>
+      <p>
+        A trip that is still being planned can only be opened by the people on
+        it. It becomes public when its organizer finishes it, and the organizer
+        can make it private again. Reviews written from a trip are public as
+        soon as they are posted.
       </p>
       <ul>
         <li>
@@ -38,6 +46,12 @@ export default function Privacy() {
         <li>
           <strong>If you post:</strong> what you write, the photos you add,
           the map pin you choose and which account posted it.
+        </li>
+        <li>
+          <strong>If you plan or join a trip:</strong> the trip’s dates, places
+          and notes, the names of the people on it, which accounts have joined,
+          and which ideas you like. The organizer can add someone’s name without
+          them having an account.
         </li>
         <li>
           <strong>If you send feedback:</strong> your message, the page you were
@@ -85,7 +99,8 @@ export default function Privacy() {
         </li>
         <li>
           <a href="https://www.komoot.com/privacy">Photon, by komoot</a>,
-          receives what you type into the address search when adding a place.
+          receives what you type into the search when adding a place, or when
+          adding something to a trip.
         </li>
       </ul>
       <p>
@@ -99,7 +114,7 @@ export default function Privacy() {
         own comments. The person who runs the site can also edit or remove
         anything posted here.
         Deleting a review doesn’t yet delete its photo files, and deleting an
-        account doesn’t remove its posts. To have either removed, or to see,
+        account doesn’t remove its posts or trips. To have either removed, or to see,
         correct or delete your account information, send a request with the
         Feedback button at the bottom of any page.
       </p>
@@ -107,7 +122,8 @@ export default function Privacy() {
       <h2>Children</h2>
       <p>
         This site isn’t aimed at children. Please don’t create an account for
-        anyone under 13. If a child has signed up, tell us and we’ll remove the
+        anyone under 13. Adults can list a child on a trip by name, and a
+        nickname is best because finished trips are public. If a child has signed up, tell us and we’ll remove the
         account.
       </p>
 

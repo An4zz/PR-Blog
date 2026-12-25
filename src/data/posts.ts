@@ -49,6 +49,15 @@ export async function updatePost(
   return data as Post
 }
 
+/** Attach a review to the trip item it's about. */
+export async function linkPostToTrip(id: string, tripItemId: string): Promise<void> {
+  const { error } = await supabase
+    .from('posts')
+    .update({ trip_item_id: tripItemId })
+    .eq('id', id)
+  if (error) throw error
+}
+
 export async function deletePost(id: string): Promise<void> {
   const { error } = await supabase.from('posts').delete().eq('id', id)
   if (error) throw error

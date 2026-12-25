@@ -1,0 +1,281 @@
+import { currentUserId, isSupabaseConfigured, supabase } from '../lib/supabase'
+import type {
+  NewTrip,
+  NewTripItem,
+  Trip,
+  TripDay,
+  TripItem,
+  TripMember,
+  TripWithDetails,
+} from '../lib/types'
+import { insertLocation } from './locations'
+import { SAMPLE_TRIPS } from './sampleData'
+
+type TripRow = Trip & {
+  trip_members: (TripMember & { created_at: string })[]
+  trip_days: TripDay[]
+  trip_items: (Omit<TripItem, 'likes'> & {
+    trip_item_likes: { user_id: string }[]
+  })[]
+}
+
+/** Every trip the viewer may see: finished ones, plus plans they are on. */
+export async function fetchTrips(): Promise<TripWithDetails[]> {
+  if (!isSupabaseConfigured) return SAMPLE_TRIPS
+
+  const { data, error } = await supabase
+    .from('trips')
+    .select(
+      '*, trip_members(*), trip_days(*), trip_items(*, trip_item_likes(user_id))'
+    )
+  if (error) throw error
+  return (data as TripRow[]).map(
+    ({ trip_members, trip_days, trip_items, ...trip }) => ({
+      ...trip,
+      members: trip_members.sort(
+        (a, b) =>
+          a.created_at.localeCompare(b.created_at) || a.name.localeCompare(b.name)
+      ),
+      days: trip_days.sort((a, b) => a.position - b.position),
+      items: trip_items
+        .sort((a, b) => a.created_at.localeCompare(b.created_at))
+        .map(({ trip_item_likes, ...item }) => ({
+          ...item,
+          likes: trip_item_likes.map((l) => l.user_id),
+        })),
+    })
+  )
+}
+
+/** Create a private plan with empty days. The creator is its organizer. */
+export async function createTrip(
+  trip: NewTrip,
+  dayCount: number,
+  myName: string,
+  otherNames: string[]
+): Promise<string> {
+  const { data, error } = await supabase
+    .from('trips')
+    .insert(trip)
+    .select('id')
+    .single()
+  if (error) throw error
+  const trip_id = data.id as string
+
+  try {
+    const userId = await currentUserId()
+    // Separate inserts keep the organizer first: names sort by when they were added.
+    const me = await supabase
+      .from('trip_members')
+      .insert({ trip_id, name: myName, user_id: userId })
+    if (me.error) throw me.error
+    if (otherNames.length > 0) {
+      const others = await supabase
+        .from('trip_members')
+        .insert(otherNames.map((name) => ({ trip_id, name })))
+      if (others.error) throw others.error
+    }
+    const days = await supabase
+      .from('trip_days')
+      .insert(Array.from({ length: dayCount }, (_, position) => ({ trip_id, position })))
+    if (days.error) throw days.error
+  } catch (e) {
+    // Don't leave a half-made trip behind.
+    await deleteTrip(trip_id)
+    throw e
+  }
+  return trip_id
+}
+
+export async function updateTrip(
+  id: string,
+  patch: Partial<Omit<Trip, 'id' | 'owner_id' | 'created_at'>>
+): Promise<void> {
+  const { error } = await supabase.from('trips').update(patch).eq('id', id)
+  if (error) throw error
+}
+
+export async function deleteTrip(id: string): Promise<void> {
+  const { error } = await supabase.from('trips').delete().eq('id', id)
+  if (error) throw error
+}
+
+// Days ------------------------------------------------------------------------
+
+export async function addDay(trip: TripWithDetails): Promise<void> {
+  const position = Math.max(-1, ...trip.days.map((d) => d.position)) + 1
+  const { error } = await supabase
+    .from('trip_days')
+    .insert({ trip_id: trip.id, position })
+  if (error) throw error
+}
+
+export async function updateDay(
+  id: string,
+  patch: Partial<Pick<TripDay, 'title' | 'position'>>
+): Promise<void> {
+  const { error } = await supabase.from('trip_days').update(patch).eq('id', id)
+  if (error) throw error
+}
+
+/** Swap two days, so everything planned on them trades dates. */
+export async function swapDays(a: TripDay, b: TripDay): Promise<void> {
+  await updateDay(a.id, { position: b.position })
+  await updateDay(b.id, { position: a.position })
+}
+
+/** Remove a day. The database moves its items back to the ideas list. */
+export async function deleteDay(id: string): Promise<void> {
+  const { error } = await supabase.from('trip_days').delete().eq('id', id)
+  if (error) throw error
+}
+
+// Items -----------------------------------------------------------------------
+
+export async function addItem(
+  tripId: string,
+  item: NewTripItem,
+  authorName: string
+): Promise<void> {
+  const { error } = await supabase
+    .from('trip_items')
+    .insert({ ...item, trip_id: tripId, author_name: authorName })
+  if (error) throw error
+}
+
+export async function updateItem(
+  id: string,
+  patch: Partial<Pick<TripItem, 'day_id' | 'name' | 'note' | 'done' | 'location_id'>>
+): Promise<void> {
+  const { error } = await supabase.from('trip_items').update(patch).eq('id', id)
+  if (error) throw error
+}
+
+export async function deleteItem(id: string): Promise<void> {
+  const { error } = await supabase.from('trip_items').delete().eq('id', id)
+  if (error) throw error
+}
+
+export async function setLike(item: TripItem, liked: boolean): Promise<void> {
+  const userId = await currentUserId()
+  const { error } = liked
+    ? await supabase
+        .from('trip_item_likes')
+        .upsert(
+          { trip_id: item.trip_id, item_id: item.id, user_id: userId },
+          { ignoreDuplicates: true }
+        )
+    : await supabase
+        .from('trip_item_likes')
+        .delete()
+        .eq('item_id', item.id)
+        .eq('user_id', userId)
+  if (error) throw error
+}
+
+/**
+ * The blog place for an item, adding it to the blog if it's a new place. Looks
+ * the item up again first, because someone else on the trip may have just done it.
+ */
+export async function ensureLocation(
+  item: TripItem,
+  authorName: string
+): Promise<string> {
+  const { data, error } = await supabase
+    .from('trip_items')
+    .select('location_id')
+    .eq('id', item.id)
+    .single()
+  if (error) throw error
+  if (data.location_id) return data.location_id as string
+  if (item.latitude === null || item.longitude === null) {
+    throw new Error(`“${item.name}” has no map pin, so it can’t be rated.`)
+  }
+
+  const location = await insertLocation({
+    name: item.name,
+    category: item.category ?? 'other',
+    latitude: item.latitude,
+    longitude: item.longitude,
+    gmaps_url: `https://www.google.com/maps?q=${item.latitude},${item.longitude}`,
+    website_url: null,
+    author_name: authorName,
+  })
+  await updateItem(item.id, { location_id: location.id })
+  return location.id
+}
+
+// People ----------------------------------------------------------------------
+
+export async function addMember(tripId: string, name: string): Promise<void> {
+  const { error } = await supabase
+    .from('trip_members')
+    .insert({ trip_id: tripId, name })
+  if (error) throw error
+}
+
+/** Take someone off a trip, or leave it yourself. */
+export async function removeMember(member: TripMember): Promise<void> {
+  const { error } = await supabase.from('trip_members').delete().eq('id', member.id)
+  if (error) throw error
+}
+
+/** The code in the trip's invite link, or null when the link is off. */
+export async function fetchInviteCode(tripId: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from('trip_invites')
+    .select('code')
+    .eq('trip_id', tripId)
+    .maybeSingle()
+  if (error) throw error
+  return (data?.code as string | undefined) ?? null
+}
+
+export async function createInvite(tripId: string): Promise<string> {
+  const { data, error } = await supabase
+    .from('trip_invites')
+    .insert({ trip_id: tripId })
+    .select('code')
+    .single()
+  if (error) throw error
+  return data.code as string
+}
+
+export async function deleteInvite(tripId: string): Promise<void> {
+  const { error } = await supabase
+    .from('trip_invites')
+    .delete()
+    .eq('trip_id', tripId)
+  if (error) throw error
+}
+
+export interface InvitePreview {
+  trip_id: string
+  title: string
+  already_joined: boolean
+  /** People on the trip who haven't joined yet. */
+  names: { id: string; name: string }[]
+}
+
+/** What an invite link leads to, or null when it no longer works. */
+export async function fetchInvite(code: string): Promise<InvitePreview | null> {
+  const { data, error } = await supabase.rpc('invite_preview', { invite: code })
+  // 22P02: the code isn't even the right shape, e.g. a link that got cut off.
+  if (error?.code === '22P02') return null
+  if (error) throw error
+  return data as InvitePreview | null
+}
+
+/** Join as someone already on the list, or under a new name. */
+export async function joinTrip(
+  code: string,
+  as: { memberId: string } | { name: string }
+): Promise<string> {
+  const { data, error } = await supabase.rpc('join_trip', {
+    invite: code,
+    member: 'memberId' in as ? as.memberId : null,
+    new_name: 'name' in as ? as.name : null,
+  })
+  if (error) throw error
+  return data as string
+}

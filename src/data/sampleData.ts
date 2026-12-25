@@ -1,4 +1,4 @@
-import type { Location, Post } from '../lib/types'
+import type { Location, Post, TripWithDetails } from '../lib/types'
 
 /**
  * Read-only demo data shown when Supabase is not configured, so the app is
@@ -52,6 +52,7 @@ export const SAMPLE_POSTS: Post[] = [
     rating: 5,
     notes: 'Crystal-clear water and white sand. Get there early to beat the crowds and bring your own shade.',
     photo_urls: [],
+    trip_item_id: null,
     user_id: null,
     author_name: 'Mom',
     created_at: '2026-01-15T12:00:00Z',
@@ -62,6 +63,7 @@ export const SAMPLE_POSTS: Post[] = [
     rating: 4,
     notes: 'Loved it but it was packed by noon. The kiosk empanadillas are great.',
     photo_urls: [],
+    trip_item_id: 'item-1',
     user_id: null,
     author_name: 'Drew',
     created_at: '2026-01-20T12:00:00Z',
@@ -72,6 +74,7 @@ export const SAMPLE_POSTS: Post[] = [
     rating: 5,
     notes: 'La Mina trail to the waterfall is a family favorite — reserve a vehicle pass online in advance.',
     photo_urls: [],
+    trip_item_id: 'item-2',
     user_id: null,
     author_name: 'Dad',
     created_at: '2026-02-02T12:00:00Z',
@@ -82,6 +85,7 @@ export const SAMPLE_POSTS: Post[] = [
     rating: 4,
     notes: 'Maze of rooms, each a different vibe. The Lavender Mule is a must. Busy after 10pm.',
     photo_urls: [],
+    trip_item_id: 'item-3',
     user_id: null,
     author_name: 'Drew',
     created_at: '2026-03-10T12:00:00Z',
@@ -97,5 +101,51 @@ export const SAMPLE_COMMENTS = [
     user_id: null,
     author_name: 'Aunt Rosa',
     created_at: '2026-01-16T09:00:00Z',
+  },
+]
+
+const sampleItem = {
+  trip_id: 'trip-1',
+  note: null,
+  location_id: null,
+  category: null,
+  latitude: null,
+  longitude: null,
+  done: true,
+  user_id: null,
+  author_name: 'Drew',
+  created_at: '2026-01-10T12:00:00Z',
+  likes: [],
+}
+
+export const SAMPLE_TRIPS: TripWithDetails[] = [
+  {
+    id: 'trip-1',
+    title: 'San Juan and Culebra',
+    summary: 'A beach day on Culebra, a rainforest hike and a late night in Old San Juan.',
+    start_date: '2026-01-14',
+    status: 'finished',
+    cover_photo_url: null,
+    owner_id: null,
+    created_at: '2026-01-10T12:00:00Z',
+    members: ['Mom', 'Dad', 'Drew'].map((name) => ({
+      id: `member-${name}`,
+      trip_id: 'trip-1',
+      name,
+      user_id: null,
+    })),
+    days: ['Culebra', 'Rainforest', 'Old San Juan'].map((title, position) => ({
+      id: `day-${position}`,
+      trip_id: 'trip-1',
+      position,
+      title,
+    })),
+    items: [
+      { ...sampleItem, id: 'item-1', day_id: 'day-0', name: 'Flamenco Beach', location_id: 'loc-1' },
+      { ...sampleItem, id: 'item-2', day_id: 'day-1', name: 'El Yunque National Forest', location_id: 'loc-2' },
+      { ...sampleItem, id: 'item-3', day_id: 'day-2', name: 'La Factoría', location_id: 'loc-3' },
+      { ...sampleItem, id: 'item-4', day_id: 'day-2', name: 'Walk around the old city' },
+      { ...sampleItem, id: 'item-5', day_id: null, name: 'Bio bay kayak', done: false },
+    ],
   },
 ]

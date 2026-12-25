@@ -10,6 +10,9 @@ tips, and a filterable map. (Currently centered on Puerto Rico.)
 - **Discussion threads** on both locations and individual posts.
 - **Duplicate detection**: adding a place near/like an existing one suggests
   joining it instead of creating a duplicate.
+- **Trips**: plan together with a shared ideas list and a card per day, then tick
+  off and rate what you did. Ratings become reviews, and finished trips go in the
+  trip log. Plans are private to the people on them.
 - **Map view** with colored pins filterable by type; **list view** sortable by
   rating, date, or name; **text search** across both.
 - **Add form** with current-location / address-search / click-on-map pin,
@@ -124,6 +127,11 @@ https://an4zz.github.io/PR-Blog/
 - **Data model**: `locations` → many `posts` (reviews) → `comments`; comments
   can also attach directly to a location. A location's rating is the average of
   its posts' stars (computed client-side).
+- **Trips**: `trips` → `trip_members`, `trip_days` and `trip_items` (→ likes). An
+  item points to a location, holds a new pin, or is a plain note. Rating an item
+  creates a post linked by `posts.trip_item_id`; a new pin becomes a location
+  first. People join with the secret code in `trip_invites`. Plans can be read
+  only by members; finishing a trip makes it public.
 - **Filtering/search** lives in the URL (`?cat=beach,hike&minRating=4&q=…`), so
   it's shared between the Map and List views and is shareable/bookmarkable.
 - **Photos** are shrunk in the browser (`src/lib/image.ts`: longest side 1920px,
@@ -139,11 +147,11 @@ https://an4zz.github.io/PR-Blog/
 src/
   components/   FilterBar, LocationCard, LocationForm, PostForm, PostCard,
                 CommentThread, LocationPicker, PhotosUpload, RatingStars, …
-  pages/        MapView, ListView, AddLocation, LocationDetail, Login
-  hooks/        useLocations (shared data), useFilters (URL-backed filters)
+  pages/        MapView, ListView, Trips, TripPage, TripWrapUp, LocationDetail, …
+  hooks/        useLocations, useTrips (shared data), useFilters (URL-backed filters)
   context/      AuthContext
   data/         locations / posts / comments (Supabase access), categories, sample data
   lib/          supabase client, types, geo (duplicate detection), leaflet setup
-supabase/setup.sql            # locations + posts + comments tables, RLS, storage
+supabase/setup.sql            # all tables, RLS, storage
 .github/workflows/deploy.yml  # GitHub Pages deploy
 ```
