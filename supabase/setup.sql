@@ -7,6 +7,7 @@
 --   posts      — one person's visit/review of a location (stars, photos, notes).
 --                A location's overall rating is the average of its posts' stars.
 --   comments   — attached to EITHER a location or a post (a discussion thread).
+--   profiles   — each account's picture; see section 4e.
 --   trips      — shared itineraries; see section 4c.
 
 -- 1. Locations ---------------------------------------------------------------
@@ -386,6 +387,54 @@ end $$;
 
 revoke execute on function public.expand_google_link(text) from public, anon;
 grant execute on function public.expand_google_link(text) to authenticated;
+
+-- 4e. Profiles ----------------------------------------------------------------
+-- The picture shown beside an account's name: a photo, or an icon on a color.
+-- The name itself is kept with the login and copied onto each post.
+create table if not exists public.profiles (
+  user_id    uuid primary key default auth.uid() references auth.users on delete cascade,
+  -- A file name in the photos bucket, never a link to somewhere else.
+  photo_path text check (photo_path ~ '^[0-9a-f-]{36}\.jpg$'),
+  icon       text check (length(icon) <= 30),
+  color      text not null default 'sun' check (length(color) <= 30)
+);
+
+alter table public.profiles enable row level security;
+drop policy if exists "public read" on public.profiles;
+drop policy if exists "own insert" on public.profiles;
+drop policy if exists "own update" on public.profiles;
+create policy "public read" on public.profiles for select using (true);
+create policy "own insert" on public.profiles for insert to authenticated
+  with check (user_id = auth.uid());
+create policy "own update" on public.profiles for update to authenticated
+  using (user_id = auth.uid() or public.is_admin())
+  with check (user_id = auth.uid() or public.is_admin());
+grant select on public.profiles to anon, authenticated;
+grant insert, update on public.profiles to authenticated;
+
+-- Called just before an account's name changes, so that what it already posted
+-- changes too. Anything signed with a different name is left alone.
+create or replace function public.change_name(new_name text) returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare me uuid := auth.uid(); old_name text;
+begin
+  if me is null then raise exception 'Log in to change your name.'; end if;
+  new_name := trim(new_name);
+  if new_name is null or length(new_name) not between 1 and 60 then
+    raise exception 'A name needs 1 to 60 letters.';
+  end if;
+  select coalesce(nullif(raw_user_meta_data ->> 'name', ''), 'Anonymous') into old_name
+    from auth.users where id = me;
+  update public.locations    set author_name = new_name where user_id = me and author_name = old_name;
+  update public.posts        set author_name = new_name where user_id = me and author_name = old_name;
+  update public.comments     set author_name = new_name where user_id = me and author_name = old_name;
+  update public.trip_items   set author_name = new_name where user_id = me and author_name = old_name;
+  update public.trip_members set name = new_name        where user_id = me and name = old_name;
+end $$;
+
+revoke execute on function public.change_name(text) from public, anon;
+grant execute on function public.change_name(text) to authenticated;
 
 -- 5. Storage policies for the `photos` bucket --------------------------------
 -- First create a PUBLIC bucket named `photos` in Dashboard → Storage, then run:

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
+import Avatar from './Avatar'
 import Icon from './Icon'
 import Modal from './Modal'
 import { useAuth } from '../context/AuthContext'
@@ -66,7 +67,7 @@ const ROW =
   'flex min-h-13 items-center border-b-2 border-mist text-left text-lg font-bold'
 
 function MoreMenu({ onClose }: { onClose: () => void }) {
-  const { session, signOut, configured } = useAuth()
+  const { session, viewer, displayName, signOut, configured } = useAuth()
   const { pathname } = useLocation()
   return (
     <Modal label="More" onClose={onClose} className="items-end bg-ink/60 p-0!">
@@ -83,9 +84,24 @@ function MoreMenu({ onClose }: { onClose: () => void }) {
           </button>
         </div>
         {session && (
-          <Link to="/feedback" onClick={onClose} className={ROW}>
-            Feedback people sent
-          </Link>
+          <>
+            <Link to="/profile" onClick={onClose} className={`gap-3 py-2 ${ROW}`}>
+              <Avatar
+                userId={viewer.userId}
+                name={displayName}
+                className="h-10 w-10"
+              />
+              <span className="min-w-0">
+                <span className="block truncate leading-tight">{displayName}</span>
+                <span className="block text-base font-medium text-soft">
+                  Your profile
+                </span>
+              </span>
+            </Link>
+            <Link to="/feedback" onClick={onClose} className={ROW}>
+              Feedback people sent
+            </Link>
+          </>
         )}
         <Link to="/privacy" onClick={onClose} className={ROW}>
           Privacy

@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import Avatar from './Avatar'
 import ErrorNote from './ErrorNote'
 import Modal from './Modal'
 import { field, primaryButton, secondaryButton } from './tripStyles'
@@ -152,7 +153,8 @@ export default function TripPeopleDialog({
           <ul className="divide-y-2 divide-mist">
             {trip.members.map((m) => (
               <li key={m.id} className="flex items-center justify-between gap-3 py-2">
-                <span>
+                <Avatar userId={m.user_id} name={m.name} className="h-10 w-10" />
+                <span className="flex-1">
                   <span className="block font-medium text-slate-900">{m.name}</span>
                   <span className="block text-sm text-slate-600">
                     {m.user_id === trip.owner_id

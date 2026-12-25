@@ -21,6 +21,8 @@ tips, and a map of the island. (Currently centered on Puerto Rico.)
 - **Add form** with current-location / address-search / click-on-map pin,
   multiple photo uploads (drag them in on a computer), and optional Google Maps / website links. Pasting a
   Google share link fills in the name, type, pin and website where it can.
+- **Profiles**: change your name and pick a picture, either a photo or an
+  island icon and color. It shows on reviews, comments and trips.
 - **Public to browse**; anyone with an account can add/review/comment.
 - **100% free** to run: Supabase free tier + GitHub Pages.
 
@@ -136,6 +138,11 @@ https://an4zz.github.io/PR-Blog/
   creates a post linked by `posts.trip_item_id`; a new pin becomes a location
   first. People join with the secret code in `trip_invites`. Plans can be read
   only by members; finishing a trip makes it public.
+- **Profiles**: `profiles` holds each account's picture: a cropped photo in the
+  `photos` bucket, or an icon and color. The name stays in the login's metadata
+  and is copied onto posts; `change_name` updates past posts when it changes.
+  Profile icons are in `src/lib/profileIcons.ts`, some from
+  [Lucide](https://lucide.dev) (ISC license).
 - **Google links**: `expand_google_link` in the database opens short links, which
   browsers can't. The link gives the name plus an address or pin, and
   OpenStreetMap's free Nominatim search supplies the type and website

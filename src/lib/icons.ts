@@ -1,3 +1,4 @@
+import { PROFILE_PATHS } from './profileIcons'
 import type { CategoryId } from './types'
 
 /** Line icons on a 24px grid, drawn with the current text color. */
@@ -25,6 +26,10 @@ const PATHS = {
   back: '<path d="M20 12H4M11 5l-7 7 7 7"/>',
   go: '<path d="M21 3 3 10.5l7.5 3L13.5 21z"/>',
   link: '<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>',
+  person: '<circle cx="12" cy="8" r="4.5"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  camera:
+    '<path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.5" r="3.5"/>',
+  ...PROFILE_PATHS,
   heart: '<path d="M12 20S4 15 4 9a4 4 0 0 1 8-1.5A4 4 0 0 1 20 9c0 6-8 11-8 11z"/>',
 } as const
 

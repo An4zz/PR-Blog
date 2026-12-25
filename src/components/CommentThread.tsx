@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import Avatar from './Avatar'
 import { fetchComments, insertComment, deleteComment } from '../data/comments'
 import { field, secondaryButton, sectionTitle } from './tripStyles'
 import { useAuth } from '../context/AuthContext'
@@ -84,8 +85,15 @@ export default function CommentThread({
         <ul className="flex flex-col gap-2">
           {comments.map((c) => (
             <li key={c.id} className="border-l-4 border-sun py-0.5 pl-3">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="font-bold">{c.author_name}</span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex min-w-0 items-center gap-2 font-bold">
+                  <Avatar
+                    userId={c.user_id}
+                    name={c.author_name}
+                    className="h-8 w-8 text-sm"
+                  />
+                  {c.author_name}
+                </span>
                 <span className="text-sm text-soft">
                   {new Date(c.created_at).toLocaleDateString()}
                 </span>

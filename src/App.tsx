@@ -14,6 +14,7 @@ import Places from './pages/Places'
 import AddLocation from './pages/AddLocation'
 import LocationDetail from './pages/LocationDetail'
 import Login from './pages/Login'
+import ProfilePage from './pages/Profile'
 import Trips from './pages/Trips'
 import TripPage from './pages/TripPage'
 import TripFormPage from './pages/TripForm'
@@ -88,6 +89,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <FeedbackPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <ProfilePage />
               </ProtectedRoute>
             }
           />

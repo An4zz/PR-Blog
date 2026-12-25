@@ -1,3 +1,14 @@
+/** How an account looks on the site. Mirrors the `profiles` table. */
+export interface Profile {
+  user_id: string
+  /** Their photo's file name in the photos bucket; shown instead of the icon. */
+  photo_path: string | null
+  /** One of lib/profileIcons, or null for their initial. */
+  icon: string | null
+  /** One of lib/avatars. */
+  color: string
+}
+
 /** A physical place. Mirrors the `locations` table. */
 export interface Location {
   id: string

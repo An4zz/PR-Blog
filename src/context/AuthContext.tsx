@@ -21,6 +21,8 @@ interface AuthState {
   signIn: (email: string, password: string) => Promise<void>
   /** Returns true if a session was created immediately (email confirmation off). */
   signUp: (email: string, password: string, name: string) => Promise<boolean>
+  /** Renames this account, and everything it posted under its old name. */
+  changeName: (name: string) => Promise<void>
   signOut: () => Promise<void>
 }
 
@@ -84,6 +86,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return Boolean(data.session)
   }
 
+  async function changeName(name: string) {
+    // Past posts go first: they're matched by the old name, so if the second
+    // step fails, trying again still finishes the job.
+    const renamed = await supabase.rpc('change_name', { new_name: name })
+    if (renamed.error) throw renamed.error
+    const { error } = await supabase.auth.updateUser({ data: { name } })
+    if (error) throw error
+  }
+
   async function signOut() {
     await supabase.auth.signOut()
   }
@@ -100,6 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         configured: isSupabaseConfigured,
         signIn,
         signUp,
+        changeName,
         signOut,
       }}
     >
