@@ -25,7 +25,7 @@ import {
   type AvatarLook,
 } from '../lib/avatars'
 import { loadForCrop } from '../lib/image'
-import { ICON_GROUPS } from '../lib/profileIcons'
+import { ICON_GROUPS, iconLabel } from '../lib/profileIcons'
 
 const COLORS = Object.keys(AVATAR_COLORS) as AvatarColor[]
 /** How the icons that aren't picked look. */
@@ -261,8 +261,13 @@ function ProfileForm() {
           <ErrorNote message={error} />
           <div className="flex items-center gap-3">
             <AvatarCircle look={look} name={name} className="h-12 w-12 text-lg" />
-            <span className="min-w-0 flex-1 truncate font-extrabold">
-              {name}
+            <span className="min-w-0 flex-1 font-extrabold">
+              <span className="block truncate">{name}</span>
+              {!photo && look.icon && (
+                <span className="block truncate text-sm font-medium text-soft">
+                  {iconLabel(look.icon)}
+                </span>
+              )}
               <span role="status" className="block text-sm text-lagoon empty:hidden">
                 {done && 'Saved'}
               </span>

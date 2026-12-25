@@ -31,6 +31,26 @@ const ISLAND = {
     '<path d="M12 9c3.5 0 5.5 2.5 5.5 6.5S15 22 12 22s-5.5-2.5-5.5-6.5S8.5 9 12 9zM12 9V2M12 9C11 6 9 4.5 6.5 4.5M12 9c1-3 3-4.5 5.5-4.5M8 12.5l7.5 7.5M16 12.5 8.5 20"/>',
   avocado:
     '<path d="M12 2c2.5 0 3.5 2.5 4 5s3 4.5 3 8a7 7 0 0 1-14 0c0-3.5 2.5-5.5 3-8s1.5-5 4-5z"/><circle cx="12" cy="15" r="3"/>',
+  tody:
+    '<path d="M14.5 7.5 21.5 4M14.8 9.5l6.7-5.5M14.8 9.5c1.7 5-1.3 9.5-6 9.5C5 19 3 16.5 3 13.5 3 8 6 4.5 10 4.5c2 0 3.7 1.2 4.5 3M4 17l-2 3.5M8.5 19v2.5M11.5 18.3v3.2"/><path d="M10.8 8.5h.01M5.5 15.5c3 .5 5-1 5-3.5"/>',
+  parrot:
+    '<path d="M17 9c1.8 0 3 1 3 3-1.2 0-2.2-.3-3-1M17 9c0-3.5-2-6-5-6S7 5.5 7 9v7l-2 6 5-3.5c4.5 0 7-3 7-7.5z"/><path d="M13 7h.01M7 12c3 0 4.5 2.5 3.5 6.3M13 18v3.5"/>',
+  spindalis:
+    '<path d="M17 6.5 21 8l-4 1.5M17 6.5C16.3 4.3 14.7 3 12.5 3 9.5 3 8 5 7.5 8L3 20l5-2.5c6 1 9.5-2.5 9-8M17 6.5v3M9 6.5h7.5M8 9.5h8.8M8 13.5l4 1M11 18v3.5M14 17.3v4.2"/>',
+  woodpecker:
+    '<path d="M20 2v20M17 7l-4-2.5C11 3 7.5 4 7.5 7.5c0 2 .5 3-.5 6L4 21l4.5-3c3.5-1 5.5-4 5.5-8.5L17 7z"/><path d="M11.5 7.5h.01M14 12.5h6M12 16h8"/>',
+  hummingbird:
+    '<path d="M22 5l-6 2.5M16 7.5C15.5 5.5 14 4.5 12.5 5S10.5 7 11 9M16 7.5c0 5-2 8-6.5 9.5L4 22l1.5-7C7 12.5 9 11 11 9M11 9C9 5 6 3 2 3c0 5 3 8.5 6.5 9.2"/><path d="M13.3 8h.01"/>',
+  owl:
+    '<path d="M5 3.5c2 1.5 3.5 1.5 7 1.5s5 0 7-1.5V14c0 4.5-3 7-7 7s-7-2.5-7-7z"/><circle cx="9" cy="10" r="2"/><circle cx="15" cy="10" r="2"/><path d="M12 12.5v1.5M9 15.5v1M15 15.5v1M12 17v1"/>',
+  kingbird:
+    '<path d="M17 7.5 22 8.5l-5.2 1.7M17 7.5C16.5 5 15 3.5 12.5 3l-1 1.5C9.5 5 8.5 6.5 8 9L2.5 20.5l5-1.5L9 17c5 .5 8-2.5 7.8-6.8M17 7.5v2.7M13 7.5h.01M6.5 15.5 11 11M12 17v4.5M9.5 21.5h11"/>',
+  pelican:
+    '<path d="M12 6.5 21.5 13c-3 3.5-7.5 3-9.2-.5M12 6.5C11.5 4 10 3 8.5 3S5.5 4 5.5 6c0 2.5 3 3.5 3 5.5 0 1.5-5.5 2-5.5 6 0 2 1.5 2.5 4 2.5h3c3 0 4.5-2.5 4.5-5M12 6.5l.3 6"/><path d="M8.8 6.2h.01M8 20v2M11 20v2"/>',
+  frigatebird:
+    '<path d="M12 7.5C9.5 4.5 6.5 4 5 6c-1.5 1.8-2.5 4-3 7 2-2.5 4-3.5 6-3 1.5.4 2.3 1.5 2.5 3L9 21.5l3-4.5 3 4.5-1.5-8.5c.2-1.5 1-2.6 2.5-3 2-.5 4 .5 6 3-.5-3-1.5-5.2-3-7-1.5-2-4.5-1.5-7 1.5zM12 7.5V4"/>',
+  egret:
+    '<path d="M14 4.5 21 5.5M14 4.5C13.5 3 12.5 2.5 11.5 2.5 9.5 2.5 8.5 4 9 5.5c.6 2 3 3 3 5M14 4.5c0 1.5-1 2-.2 3.5 1 1.5 2.2 2.5 2.2 4.5 0 3-2.5 4.5-5.5 4.5C7.5 17 5 18 3 18.5c1-3.5 4-8 9-8M10 17v5M13 16.5V22"/>',
 } as const
 
 /*
@@ -239,6 +259,21 @@ export const ICON_GROUPS: { label: string; icons: [ProfileIcon, string][] }[] = 
     ],
   },
   {
+    label: 'Birds of Puerto Rico',
+    icons: [
+      ['tody', 'San Pedrito (tody)'],
+      ['parrot', 'Iguaca (parrot)'],
+      ['spindalis', 'Reina mora (spindalis)'],
+      ['woodpecker', 'Carpintero (woodpecker)'],
+      ['hummingbird', 'Zumbadorcito (hummingbird)'],
+      ['owl', 'Múcaro (owl)'],
+      ['kingbird', 'Pitirre (kingbird)'],
+      ['pelican', 'Pelícano pardo (brown pelican)'],
+      ['frigatebird', 'Tijereta (frigatebird)'],
+      ['egret', 'Garza real (great egret)'],
+    ],
+  },
+  {
     label: 'Sea and beach',
     icons: [
       ['turtle', 'Sea turtle'],
@@ -343,3 +378,7 @@ export const ICON_GROUPS: { label: string; icons: [ProfileIcon, string][] }[] = 
     ],
   },
 ]
+
+export function iconLabel(icon: ProfileIcon): string {
+  return ICON_GROUPS.flatMap((g) => g.icons).find(([i]) => i === icon)?.[1] ?? ''
+}
