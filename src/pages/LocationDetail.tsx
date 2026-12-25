@@ -20,7 +20,7 @@ import {
   sunButton,
   textButton,
 } from '../components/tripStyles'
-import { getCategory } from '../data/categories'
+import { typeLabel } from '../data/categories'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { useLocations } from '../hooks/useLocations'
 import { useTrips } from '../hooks/useTrips'
@@ -273,7 +273,7 @@ export default function LocationDetail() {
                             {other.name}
                           </strong>
                           <span>
-                            {getCategory(other.category).label}, {milesAway(miles)}
+                            {typeLabel(other)}, {milesAway(miles)}
                           </span>
                         </span>
                       </Link>
