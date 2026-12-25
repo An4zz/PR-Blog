@@ -1,0 +1,217 @@
+import { distanceMeters } from '../lib/geo'
+import { findUrl, isShortLink, parseGoogleLink } from '../lib/googleLink'
+import { guessType, plain } from '../lib/placeType'
+import { isSupabaseConfigured, supabase } from '../lib/supabase'
+import type { CategoryId } from '../lib/types'
+
+/** What could be worked out about a place from its Google link. */
+export interface GooglePlace {
+  /** The link itself, without anything that was pasted around it. */
+  url: string
+  name: string | null
+  category: CategoryId | null
+  address: string | null
+  coords: { lat: number; lng: number } | null
+  /** The pin is a best guess, so it needs a look. */
+  approximate: boolean
+  website: string | null
+  /** OpenStreetMap couldn't be reached, so trying again may find more. */
+  incomplete: boolean
+}
+
+interface Point {
+  lat: number
+  lng: number
+}
+
+/** A search result from Nominatim, OpenStreetMap's place lookup. */
+interface OsmPlace {
+  lat: string
+  lon: string
+  name: string
+  category: string
+  type: string
+  place_rank: number
+  address?: Record<string, string>
+  extratags?: Record<string, string> | null
+}
+
+/** From this rank on, a Nominatim result is a street or something on one. */
+const STREET_RANK = 26
+/** Left, top, right, bottom of Puerto Rico with its islands. */
+const PUERTO_RICO = '-68,18.7,-65.1,17.8'
+
+/** Nominatim allows one request a second. */
+const GAP_MS = 1100
+let nextRequestAt = 0
+
+async function searchOsm(params: Record<string, string>): Promise<OsmPlace[]> {
+  const wait = nextRequestAt - Date.now()
+  nextRequestAt = Math.max(Date.now(), nextRequestAt) + GAP_MS
+  if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait))
+
+  const query = new URLSearchParams({
+    format: 'jsonv2',
+    addressdetails: '1',
+    extratags: '1',
+    limit: '10',
+    ...params,
+  })
+  const res = await fetch(`https://nominatim.openstreetmap.org/search?${query}`, {
+    signal: AbortSignal.timeout(10_000),
+  })
+  if (!res.ok) throw new Error(`Place lookup failed (${res.status})`)
+  return res.json()
+}
+
+const pointOf = (p: OsmPlace): Point => ({ lat: Number(p.lat), lng: Number(p.lon) })
+
+/** Words too common to tell two places apart. */
+const COMMON_WORDS = new Set(
+  'the a and la el los las de del y at in restaurant restaurante bar grill cafe beach playa balneario hotel puerto rico pr'.split(' ')
+)
+
+function keyWords(name: string): string[] {
+  const words = plain(name).match(/[a-z0-9]+/g) ?? []
+  const telling = words.filter((w) => !COMMON_WORDS.has(w))
+  return telling.length ? telling : words
+}
+
+/** Whether one name's telling words are all in the other. */
+function sameName(a: string, b: string): boolean {
+  const [short, long] = [keyWords(a), keyWords(b)].sort((x, y) => x.length - y.length)
+  return short.length > 0 && short.every((w) => long.includes(w))
+}
+
+/** Find an address on the map, dropping its first parts until one is known. */
+async function locateAddress(
+  address: string
+): Promise<{ point: Point; exact: boolean } | null> {
+  const parts = address.split(',').map((p) => p.trim())
+  // The last two parts are only a postcode or country.
+  const tries = [address, parts.slice(1).join(', ')].filter(
+    (q, i) => i === 0 || parts.length > 2 && q
+  )
+  for (const q of tries) {
+    const [hit] = await searchOsm({ q, limit: '1' })
+    if (hit) {
+      return {
+        point: pointOf(hit),
+        exact: q === address && hit.place_rank >= STREET_RANK,
+      }
+    }
+  }
+  return null
+}
+
+/** The place called `name`, closest to `near` when that is known. */
+async function findByName(
+  name: string,
+  near: Point | null,
+  radius: number
+): Promise<OsmPlace | null> {
+  const deg = radius / 100_000
+  const viewbox = near
+    ? [near.lng - deg, near.lat + deg, near.lng + deg, near.lat - deg].join(',')
+    : PUERTO_RICO
+  // Google names can carry extras: "Marmalade Restaurant & Wine Bar | San Juan".
+  const shorter = keyWords(name.split(/ [-–|&(]|\(/)[0]).join(' ')
+  const queries = [name, ...(shorter && shorter !== plain(name) ? [shorter] : [])]
+
+  for (const q of queries) {
+    const found = (await searchOsm({ q, viewbox, bounded: '1' })).filter(
+      (p) =>
+        sameName(p.name, name) &&
+        !(p.category === 'highway' && !/^(path|footway|track|steps)$/.test(p.type)) &&
+        !/^(parking|bus_stop)$/.test(p.type)
+    )
+    if (!found.length) continue
+    if (near) {
+      const distance = (p: OsmPlace) => distanceMeters(near, pointOf(p))
+      return found.sort((a, b) => distance(a) - distance(b))[0]
+    }
+    // Nothing says which one is meant if the matches are in different areas.
+    const first = pointOf(found[0])
+    return found.every((p) => distanceMeters(first, pointOf(p)) < 2000)
+      ? found[0]
+      : null
+  }
+  return null
+}
+
+function websiteOf(place: OsmPlace | null): string | null {
+  const site = place?.extratags?.website ?? place?.extratags?.['contact:website']
+  return site && /^https?:\/\//i.test(site) ? site : null
+}
+
+function addressOf(place: OsmPlace | null): string | null {
+  const a = place?.address
+  if (!a) return null
+  const street = [a.house_number, a.road].filter(Boolean).join(' ')
+  const town = a.city ?? a.town ?? a.village ?? a.municipality ?? a.county
+  return [street, town, a.state].filter(Boolean).join(', ') || null
+}
+
+/** Open a short link. Only the database can: Google blocks it in the browser. */
+async function expand(url: string): Promise<string> {
+  if (!isSupabaseConfigured) {
+    throw new Error('Short Google links need the database, which isn’t set up here.')
+  }
+  const { data, error } = await supabase.rpc('expand_google_link', { link: url })
+  if (error) throw error
+  return data as string
+}
+
+/**
+ * Work out a place's details from a pasted Google link. The link gives the name
+ * and either the address or the pin; OpenStreetMap fills in the rest for free.
+ */
+export async function lookUpGooglePlace(pasted: string): Promise<GooglePlace> {
+  const url = findUrl(pasted)
+  if (!url) throw new Error('That doesn’t look like a link. Copy it from Share in Google Maps.')
+
+  const link = parseGoogleLink(isShortLink(url) ? await expand(url) : url)
+  if (!link) {
+    throw new Error('That link isn’t for a single place. Open the place in Google Maps, tap Share and copy the link.')
+  }
+
+  const { name, pin } = link
+  let match: OsmPlace | null = null
+  let street: Point | null = null
+  let guessed = false
+  let incomplete = false
+  try {
+    const area = !pin && link.address ? await locateAddress(link.address) : null
+    // Without a house number it could be anywhere along a long road.
+    if (area?.exact && /^\d/.test(link.address ?? '')) street = area.point
+    if (name) {
+      const near = pin ?? area?.point ?? null
+      match = await findByName(name, near, pin ? 1000 : area?.exact ? 2000 : 15_000)
+      // Rural addresses are vague, so settle for the only one on the island.
+      if (!match && area && !street) {
+        match = await findByName(name, null, 0)
+        guessed = match !== null
+      }
+    }
+  } catch {
+    // The lookup is a bonus: keep what the link itself said.
+    incomplete = true
+  }
+
+  const tags = match
+    ? [
+        `${match.category}=${match.type}`,
+        ...Object.entries(match.extratags ?? {}).map(([k, v]) => `${k}=${v}`),
+      ]
+    : []
+  return {
+    url,
+    name,
+    category: guessType(tags.slice(0, 1), '') ?? guessType(tags, name ?? ''),
+    address: link.address ?? addressOf(match),
+    coords: pin ?? (match ? pointOf(match) : street),
+    approximate: !pin && (match ? guessed : street !== null),
+    website: websiteOf(match),
+    incomplete,
+  }
+}
