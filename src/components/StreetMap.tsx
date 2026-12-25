@@ -33,10 +33,12 @@ interface Props {
   town: string | null
   /** The place whose own page this is on. */
   current?: string
+  /** The place to pick out, with its details open. */
+  selected?: string
 }
 
 /** A zoomable street map with a photo pin for each place. */
-export default function StreetMap({ places, focus, town, current }: Props) {
+export default function StreetMap({ places, focus, town, current, selected }: Props) {
   const [outlines, setOutlines] = useState<Record<string, Outline[]> | null>(null)
 
   useEffect(() => {
@@ -75,7 +77,7 @@ export default function StreetMap({ places, focus, town, current }: Props) {
         </>
       )}
       <Focus points={focus} town={town} />
-      <Pins places={places} current={current} />
+      <Pins places={places} current={current} selected={selected} />
     </MapContainer>
   )
 }
@@ -95,27 +97,32 @@ function Focus({ points, town }: { points: [number, number][]; town: string | nu
 const OVERLAP = 42
 
 /** Places that would overlap at this zoom share one numbered pin. */
-function Pins({ places, current }: { places: MappedPlace[]; current?: string }) {
+function Pins({
+  places,
+  current,
+  selected,
+}: Pick<Props, 'places' | 'current' | 'selected'>) {
+  const chosen = current ?? selected
   const map = useMap()
   const [zoom, setZoom] = useState(() => map.getZoom())
   useMapEvents({ zoomend: () => setZoom(map.getZoom()) })
 
   const groups = useMemo(() => {
     const found: { at: L.Point; places: MappedPlace[] }[] = []
-    // The current place comes first, so that it's never hidden in a group.
+    // The chosen place comes first, so that it's never hidden in a group.
     const ordered = [...places].sort(
-      (a, b) => Number(b.id === current) - Number(a.id === current)
+      (a, b) => Number(b.id === chosen) - Number(a.id === chosen)
     )
     for (const place of ordered) {
       const at = map.project([place.latitude, place.longitude], zoom)
       const near = found.find(
-        (g) => g.at.distanceTo(at) < OVERLAP && g.places[0].id !== current
+        (g) => g.at.distanceTo(at) < OVERLAP && g.places[0].id !== chosen
       )
       if (near && zoom < map.getMaxZoom()) near.places.push(place)
       else found.push({ at, places: [place] })
     }
     return found.map((g) => g.places)
-  }, [places, current, zoom, map])
+  }, [places, chosen, zoom, map])
 
   return groups.map((group) => {
     const [place] = group
@@ -140,9 +147,12 @@ function Pins({ places, current }: { places: MappedPlace[]; current?: string }) 
       <Marker
         key={place.id}
         position={[place.latitude, place.longitude]}
-        icon={placeIcon(place, place.id === current)}
+        icon={placeIcon(place, place.id === chosen)}
         title={place.name}
-        zIndexOffset={place.id === current ? 1000 : 0}
+        zIndexOffset={place.id === chosen ? 1000 : 0}
+        eventHandlers={
+          place.id === selected ? { add: (e) => e.target.openPopup() } : undefined
+        }
       >
         <Popup>
           <div className="flex flex-col gap-0.5 text-base leading-snug">

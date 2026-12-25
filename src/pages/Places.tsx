@@ -6,7 +6,7 @@ import IslandMap from '../components/IslandMap'
 import PlaceCard from '../components/PlaceCard'
 import StreetMap from '../components/StreetMap'
 import TileStrip from '../components/TileStrip'
-import { primaryButton, textButton } from '../components/tripStyles'
+import { primaryButton, secondaryButton, textButton } from '../components/tripStyles'
 import { CATEGORIES } from '../data/categories'
 import { applyFilters, useFilters } from '../hooks/useFilters'
 import { useLocations } from '../hooks/useLocations'
@@ -38,6 +38,9 @@ export default function Places() {
   const [hoverTown, setHoverTown] = useState<string | null>(null)
   const mapButton = useRef<HTMLButtonElement>(null)
   const regionBar = useRef<HTMLDivElement>(null)
+  const map = useRef<HTMLElement>(null)
+  // Counts taps on "Show on map", so that repeating one opens the place again.
+  const [visits, setVisits] = useState(0)
 
   // On a phone the region buttons scroll sideways, so keep the chosen one in view.
   useEffect(() => {
@@ -46,6 +49,12 @@ export default function Places() {
     if (bar && chosen)
       bar.scrollLeft = chosen.offsetLeft - (bar.clientWidth - chosen.offsetWidth) / 2
   }, [filters.region])
+
+  useEffect(() => {
+    if (visits === 0) return
+    map.current?.focus({ preventScroll: true })
+    map.current?.scrollIntoView({ behavior: scrollBehavior() })
+  }, [visits])
 
   const { category, minRating, sort, q, street } = filters
   const region = getRegion(filters.region)
@@ -60,6 +69,8 @@ export default function Places() {
     (p) =>
       (!region || p.town?.region === region.id) && (!town || p.town?.name === town.name)
   )
+
+  const picked = street ? shown.find((p) => p.id === filters.place) : undefined
 
   // Every town with a place, so the menu doesn't shift as filters change.
   const towns = [
@@ -81,6 +92,18 @@ export default function Places() {
           { name: 'Elsewhere', places: shown.filter((p) => !p.town) },
         ].filter((g) => g.places.length > 0)
 
+  // Leaves the list as it is, so going back to it finds the same places.
+  function showOnMap(place: MappedPlace) {
+    update({ street: true, place: place.id })
+    setVisits((n) => n + 1)
+  }
+
+  function backToList(id: string) {
+    const card = document.getElementById(`place-${id}`)
+    card?.querySelector('a')?.focus({ preventScroll: true })
+    card?.scrollIntoView({ block: 'center', behavior: scrollBehavior() })
+  }
+
   const pickRegion = (id: RegionId | null) =>
     update({ region: id, town: null, street: false })
 
@@ -92,13 +115,15 @@ export default function Places() {
     } else update({ region: null, town: name })
   }
 
-  const hint = town
-    ? `${town.name}, ${region?.name} region`
-    : region
-      ? shown.length > 0
-        ? `Pick a yellow town in the ${region.name} region`
-        : `No places in ${region.name} yet`
-      : 'Pick a region to zoom in'
+  const hint = picked
+    ? [picked.name, picked.town?.name].filter(Boolean).join(', ')
+    : town
+      ? `${town.name}, ${region?.name} region`
+      : region
+        ? shown.length > 0
+          ? `Pick a yellow town in the ${region.name} region`
+          : `No places in ${region.name} yet`
+        : 'Pick a region to zoom in'
 
   return (
     <>
@@ -145,20 +170,29 @@ export default function Places() {
             ))}
           </div>
 
-          <section aria-label="Map" className="-mx-4 mt-2.5 md:mx-0 md:mt-5">
+          <section
+            ref={map}
+            aria-label="Map"
+            tabIndex={-1}
+            className="scroll-mt-3 -mx-4 mt-2.5 md:mx-0 md:mt-5"
+          >
             {street ? (
               <div className="h-[22rem] overflow-hidden border-y-2 border-ink md:h-[32rem] md:rounded-2xl md:border-2">
                 <StreetMap
+                  key={picked && `${picked.id} ${visits}`}
                   places={matching}
+                  selected={picked?.id}
                   focus={
-                    shown.length === 0 && region
-                      ? regionCorners(region)
-                      : (shown.length > 0 ? shown : mapped).map((p) => [
-                          p.latitude,
-                          p.longitude,
-                        ])
+                    picked
+                      ? [[picked.latitude, picked.longitude]]
+                      : shown.length === 0 && region
+                        ? regionCorners(region)
+                        : (shown.length > 0 ? shown : mapped).map((p) => [
+                            p.latitude,
+                            p.longitude,
+                          ])
                   }
-                  town={town?.name ?? null}
+                  town={(picked?.town ?? town)?.name ?? null}
                 />
               </div>
             ) : (
@@ -177,19 +211,30 @@ export default function Places() {
             <span role="status" className="font-bold">
               {hint}
             </span>
-            <button
-              ref={mapButton}
-              type="button"
-              onClick={() => update({ street: !street })}
-              className={primaryButton}
-            >
-              <Icon name={street ? 'back' : 'map'} size={19} />
-              {street
-                ? 'Island map'
-                : town
-                  ? `Street map of ${town.name}`
-                  : 'Street map'}
-            </button>
+            <div className="flex flex-wrap gap-2">
+              {picked && (
+                <button
+                  type="button"
+                  onClick={() => backToList(picked.id)}
+                  className={secondaryButton}
+                >
+                  Back to list
+                </button>
+              )}
+              <button
+                ref={mapButton}
+                type="button"
+                onClick={() => update({ street: !street })}
+                className={primaryButton}
+              >
+                <Icon name={street ? 'back' : 'map'} size={19} />
+                {street
+                  ? 'Island map'
+                  : town
+                    ? `Street map of ${town.name}`
+                    : 'Street map'}
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -299,8 +344,12 @@ export default function Places() {
                 )}
                 <ul className="sm:mt-5 sm:grid sm:grid-cols-[repeat(auto-fill,minmax(13.5rem,1fr))] sm:gap-x-5 sm:gap-y-8">
                   {g.places.map((p) => (
-                    <li key={p.id}>
-                      <PlaceCard place={p} onPoint={setHoverTown} />
+                    <li key={p.id} id={`place-${p.id}`}>
+                      <PlaceCard
+                        place={p}
+                        onPoint={setHoverTown}
+                        onShowOnMap={() => showOnMap(p)}
+                      />
                     </li>
                   ))}
                 </ul>
@@ -312,6 +361,9 @@ export default function Places() {
     </>
   )
 }
+
+const scrollBehavior = (): ScrollBehavior =>
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
 
 function Menu({
   label,

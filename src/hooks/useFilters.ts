@@ -15,6 +15,8 @@ export interface Filters {
   town: string | null
   /** Whether the street map is showing instead of the island. */
   street: boolean
+  /** The place picked out on the street map, by id. */
+  place: string | null
 }
 
 /**
@@ -35,6 +37,7 @@ export function useFilters() {
       region: town?.region ?? getRegion(params.get('region'))?.id ?? null,
       town: town?.name ?? null,
       street: params.has('street'),
+      place: params.get('place'),
     }
   }, [params])
 
@@ -54,6 +57,9 @@ export function useFilters() {
           if ('region' in next) put('region', next.region)
           if ('town' in next) put('town', next.town)
           if ('street' in next) put('street', next.street ? '1' : null)
+          // Anything else that moves the map lets go of the place.
+          if (['region', 'town', 'street', 'place'].some((key) => key in next))
+            put('place', next.place)
           return p
         },
         { replace: true }
