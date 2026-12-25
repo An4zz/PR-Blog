@@ -67,7 +67,12 @@ export function tripDates(trip: TripWithDetails): string {
 /** "Sat, Mar 13" for a day of the trip, or null when the dates aren't set. */
 export function dayDate(trip: TripWithDetails, index: number): string | null {
   if (!trip.start_date) return null
-  return addDays(trip.start_date, index).toLocaleDateString('en-US', {
+  return shortDate(addDays(trip.start_date, index))
+}
+
+/** "Sat, Mar 13" */
+export function shortDate(date: Date): string {
+  return date.toLocaleDateString('en-US', {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -117,7 +122,7 @@ function categoryOf(item: TripItem, locations: LocationWithStats[]): CategoryId 
 }
 
 export function itemIcon(item: TripItem, locations: LocationWithStats[]): IconName {
-  if (!isPlace(item)) return 'note'
+  if (!isPlace(item)) return item.reservation ? 'ticket' : 'note'
   return categoryOf(item, locations) ?? 'other'
 }
 

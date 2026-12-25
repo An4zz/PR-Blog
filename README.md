@@ -15,6 +15,8 @@ tips, and a map of the island. (Currently centered on Puerto Rico.)
   tick off and rate what you did. Ratings become reviews, and finished trips go in
   the trip log. Plans are private to the people on them. Any trip can be seen on a map,
   and a finished one can be copied to start a new one.
+- **Reservations** on trips: paste a Resy, OpenTable or other confirmation to fill in
+  the place, day, time and party size. The link and code stay private to the trip.
 - **Island map** split into nine regions: pick a region or town to zoom in, then
   open a street map with a photo pin for each place. "Show on map" in the list
   below jumps to a place's pin. The list sorts by
@@ -145,6 +147,9 @@ https://an4zz.github.io/PR-Blog/
   creates a post linked by `posts.trip_item_id`; a new pin becomes a location
   first. People join with the secret code in `trip_invites`. Plans can be read
   only by members; finishing a trip makes it public.
+- **Reservations**: `trip_reservations` holds an item's booking. It is a separate
+  table because `trip_items` become public with a finished trip and bookings never
+  do. `src/lib/reservation.ts` reads pasted confirmations in the browser.
 - **Profiles**: `profiles` holds each account's name and picture (a cropped photo
   in the `photos` bucket, or an icon and color). Wherever the site shows a person
   it looks them up there by `user_id` (`src/hooks/useProfiles.tsx`), so a change
