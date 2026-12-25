@@ -1,4 +1,4 @@
--- Vía Conmigo — Supabase setup (Locations + Posts + Comments model).
+-- Vaya Conmigo — Supabase setup (Locations + Posts + Comments model).
 -- Run this once in the Supabase SQL Editor (Dashboard → SQL Editor → New query).
 -- Safe to re-run: uses IF NOT EXISTS / DROP POLICY guards.
 --
