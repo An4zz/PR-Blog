@@ -3,9 +3,9 @@ import ErrorNote from './ErrorNote'
 import Icon from './Icon'
 import Modal from './Modal'
 import TimeField from './TimeField'
+import TypePicker from './TypePicker'
 import { field, primaryButton, secondaryButton } from './tripStyles'
 import { useAuth } from '../context/AuthContext'
-import { CATEGORIES } from '../data/categories'
 import { addItem } from '../data/trips'
 import { useAction } from '../hooks/useAction'
 import { useLocations } from '../hooks/useLocations'
@@ -152,6 +152,7 @@ export default function TripItemPicker({
                         note: item.note,
                         location_id: item.location_id,
                         category: item.category,
+                        ...(item.other_types && { other_types: item.other_types }),
                         latitude: item.latitude,
                         longitude: item.longitude,
                       })
@@ -258,11 +259,19 @@ function NewPlaceForm({
   onAdd: (item: NewTripItem) => void
 }) {
   const [name, setName] = useState(place.name)
-  const [category, setCategory] = useState<CategoryId>('activity')
+  const [types, setTypes] = useState<CategoryId[]>([])
 
   function submit(e: FormEvent) {
     e.preventDefault()
-    onAdd({ name: name.trim(), category, latitude: place.lat, longitude: place.lng })
+    const [category, ...others] = types
+    onAdd({
+      name: name.trim(),
+      category,
+      // Left out when there are none, so saving works before the column exists.
+      ...(others.length > 0 && { other_types: others }),
+      latitude: place.lat,
+      longitude: place.lng,
+    })
   }
 
   return (
@@ -279,23 +288,9 @@ function NewPlaceForm({
           className={field}
         />
       </label>
-      <label className="flex flex-col gap-1">
-        <span className="text-sm font-medium text-slate-700">Type of place</span>
-        <select
-          autoFocus
-          value={category}
-          onChange={(e) => setCategory(e.target.value as CategoryId)}
-          className={field}
-        >
-          {CATEGORIES.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <TypePicker autoFocus value={types} onChange={setTypes} />
       <div className="flex gap-2">
-        <button type="submit" disabled={busy} className={primaryButton}>
+        <button type="submit" disabled={busy || types.length === 0} className={primaryButton}>
           Add to trip
         </button>
         <button type="button" onClick={onBack} className={secondaryButton}>

@@ -184,6 +184,7 @@ export function itemsToCopy(
       ...(i.time_of_day && { time_of_day: i.time_of_day }),
       location_id: i.location_id,
       category: i.category,
+      ...(i.other_types && { other_types: i.other_types }),
       latitude: i.latitude,
       longitude: i.longitude,
     },

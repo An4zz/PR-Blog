@@ -1,4 +1,4 @@
-import type { CategoryId } from '../lib/types'
+import type { CategoryId, Location } from '../lib/types'
 
 export interface Category {
   id: CategoryId
@@ -23,4 +23,16 @@ const CATEGORY_MAP: Record<CategoryId, Category> = Object.fromEntries(
 
 export function getCategory(id: CategoryId): Category {
   return CATEGORY_MAP[id] ?? CATEGORY_MAP.other
+}
+
+/** Everything a place is, main type first. */
+export function typesOf(place: Pick<Location, 'category' | 'other_types'>): CategoryId[] {
+  return [...new Set([place.category, ...(place.other_types ?? [])])]
+}
+
+const list = new Intl.ListFormat('en-GB') // No comma before "and".
+
+/** "Stay and Restaurant". */
+export function typeLabel(place: Pick<Location, 'category' | 'other_types'>): string {
+  return list.format(typesOf(place).map((id) => getCategory(id).label))
 }

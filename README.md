@@ -161,6 +161,8 @@ https://an4zz.github.io/PR-Blog/
   on Nominatim. The address is saved in `locations.address`.
 - **Filtering/search** lives in the URL (`?cat=beach,hike&minRating=4&q=…`), so
   it's shared between the Map and List views and is shareable/bookmarkable.
+- **Types**: a place has a main type in `category`, which sets its icon, and can
+  have more in `other_types`. The type filter matches any of them.
 - **Photos** are shrunk in the browser (`src/lib/image.ts`: longest side 1920px,
   JPEG) to conserve the free tier's 1 GB, then uploaded to the public `photos`
   Supabase Storage bucket; each post stores an array of public photo URLs.

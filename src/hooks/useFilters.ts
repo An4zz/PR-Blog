@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { getRegion, getTown, getTownMap, type RegionId } from '../lib/regions'
+import { typesOf } from '../data/categories'
 import { isCalled } from '../lib/names'
 import type { CategoryId, LocationWithStats, SortKey } from '../lib/types'
 
@@ -98,7 +99,7 @@ export function applyFilters<T extends LocationWithStats>(
   const needle = q.trim().toLowerCase()
   const matching = locations.filter(
     (l) =>
-      (!category || l.category === category) &&
+      (!category || typesOf(l).includes(category)) &&
       l.avgRating >= minRating &&
       (!maxPrice || (l.price !== null && l.price <= maxPrice)) &&
       (!needle ||

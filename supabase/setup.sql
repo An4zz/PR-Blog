@@ -31,6 +31,8 @@ alter table public.locations add column if not exists nickname text;
 alter table public.locations add column if not exists price_guide smallint
   check (price_guide between 1 and 5);
 create index if not exists locations_category_idx on public.locations (category);
+-- What else a place is besides its main type (category), such as a hotel's restaurant.
+alter table public.locations add column if not exists other_types text[];
 
 -- 2. Posts (a visit/review of a location) ------------------------------------
 create table if not exists public.posts (
@@ -226,6 +228,8 @@ create index if not exists trip_items_trip_idx   on public.trip_items (trip_id);
 
 -- Roughly when something happens on its day. Each day is sorted by it.
 alter table public.trip_items add column if not exists time_of_day time;
+-- The same as locations.other_types, for a new place that isn't on the blog yet.
+alter table public.trip_items add column if not exists other_types text[];
 
 -- The trip item a review came from. One review per person per item.
 alter table public.posts add column if not exists trip_item_id uuid
@@ -381,12 +385,17 @@ begin
   for hop in 1..5 loop
     -- Anything else is where the link leads, so it is returned, not opened.
     exit when link !~* '^https://(maps\.app\.goo\.gl/|goo\.gl/maps/|share\.google/|g\.co/kgs/|(www\.)?google\.com/share\.google\?)[^[:space:]]+$';
-    -- http_head doesn't follow redirects, so every step is checked above.
+    -- http_head stops at each redirect, so every step is checked above. Google
+    -- only answers share.google? to a normal request, which goes on to open the
+    -- page it leads to. Only the address of that page is used, never what's on it.
     select h.value into next_url
-      from extensions.http_head(link) r, unnest(r.headers) h
-      where lower(h.field) = 'location' limit 1;
+      from (
+        select (case when link ~* '/share\.google\?'
+          then extensions.http_get(link) else extensions.http_head(link) end).headers
+      ) r, unnest(r.headers) with ordinality h(field, value, n)
+      where lower(h.field) = 'location' order by h.n limit 1;
     if next_url is null then
-      raise exception 'Google didn''t recognize that link. Copy it again from Share in Google Maps.';
+      raise exception 'Google didn''t recognize that link. Copy it again from Share in Google.';
     end if;
     link := next_url;
   end loop;

@@ -170,6 +170,7 @@ export default function TripStory({ trip }: { trip: TripWithDetails }) {
                           note: item.note,
                           location_id: item.location_id,
                           category: item.category,
+                          ...(item.other_types && { other_types: item.other_types }),
                           latitude: item.latitude,
                           longitude: item.longitude,
                         }}

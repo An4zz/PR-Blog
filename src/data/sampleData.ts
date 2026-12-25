@@ -24,6 +24,7 @@ export const SAMPLE_LOCATIONS: Location[] = [
     id: 'loc-2',
     name: 'El Yunque National Forest',
     category: 'hike',
+    other_types: ['landmark'],
     latitude: 18.2956,
     longitude: -65.7872,
     price_guide: 1,
