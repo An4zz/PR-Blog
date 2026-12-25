@@ -138,6 +138,9 @@ https://an4zz.github.io/PR-Blog/
   browsers can't. The link gives the name plus an address or pin, and
   OpenStreetMap's free Nominatim search supplies the type and website
   (`src/data/googlePlace.ts`). No Google API key is used.
+- **Addresses**: suggestions come from Photon. An address it doesn't know can be
+  used as typed; `src/data/typedAddress.ts` then finds the building or street
+  on Nominatim. The address is saved in `locations.address`.
 - **Filtering/search** lives in the URL (`?cat=beach,hike&minRating=4&q=…`), so
   it's shared between the Map and List views and is shareable/bookmarkable.
 - **Photos** are shrunk in the browser (`src/lib/image.ts`: longest side 1920px,

@@ -22,6 +22,8 @@ create table if not exists public.locations (
   author_name text not null,
   created_at  timestamptz not null default now()
 );
+-- Added later, so it isn't in the table above.
+alter table public.locations add column if not exists address text;
 create index if not exists locations_category_idx on public.locations (category);
 
 -- 2. Posts (a visit/review of a location) ------------------------------------

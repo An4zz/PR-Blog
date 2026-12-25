@@ -12,7 +12,8 @@ export default function AddLocation() {
 
   return (
     <div className="h-full overflow-y-auto">
-      <LocationForm existing={existing} />
+      {/* Keyed so that a refreshed edit page fills in once the place has loaded. */}
+      <LocationForm key={existing?.id} existing={existing} />
     </div>
   )
 }
