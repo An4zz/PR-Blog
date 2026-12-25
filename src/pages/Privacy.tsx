@@ -96,8 +96,8 @@ export default function Privacy() {
             OpenStreetMap
           </a>{' '}
           supplies the map images, so it can tell which area you are viewing. If
-          you add a place from a Google link, it also receives that place’s name
-          and address to look up the details.
+          you add a place from a Google link, or use an address you typed, it
+          also receives that name and address to look up the details.
         </li>
         <li>
           <a href="https://www.komoot.com/privacy">Photon, by komoot</a>,

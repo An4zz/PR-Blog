@@ -11,6 +11,7 @@ import { useLocations } from '../hooks/useLocations'
 import { useTrips } from '../hooks/useTrips'
 import { useAuth } from '../context/AuthContext'
 import { deleteLocation } from '../data/locations'
+import { mapsLink } from '../lib/mapsLink'
 import { canDeleteLocation, canEdit } from '../lib/permissions'
 import type { Post } from '../lib/types'
 
@@ -45,9 +46,7 @@ export default function LocationDetail() {
     )
   }
 
-  const gmaps =
-    location.gmaps_url ||
-    `https://www.google.com/maps?q=${location.latitude},${location.longitude}`
+  const gmaps = location.gmaps_url || mapsLink(location)
 
   async function handleDeleteLocation() {
     if (!location) return
@@ -90,6 +89,10 @@ export default function LocationDetail() {
         <div className="mt-2">
           <CategoryBadge category={location.category} />
         </div>
+
+        {location.address && (
+          <p className="mt-2 text-slate-700">📍 {location.address}</p>
+        )}
 
         <div className="mt-4 flex flex-wrap gap-3">
           <a

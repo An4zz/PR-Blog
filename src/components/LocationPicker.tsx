@@ -2,13 +2,16 @@ import { useEffect, useRef, useState } from 'react'
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
 import { usePlaceSearch, type PlaceResult } from '../hooks/usePlaceSearch'
+import { locateTypedAddress } from '../data/typedAddress'
 import { PR_CENTER, PR_ZOOM } from '../lib/leaflet'
 
 interface Props {
   value: { lat: number; lng: number } | null
   onChange: (coords: { lat: number; lng: number }) => void
-  /** Shown in the search box to start with, without searching for it. */
-  address?: string
+  /** Called with the address of a chosen result, or the one typed. */
+  onAddress: (address: string) => void
+  /** Whether a typed address is still being found, so the pin may move. */
+  onFinding: (finding: boolean) => void
 }
 
 /** Drops/moves the marker when the user clicks the map. */
@@ -30,14 +33,17 @@ function Recenter({ coords }: { coords: { lat: number; lng: number } | null }) {
   return null
 }
 
-export default function LocationPicker({ value, onChange, address = '' }: Props) {
-  const [query, setQuery] = useState(address)
-  const [picked, setPicked] = useState(address)
+export default function LocationPicker({ value, onChange, onAddress, onFinding }: Props) {
+  const [query, setQuery] = useState('')
+  const [picked, setPicked] = useState('')
   const { results, searching, searched } = usePlaceSearch(
     query === picked ? '' : query
   )
   const [locating, setLocating] = useState(false)
   const [geoError, setGeoError] = useState<string | null>(null)
+  // What happened to the pin after using an address as typed.
+  const [typedNote, setTypedNote] = useState<string | null>(null)
+  const latestLookup = useRef(0)
   const markerRef = useRef<L.Marker | null>(null)
 
   function useCurrentLocation() {
@@ -49,7 +55,7 @@ export default function LocationPicker({ value, onChange, address = '' }: Props)
     setLocating(true)
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        onChange({ lat: pos.coords.latitude, lng: pos.coords.longitude })
+        setPin({ lat: pos.coords.latitude, lng: pos.coords.longitude })
         setLocating(false)
       },
       (err) => {
@@ -64,8 +70,37 @@ export default function LocationPicker({ value, onChange, address = '' }: Props)
     )
   }
 
+  /** Any other way of setting the pin beats a lookup that is still running. */
+  function setPin(coords: { lat: number; lng: number }) {
+    latestLookup.current++
+    setTypedNote(null)
+    onFinding(false)
+    onChange(coords)
+  }
+
+  async function acceptTyped() {
+    const address = query.trim()
+    const lookup = ++latestLookup.current
+    setPicked(query)
+    onAddress(address)
+    onFinding(true)
+    setTypedNote('Address added. Finding it on the map…')
+    const found = await locateTypedAddress(address).catch(() => null)
+    if (lookup !== latestLookup.current) return
+    onFinding(false)
+    if (found) onChange(found.point)
+    setTypedNote(
+      !found
+        ? 'Address added, but the map doesn’t know it. Tap the map to put the pin in the right spot.'
+        : found.exact
+          ? 'Address added and found on the map.'
+          : 'Address added. The pin is on the right street, so drag it to the exact spot.'
+    )
+  }
+
   function pickResult(r: PlaceResult) {
-    onChange({ lat: r.lat, lng: r.lng })
+    setPin({ lat: r.lat, lng: r.lng })
+    onAddress(r.address || r.label)
     // Show the name without searching for it again.
     setPicked(r.name)
     setQuery(r.name)
@@ -89,7 +124,7 @@ export default function LocationPicker({ value, onChange, address = '' }: Props)
             )}
             {!searching && searched && results.length === 0 && (
               <li role="status" className="px-3 py-2 text-sm text-slate-500">
-                No matches — try a different name, or tap the map to drop a pin.
+                No matches. Try a different name, or use what you typed.
               </li>
             )}
             {results.map((r, i) => (
@@ -103,9 +138,26 @@ export default function LocationPicker({ value, onChange, address = '' }: Props)
                 </button>
               </li>
             ))}
+            {!searching && searched && (
+              <li className="border-t border-slate-200">
+                <button
+                  type="button"
+                  onClick={acceptTyped}
+                  className="block w-full px-3 py-2 text-left text-sm hover:bg-slate-50"
+                >
+                  <span className="block font-medium text-sky-700">
+                    Not listed? Use the address you typed
+                  </span>
+                  <span className="block text-slate-600">{query.trim()}</span>
+                </button>
+              </li>
+            )}
           </ul>
         )}
       </div>
+      <p role="status" className="text-sm text-slate-700 empty:hidden">
+        {typedNote}
+      </p>
 
       <button
         type="button"
@@ -123,7 +175,7 @@ export default function LocationPicker({ value, onChange, address = '' }: Props)
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
-          <ClickHandler onChange={onChange} />
+          <ClickHandler onChange={setPin} />
           <Recenter coords={value} />
           {value && (
             <Marker
@@ -135,7 +187,7 @@ export default function LocationPicker({ value, onChange, address = '' }: Props)
                   const m = markerRef.current
                   if (m) {
                     const p = m.getLatLng()
-                    onChange({ lat: p.lat, lng: p.lng })
+                    setPin({ lat: p.lat, lng: p.lng })
                   }
                 },
               }}

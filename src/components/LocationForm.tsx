@@ -13,7 +13,13 @@ import { useLocations } from '../hooks/useLocations'
 import { useAuth } from '../context/AuthContext'
 import { findDuplicates } from '../lib/geo'
 import { friendlyError } from '../lib/errors'
+import { mapsLink } from '../lib/mapsLink'
 import type { CategoryId, Location, NewLocation } from '../lib/types'
+
+/** Whether a saved Google Maps link was made from the pin or address. */
+function isAutomatic(link: string, place: Location): boolean {
+  return link === mapsLink(place) || link === mapsLink({ ...place, address: null })
+}
 
 export default function LocationForm({ existing }: { existing?: Location }) {
   const navigate = useNavigate()
@@ -29,7 +35,12 @@ export default function LocationForm({ existing }: { existing?: Location }) {
     existing ? { lat: existing.latitude, lng: existing.longitude } : null
   )
   const [website, setWebsite] = useState(existing?.website_url ?? '')
-  const [gmaps, setGmaps] = useState(existing?.gmaps_url ?? '')
+  const [gmaps, setGmaps] = useState(() =>
+    // An automatic link is made again on save, so that it follows the pin.
+    existing?.gmaps_url && !isAutomatic(existing.gmaps_url, existing)
+      ? existing.gmaps_url
+      : ''
+  )
   const [authorName, setAuthorName] = useState(
     existing?.author_name ??
       (user?.user_metadata?.name as string | undefined) ??
@@ -37,8 +48,8 @@ export default function LocationForm({ existing }: { existing?: Location }) {
       ''
   )
 
-  // The address from a Google link, and the website it filled in.
-  const [address, setAddress] = useState('')
+  const [address, setAddress] = useState(existing?.address ?? '')
+  // The website the last Google link filled in.
   const filledWebsite = useRef('')
 
   // First review (create mode only).
@@ -47,6 +58,7 @@ export default function LocationForm({ existing }: { existing?: Location }) {
   const [files, setFiles] = useState<File[]>([])
 
   const [busy, setBusy] = useState(false)
+  const [finding, setFinding] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   // Duplicate suggestions: existing locations that are nearby or name-match.
@@ -83,9 +95,17 @@ export default function LocationForm({ existing }: { existing?: Location }) {
         latitude: coords.lat,
         longitude: coords.lng,
         website_url: website.trim() || null,
+        // Left out when there is none, so saving works before the column exists.
+        ...((address.trim() || existing?.address) && {
+          address: address.trim() || null,
+        }),
         gmaps_url:
           gmaps.trim() ||
-          `https://www.google.com/maps?q=${coords.lat},${coords.lng}`,
+          mapsLink({
+            latitude: coords.lat,
+            longitude: coords.lng,
+            address: address.trim(),
+          }),
         author_name: authorName.trim(),
       }
 
@@ -175,8 +195,23 @@ export default function LocationForm({ existing }: { existing?: Location }) {
 
       <div className="flex flex-col gap-1">
         <span className="text-sm font-medium text-slate-700">Location *</span>
-        <LocationPicker key={address} address={address} value={coords} onChange={setCoords} />
+        <LocationPicker
+          value={coords}
+          onChange={setCoords}
+          onAddress={setAddress}
+          onFinding={setFinding}
+        />
       </div>
+
+      <label className="flex flex-col gap-1">
+        <span className="text-sm font-medium text-slate-700">Address</span>
+        <input
+          value={address}
+          onChange={(e) => setAddress(e.target.value)}
+          placeholder="Filled in from the search, or type your own"
+          className="rounded-md border border-slate-500 px-3 py-2"
+        />
+      </label>
 
       <div className="flex flex-wrap gap-5">
         <label className="flex flex-1 flex-col gap-1">
@@ -244,10 +279,10 @@ export default function LocationForm({ existing }: { existing?: Location }) {
       <div className="flex gap-3">
         <button
           type="submit"
-          disabled={busy}
+          disabled={busy || finding}
           className="rounded-md bg-sky-700 px-5 py-2 font-medium text-white hover:bg-sky-800 disabled:opacity-50"
         >
-          {busy ? 'Saving…' : isEdit ? 'Save changes' : 'Add place'}
+          {busy ? 'Saving…' : finding ? 'Finding address…' : isEdit ? 'Save changes' : 'Add place'}
         </button>
         <button
           type="button"

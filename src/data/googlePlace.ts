@@ -19,13 +19,13 @@ export interface GooglePlace {
   incomplete: boolean
 }
 
-interface Point {
+export interface Point {
   lat: number
   lng: number
 }
 
 /** A search result from Nominatim, OpenStreetMap's place lookup. */
-interface OsmPlace {
+export interface OsmPlace {
   lat: string
   lon: string
   name: string
@@ -39,13 +39,13 @@ interface OsmPlace {
 /** From this rank on, a Nominatim result is a street or something on one. */
 const STREET_RANK = 26
 /** Left, top, right, bottom of Puerto Rico with its islands. */
-const PUERTO_RICO = '-68,18.7,-65.1,17.8'
+export const PUERTO_RICO = '-68,18.7,-65.1,17.8'
 
 /** Nominatim allows one request a second. */
 const GAP_MS = 1100
 let nextRequestAt = 0
 
-async function searchOsm(params: Record<string, string>): Promise<OsmPlace[]> {
+export async function searchOsm(params: Record<string, string>): Promise<OsmPlace[]> {
   const wait = nextRequestAt - Date.now()
   nextRequestAt = Math.max(Date.now(), nextRequestAt) + GAP_MS
   if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait))
@@ -64,7 +64,7 @@ async function searchOsm(params: Record<string, string>): Promise<OsmPlace[]> {
   return res.json()
 }
 
-const pointOf = (p: OsmPlace): Point => ({ lat: Number(p.lat), lng: Number(p.lon) })
+export const pointOf = (p: OsmPlace): Point => ({ lat: Number(p.lat), lng: Number(p.lon) })
 
 /** Words too common to tell two places apart. */
 const COMMON_WORDS = new Set(
