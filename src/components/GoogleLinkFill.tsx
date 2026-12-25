@@ -6,7 +6,11 @@ import { friendlyError } from '../lib/errors'
 import { field, primaryButton } from './tripStyles'
 
 /** Paste a Google link to fill in the rest of the form. */
-export default function GoogleLinkFill({ onFill }: { onFill: (place: GooglePlace) => void }) {
+export default function GoogleLinkFill({
+  onFill,
+}: {
+  onFill: (place: GooglePlace) => void
+}) {
   const [link, setLink] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -28,13 +32,13 @@ export default function GoogleLinkFill({ onFill }: { onFill: (place: GooglePlace
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-sky-200 bg-sky-50 p-4">
-      <label htmlFor="google-link" className="font-semibold text-slate-900">
+    <div className="flex flex-col gap-2 rounded-2xl bg-sun p-4 md:p-5">
+      <label htmlFor="google-link" className="text-lg font-extrabold">
         Have a Google link?
       </label>
-      <p id="google-link-help" className="text-sm text-slate-700">
-        In Google Maps, open the place, tap Share and copy the link. Paste it here
-        to fill in the details below.
+      <p id="google-link-help">
+        In Google Maps, open the place, tap Share and copy the link. Paste it here to
+        fill in the details below.
       </p>
       <div className="flex flex-col gap-2 sm:flex-row">
         <input
@@ -70,13 +74,11 @@ export default function GoogleLinkFill({ onFill }: { onFill: (place: GooglePlace
         </button>
       </div>
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="rounded-md bg-white p-3 text-red-700">
           {error}
         </p>
       )}
-      <div role="status" className="text-sm text-slate-700">
-        {filled && <Summary place={filled} />}
-      </div>
+      <div role="status">{filled && <Summary place={filled} />}</div>
     </div>
   )
 }
@@ -99,12 +101,10 @@ function Summary({ place }: { place: GooglePlace }) {
     <>
       {found.length > 0 && <p>✓ Filled in: {found.join(', ')}.</p>}
       {place.approximate && (
-        <p className="font-medium text-amber-900">
-          The pin is a best guess, so check it on the map.
-        </p>
+        <p className="font-bold">The pin is a best guess, so check it on the map.</p>
       )}
       {place.incomplete && (
-        <p className="font-medium text-amber-900">
+        <p className="font-bold">
           The place lookup didn’t answer. Try again in a minute to fill in more.
         </p>
       )}

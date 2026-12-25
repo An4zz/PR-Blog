@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom'
 import ErrorNote from '../components/ErrorNote'
+import PageHeader from '../components/PageHeader'
 import { PastTripCard, UpcomingTripCard } from '../components/TripCard'
-import { primaryButton, secondaryButton } from '../components/tripStyles'
+import { primaryButton, secondaryButton, sectionTitle } from '../components/tripStyles'
 import { useAuth } from '../context/AuthContext'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { useTrips } from '../hooks/useTrips'
@@ -20,32 +21,30 @@ export default function Trips() {
     .sort((a, b) => (b.start_date ?? '').localeCompare(a.start_date ?? ''))
 
   return (
-    <div className="h-full overflow-y-auto">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-5 md:py-7">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-bold text-slate-900 md:text-3xl">Trips</h1>
-          {session && (
-            <div className="flex gap-2">
-              <Link to="/trips/new?past=1" className={secondaryButton}>
-                Log a past trip
-              </Link>
-              <Link to="/trips/new" className={primaryButton}>
-                New trip
-              </Link>
-            </div>
-          )}
-        </div>
-
+    <>
+      <PageHeader title="Trips">
+        {session && (
+          <div className="flex flex-wrap gap-2">
+            <Link to="/trips/new?past=1" className={secondaryButton}>
+              Log a past trip
+            </Link>
+            <Link to="/trips/new" className={primaryButton}>
+              New trip
+            </Link>
+          </div>
+        )}
+      </PageHeader>
+      <div className="mx-auto flex w-full max-w-[77.5rem] flex-col gap-8 px-4 pb-10 pt-6 md:px-6 md:pb-16 md:pt-9">
         <ErrorNote message={error} />
         {loading && (
-          <p role="status" className="text-center text-slate-500">
+          <p role="status" className="text-soft">
             Loading…
           </p>
         )}
 
         {planning.length > 0 && (
           <section aria-labelledby="coming-up" className="flex flex-col gap-3">
-            <h2 id="coming-up" className="text-lg font-bold text-slate-900">
+            <h2 id="coming-up" className={sectionTitle}>
               Coming up
             </h2>
             {planning.map((t) => (
@@ -56,15 +55,19 @@ export default function Trips() {
 
         {!loading && !error && (
           <section aria-labelledby="been" className="flex flex-col gap-3">
-            <h2 id="been" className="text-lg font-bold text-slate-900">
+            <h2 id="been" className={sectionTitle}>
               Where we’ve been
             </h2>
             {finished.length === 0 && (
-              <p className="text-slate-600">
+              <p className="text-soft">
                 No finished trips yet.{' '}
                 {!session && (
                   <>
-                    <Link to="/login" state={{ from: '/trips' }} className="text-sky-700 underline">
+                    <Link
+                      to="/login"
+                      state={{ from: '/trips' }}
+                      className="text-sky-700 underline"
+                    >
                       Log in
                     </Link>{' '}
                     to plan one or log a trip you’ve taken.
@@ -80,6 +83,6 @@ export default function Trips() {
           </section>
         )}
       </div>
-    </div>
+    </>
   )
 }

@@ -1,10 +1,16 @@
-import { useEffect, useRef } from 'react'
-import { Route, Routes, useLocation } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useRef } from 'react'
+import {
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useNavigationType,
+} from 'react-router-dom'
 import Header from './components/Header'
 import ProtectedRoute from './components/ProtectedRoute'
 import Footer from './components/Footer'
-import MapView from './pages/MapView'
-import ListView from './pages/ListView'
+import TabBar from './components/TabBar'
+import Places from './pages/Places'
 import AddLocation from './pages/AddLocation'
 import LocationDetail from './pages/LocationDetail'
 import Login from './pages/Login'
@@ -19,9 +25,18 @@ import Accessibility from './pages/Accessibility'
 import NotFound from './pages/NotFound'
 
 export default function App() {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
+  const navigationType = useNavigationType()
   const mainRef = useRef<HTMLElement>(null)
   const lastPath = useRef(pathname)
+
+  // A new page starts at the top; going back keeps the browser's own position.
+  // Runs before the pages' effects, so a trip can still scroll itself to today.
+  useLayoutEffect(() => {
+    if (navigationType !== 'POP') window.scrollTo(0, 0)
+    // Only for a change of page, not of the filters in its address.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname])
 
   // On navigation, move focus to the new page so keyboard and screen reader
   // users start there instead of on the link they just left.
@@ -32,20 +47,24 @@ export default function App() {
   }, [pathname])
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex min-h-dvh flex-col">
       {/* A button, not an #anchor link: the router owns the URL hash. */}
       <button
         type="button"
         onClick={() => mainRef.current?.focus()}
-        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[1100] focus:rounded-md focus:bg-slate-900 focus:px-4 focus:py-2 focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[1100] focus:rounded-md focus:bg-ink focus:px-4 focus:py-2 focus:text-white"
       >
         Skip to main content
       </button>
       <Header />
-      <main ref={mainRef} tabIndex={-1} className="min-h-0 flex-1 outline-none">
+      <main ref={mainRef} tabIndex={-1} className="isolate flex-1">
         <Routes>
-          <Route path="/" element={<MapView />} />
-          <Route path="/list" element={<ListView />} />
+          <Route path="/" element={<Places />} />
+          {/* The list used to be its own page. */}
+          <Route
+            path="/list"
+            element={<Navigate to={{ pathname: '/', search }} replace />}
+          />
           <Route path="/login" element={<Login />} />
           <Route path="/location/:id" element={<LocationDetail />} />
           <Route
@@ -112,6 +131,7 @@ export default function App() {
         </Routes>
       </main>
       <Footer />
+      <TabBar />
     </div>
   )
 }

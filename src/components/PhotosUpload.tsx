@@ -58,7 +58,7 @@ export default function PhotosUpload({
                 onClick={() =>
                   onExistingChange(existingUrls.filter((u) => u !== url))
                 }
-                className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-slate-800 text-xs text-white"
+                className="absolute -right-1 -top-1 flex h-7 w-7 items-center justify-center rounded-full bg-ink text-base text-white"
                 aria-label={`Remove saved photo ${i + 1}`}
               >
                 ×
@@ -76,7 +76,7 @@ export default function PhotosUpload({
             <button
               type="button"
               onClick={() => onFilesChange(files.filter((_, idx) => idx !== i))}
-              className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-slate-800 text-xs text-white"
+              className="absolute -right-1 -top-1 flex h-7 w-7 items-center justify-center rounded-full bg-ink text-base text-white"
               aria-label={`Remove new photo ${i + 1}`}
             >
               ×
@@ -98,7 +98,7 @@ export default function PhotosUpload({
           />
         </label>
       </div>
-      <span className="text-xs text-slate-500">
+      <span className="text-sm text-soft">
         <span className="pointer-fine:hidden">
           Add one or more photos (tap + to choose).
         </span>

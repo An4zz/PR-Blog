@@ -1,10 +1,20 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import ErrorNote from '../components/ErrorNote'
+import Icon from '../components/Icon'
+import PageHeader from '../components/PageHeader'
 import PhotosUpload from '../components/PhotosUpload'
 import RatingStars from '../components/RatingStars'
+import TileStrip from '../components/TileStrip'
 import TripItemPicker from '../components/TripItemPicker'
-import { card, field, primaryButton, secondaryButton } from '../components/tripStyles'
+import {
+  card,
+  field,
+  primaryButton,
+  secondaryButton,
+  sectionTitle,
+  textButton,
+} from '../components/tripStyles'
 import { useAuth } from '../context/AuthContext'
 import { insertPost, linkPostToTrip, uploadPhotos } from '../data/posts'
 import { ensureLocation, updateItem, updateTrip } from '../data/trips'
@@ -18,7 +28,7 @@ import {
   isMember,
   isOrganizer,
   isPlace,
-  itemEmoji,
+  itemIcon,
   itemReviews,
   locationOf,
 } from '../lib/trips'
@@ -40,16 +50,15 @@ export default function TripWrapUpPage() {
 
   if (!trip || !isMember(trip, viewer)) {
     return (
-      <p role="status" className="p-8 text-center text-slate-600">
-        {loading ? 'Loading…' : 'Only the people on a trip can wrap it up.'}
-      </p>
+      <>
+        <TileStrip />
+        <p role="status" className="px-4 py-14 text-center">
+          {loading ? 'Loading…' : 'Only the people on a trip can wrap it up.'}
+        </p>
+      </>
     )
   }
-  return (
-    <div className="h-full overflow-y-auto">
-      <WrapUp trip={trip} />
-    </div>
-  )
+  return <WrapUp trip={trip} />
 }
 
 /** Tick what happened and rate it. Ratings become reviews on the blog. */
@@ -129,126 +138,125 @@ function WrapUp({ trip }: { trip: TripWithDetails }) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-5 md:py-7">
-      <Link
-        to={`/trips/${trip.id}`}
-        className="self-start py-1 text-sm text-sky-700 underline"
-      >
-        {finished ? 'Back to the trip' : 'Back to the plan'}
-      </Link>
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900 md:text-3xl">
-          How was {trip.title}?
-        </h1>
-        <p className="mt-1 text-slate-700">
-          Tick what you did and tap the stars. Everyone rates for themselves.
-        </p>
-      </div>
+    <>
+      <PageHeader
+        title={`How was ${trip.title}?`}
+        above={
+          <Link to={`/trips/${trip.id}`} className={`${textButton} hover:text-ink!`}>
+            <Icon name="back" size={20} />
+            {finished ? 'Back to the trip' : 'Back to the plan'}
+          </Link>
+        }
+        below={
+          <p>Tick what you did and tap the stars. Everyone rates for themselves.</p>
+        }
+      />
+      <div className="mx-auto flex w-full max-w-[77.5rem] flex-col gap-5 px-4 pb-10 pt-6 md:px-6 md:pb-16 md:pt-9">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+          <div className="flex min-w-0 flex-1 flex-col gap-5">
+            {groups.map((group) => (
+              <section key={group.key} className="flex flex-col gap-2">
+                <h2 className="text-xl font-extrabold leading-tight">{group.title}</h2>
+                <ul className="grid grid-cols-1 items-start gap-3 md:grid-cols-2">
+                  {group.items.map((item) => (
+                    <WrapUpItem
+                      key={item.id}
+                      item={item}
+                      trip={trip}
+                      busy={busy}
+                      draft={drafts[item.id]}
+                      onDraft={(draft) => {
+                        setPosted(0)
+                        setDrafts((all) => ({ ...all, [item.id]: draft }))
+                      }}
+                      run={run}
+                    />
+                  ))}
+                </ul>
+              </section>
+            ))}
+            {groups.length === 0 && (
+              <p className="text-slate-700">
+                Nothing here yet. Add what you did, then rate it.
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={() => setAdding(true)}
+              className={`self-start ${secondaryButton}`}
+            >
+              Add something else you did
+            </button>
+          </div>
 
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-        <div className="flex min-w-0 flex-1 flex-col gap-5">
-          {groups.map((group) => (
-            <section key={group.key} className="flex flex-col gap-2">
-              <h2 className="font-bold text-slate-900">{group.title}</h2>
-              <ul className="grid grid-cols-1 items-start gap-3 md:grid-cols-2">
-                {group.items.map((item) => (
-                  <WrapUpItem
-                    key={item.id}
-                    item={item}
-                    trip={trip}
-                    busy={busy}
-                    draft={drafts[item.id]}
-                    onDraft={(draft) => {
-                      setPosted(0)
-                      setDrafts((all) => ({ ...all, [item.id]: draft }))
-                    }}
-                    run={run}
-                  />
-                ))}
-              </ul>
-            </section>
-          ))}
-          {groups.length === 0 && (
-            <p className="text-slate-700">
-              Nothing here yet. Add what you did, then rate it.
-            </p>
-          )}
-          <button
-            type="button"
-            onClick={() => setAdding(true)}
-            className={`self-start ${secondaryButton}`}
+          <section
+            aria-labelledby="summary"
+            className={`flex flex-col gap-3 p-4 lg:sticky lg:top-4 lg:w-80 lg:shrink-0 ${card}`}
           >
-            Add something else you did
-          </button>
+            <h2 id="summary" className={sectionTitle}>
+              Your wrap-up
+            </h2>
+            <dl className="grid grid-cols-[1fr_auto] gap-y-2">
+              <dt>Done</dt>
+              <dd className="font-bold">{done}</dd>
+              <dt>Ready to post</dt>
+              <dd className="font-bold">{ready.length}</dd>
+              <dt>Saved for next time</dt>
+              <dd className="font-bold">{trip.items.length - done}</dd>
+            </dl>
+            <ErrorNote message={error} />
+            <button
+              type="button"
+              disabled={busy || ready.length === 0}
+              onClick={() => run(postDrafts)}
+              className={primaryButton}
+            >
+              {busy
+                ? 'Saving…'
+                : ready.length === 0
+                  ? 'Rate something to post it'
+                  : `Post ${ready.length} ${ready.length === 1 ? 'review' : 'reviews'}`}
+            </button>
+            <p role="status" className="text-sm text-slate-700">
+              {posted > 0
+                ? `Posted ${posted} ${posted === 1 ? 'review' : 'reviews'} to the blog.`
+                : 'Reviews are public. You can come back and rate the rest later.'}
+            </p>
+            {!finished &&
+              (organizer ? (
+                <div className="flex flex-col gap-2 border-t-2 border-mist pt-3">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={finish}
+                    className={secondaryButton}
+                  >
+                    Finish trip
+                  </button>
+                  <p className="text-sm text-slate-600">
+                    Moves it to the trip log, where anyone can see it. People on the
+                    trip can still add ratings.
+                  </p>
+                </div>
+              ) : (
+                <p className="border-t-2 border-mist pt-3 text-sm text-slate-600">
+                  The organizer can move this trip to the log when everyone is done.
+                </p>
+              ))}
+          </section>
         </div>
 
-        <section
-          aria-labelledby="summary"
-          className={`flex flex-col gap-3 p-4 lg:sticky lg:top-4 lg:w-80 lg:shrink-0 ${card}`}
-        >
-          <h2 id="summary" className="text-lg font-bold text-slate-900">
-            Your wrap-up
-          </h2>
-          <dl className="grid grid-cols-[1fr_auto] gap-y-2">
-            <dt>Done</dt>
-            <dd className="font-bold">{done}</dd>
-            <dt>Ready to post</dt>
-            <dd className="font-bold">{ready.length}</dd>
-            <dt>Saved for next time</dt>
-            <dd className="font-bold">{trip.items.length - done}</dd>
-          </dl>
-          <ErrorNote message={error} />
-          <button
-            type="button"
-            disabled={busy || ready.length === 0}
-            onClick={() => run(postDrafts)}
-            className={primaryButton}
-          >
-            {busy
-              ? 'Saving…'
-              : ready.length === 0
-                ? 'Rate something to post it'
-                : `Post ${ready.length} ${ready.length === 1 ? 'review' : 'reviews'}`}
-          </button>
-          <p role="status" className="text-sm text-slate-700">
-            {posted > 0
-              ? `Posted ${posted} ${posted === 1 ? 'review' : 'reviews'} to the blog.`
-              : 'Reviews are public. You can come back and rate the rest later.'}
-          </p>
-          {!finished &&
-            (organizer ? (
-              <div className="flex flex-col gap-2 border-t border-slate-200 pt-3">
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={finish}
-                  className={secondaryButton}
-                >
-                  Finish trip
-                </button>
-                <p className="text-sm text-slate-600">
-                  Moves it to the trip log, where anyone can see it. People on the
-                  trip can still add ratings.
-                </p>
-              </div>
-            ) : (
-              <p className="border-t border-slate-200 pt-3 text-sm text-slate-600">
-                The organizer can move this trip to the log when everyone is done.
-              </p>
-            ))}
-        </section>
+        {adding && (
+          <TripItemPicker
+            trip={trip}
+            dayId={null}
+            title="Add something you did"
+            done
+            onClose={() => setAdding(false)}
+          />
+        )}
       </div>
-
-      {adding && (
-        <TripItemPicker
-          trip={trip}
-          dayId={null}
-          title="Add something you did"
-          done
-          onClose={() => setAdding(false)}
-        />
-      )}
-    </div>
+    </>
   )
 }
 
@@ -303,12 +311,15 @@ function WrapUpItem({
             type="checkbox"
             checked={item.done}
             disabled={busy}
-            onChange={(e) => save(() => updateItem(item.id, { done: e.target.checked }))}
-            className="h-5 w-5 accent-sky-700"
+            onChange={(e) =>
+              save(() => updateItem(item.id, { done: e.target.checked }))
+            }
+            className="h-5 w-5 accent-ink"
           />
         </span>
-        <span className="min-w-0 break-words font-semibold text-slate-900">
-          <span aria-hidden>{itemEmoji(item, locations)}</span> {item.name}
+        <Icon name={itemIcon(item, locations)} size={20} />
+        <span className="min-w-0 break-words text-lg font-extrabold leading-tight">
+          {item.name}
         </span>
       </label>
 
@@ -320,7 +331,10 @@ function WrapUpItem({
         ) : mine ? (
           <p>
             You gave it ★ {mine.rating}.{' '}
-            <Link to={`/location/${mine.location_id}`} className="text-sky-700 underline">
+            <Link
+              to={`/location/${mine.location_id}`}
+              className="text-sky-700 underline"
+            >
               Edit your review
             </Link>
           </p>
@@ -330,9 +344,7 @@ function WrapUpItem({
               size="lg"
               value={draft?.rating ?? 0}
               label={`Rate ${item.name}`}
-              onChange={(rating) =>
-                onDraft({ notes: '', files: [], ...draft, rating })
-              }
+              onChange={(rating) => onDraft({ notes: '', files: [], ...draft, rating })}
             />
             {draft && !showMore && (
               <button
@@ -388,8 +400,10 @@ function WrapUpItem({
             aria-label={`Which day was ${item.name}?`}
             value=""
             disabled={busy}
-            onChange={(e) => save(() => updateItem(item.id, { day_id: e.target.value }))}
-            className="min-h-11 w-full rounded-md border border-slate-300 bg-white px-2"
+            onChange={(e) =>
+              save(() => updateItem(item.id, { day_id: e.target.value }))
+            }
+            className="min-h-11 w-full rounded-md border-2 border-ink bg-white px-2"
           >
             <option value="">Which day was it?</option>
             {trip.days.map((d, i) => (

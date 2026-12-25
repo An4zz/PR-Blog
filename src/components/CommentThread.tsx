@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { fetchComments, insertComment, deleteComment } from '../data/comments'
+import { field, secondaryButton, sectionTitle } from './tripStyles'
 import { useAuth } from '../context/AuthContext'
 import { canEdit } from '../lib/permissions'
 import type { Comment } from '../lib/types'
@@ -42,8 +43,7 @@ export default function CommentThread({
     setBusy(true)
     try {
       const authorName =
-        (user?.user_metadata?.name as string | undefined) ??
-        'Anonymous'
+        (user?.user_metadata?.name as string | undefined) ?? 'Anonymous'
       const created = await insertComment({
         location_id: 'locationId' in target ? target.locationId : null,
         post_id: 'postId' in target ? target.postId : null,
@@ -68,33 +68,35 @@ export default function CommentThread({
 
   return (
     <div className="flex flex-col gap-3">
-      <h3 className={compact ? 'text-sm font-semibold' : 'font-semibold'}>
-        💬 Discussion {comments.length > 0 && `(${comments.length})`}
-      </h3>
+      {compact ? (
+        <h4 className="font-bold">Replies</h4>
+      ) : (
+        <h2 className={sectionTitle}>Questions and tips</h2>
+      )}
 
       {loading ? (
-        <p role="status" className="text-sm text-slate-500">Loading comments…</p>
+        <p role="status" className="text-soft">
+          Loading comments…
+        </p>
       ) : comments.length === 0 ? (
-        <p className="text-sm text-slate-500">No comments yet.</p>
+        <p className="text-soft">No comments yet.</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {comments.map((c) => (
-            <li key={c.id} className="rounded-md bg-slate-50 px-3 py-2 text-sm">
+            <li key={c.id} className="border-l-4 border-sun py-0.5 pl-3">
               <div className="flex items-baseline justify-between gap-2">
-                <span className="font-medium text-slate-800">
-                  {c.author_name}
-                </span>
-                <span className="text-xs text-slate-500">
+                <span className="font-bold">{c.author_name}</span>
+                <span className="text-sm text-soft">
                   {new Date(c.created_at).toLocaleDateString()}
                 </span>
               </div>
-              <p className="whitespace-pre-wrap text-slate-700">{c.body}</p>
+              <p className="whitespace-pre-wrap break-words">{c.body}</p>
               {canEdit(c, viewer) && (
                 <button
                   type="button"
                   onClick={() => remove(c.id)}
                   aria-label={`Delete comment by ${c.author_name}`}
-                  className="mt-1 py-1 text-xs text-slate-500 hover:text-red-600"
+                  className="min-h-11 text-sm font-bold underline hover:text-red-700"
                 >
                   Delete
                 </button>
@@ -112,18 +114,18 @@ export default function CommentThread({
             rows={2}
             placeholder="Add a comment…"
             aria-label="Add a comment"
-            className="rounded-md border border-slate-500 px-3 py-2 text-sm"
+            className={field}
           />
           <button
             type="submit"
             disabled={busy || !body.trim()}
-            className="self-start rounded-md bg-sky-700 px-4 py-1.5 text-sm font-medium text-white hover:bg-sky-800 disabled:opacity-50"
+            className={`self-start ${secondaryButton}`}
           >
             {busy ? 'Posting…' : 'Comment'}
           </button>
         </form>
       ) : (
-        <p className="text-xs text-slate-500">Log in to join the discussion.</p>
+        <p className="text-soft">Log in to join the discussion.</p>
       )}
     </div>
   )

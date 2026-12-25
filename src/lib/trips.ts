@@ -1,5 +1,5 @@
-import { getCategory } from '../data/categories'
 import { areaFor } from './areas'
+import type { IconName } from './icons'
 import type {
   CategoryId,
   LocationWithStats,
@@ -19,8 +19,7 @@ export function isOrganizer(trip: TripWithDetails, viewer: Viewer): boolean {
 export function isMember(trip: TripWithDetails, viewer: Viewer): boolean {
   return (
     isOrganizer(trip, viewer) ||
-    (viewer.userId !== null &&
-      trip.members.some((m) => m.user_id === viewer.userId))
+    (viewer.userId !== null && trip.members.some((m) => m.user_id === viewer.userId))
   )
 }
 
@@ -113,16 +112,13 @@ export function locationOf(
     : locations.find((l) => l.id === item.location_id)
 }
 
-function categoryOf(
-  item: TripItem,
-  locations: LocationWithStats[]
-): CategoryId | null {
+function categoryOf(item: TripItem, locations: LocationWithStats[]): CategoryId | null {
   return locationOf(item, locations)?.category ?? item.category
 }
 
-export function itemEmoji(item: TripItem, locations: LocationWithStats[]): string {
-  if (!isPlace(item)) return '📝'
-  return getCategory(categoryOf(item, locations) ?? 'other').emoji
+export function itemIcon(item: TripItem, locations: LocationWithStats[]): IconName {
+  if (!isPlace(item)) return 'note'
+  return categoryOf(item, locations) ?? 'other'
 }
 
 /** Reviews written for this item, one per person. */
@@ -204,7 +200,7 @@ export function tripAreas(
     .sort(
       (a, b) =>
         (dayOrder.get(a.day_id ?? '') ?? Infinity) -
-        (dayOrder.get(b.day_id ?? '') ?? Infinity) || 0
+          (dayOrder.get(b.day_id ?? '') ?? Infinity) || 0
     )
     .map((item) => {
       const place = locationOf(item, locations) ?? item
@@ -219,12 +215,12 @@ export function tripAreas(
 export function dayHighlights(
   trip: TripWithDetails,
   locations: LocationWithStats[]
-): ({ emoji: string; name: string } | null)[] {
+): ({ icon: IconName; name: string } | null)[] {
   const items = shownItems(trip)
   return trip.days.map((day) => {
     const today = items.filter((i) => i.day_id === day.id)
     const main = today.find(isPlace) ?? today[0]
-    return main ? { emoji: itemEmoji(main, locations), name: main.name } : null
+    return main ? { icon: itemIcon(main, locations), name: main.name } : null
   })
 }
 

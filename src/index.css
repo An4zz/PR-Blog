@@ -1,28 +1,183 @@
+@import '@fontsource/shrikhand/latin-400.css';
+@import '@fontsource/shrikhand/latin-ext-400.css';
+@import '@fontsource-variable/figtree/wght.css';
 @import 'tailwindcss';
 
-html,
-body,
-#root {
-  height: 100%;
-  margin: 0;
+/* The palette: a guava sky, ink-teal lines, lagoon links and a yellow sun.
+   Text pairs that meet 4.5:1: ink on guava, sun, mist or white; soft and lagoon
+   on white or mist. Never put white text on guava or sun. */
+@theme {
+  --color-guava: #ff9e8a;
+  --color-shoal: #ffb8a8;
+  --color-ink: #0b3a42;
+  --color-lagoon: #0a6a70;
+  --color-sun: #ffd23f;
+  --color-flame: #e8412f;
+  --color-soft: #48666b;
+  --color-mist: #eef6f5;
+
+  /* Tailwind's neutral and blue, retinted to match. */
+  --color-slate-50: #f4f9f8;
+  --color-slate-100: #eef6f5;
+  --color-slate-200: #c9d6d6;
+  --color-slate-300: #7f9fa3;
+  --color-slate-400: #64868b;
+  --color-slate-500: #48666b;
+  --color-slate-600: #3f5d62;
+  --color-slate-700: #234b53;
+  --color-slate-800: #14414a;
+  --color-slate-900: #0b3a42;
+  --color-sky-50: #eef6f5;
+  --color-sky-100: #dcefed;
+  --color-sky-700: #0a6a70;
+  --color-sky-800: #0b3a42;
+
+  --font-sans: 'Figtree Variable', 'Trebuchet MS', sans-serif;
+  --font-display: 'Shrikhand', 'Cooper Black', serif;
+
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+
+  --animate-drop: drop 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  --animate-rise: rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+  @keyframes drop {
+    from {
+      transform: translateY(-46px);
+      opacity: 0;
+    }
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(18px);
+      opacity: 0;
+    }
+  }
 }
 
-body {
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial,
-    sans-serif;
-  color: #0f172a;
-  background: #f8fafc;
+@layer base {
+  html {
+    /* Keeps keyboard focus from landing behind the phone tab bar. */
+    scroll-padding-bottom: 6rem;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background: #fff;
+  }
+
+  h1 {
+    font-family: var(--font-display);
+    line-height: 1.08;
+    /* Shrikhand has one weight, so never fake a bolder one. */
+    font-synthesis: none;
+    overflow-wrap: break-word;
+  }
+
+  ::placeholder {
+    color: var(--color-soft);
+    opacity: 1;
+  }
+
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 3px #fff;
+  }
+
+  main:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
 }
 
-/* Leaflet needs an explicit height on its container */
+@utility font-display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-synthesis: none;
+}
+
+/* Losa criolla: the patterned cement floor tiles found all over the island. */
+@utility losa {
+  background-image: url('./assets/tile.svg');
+  background-size: auto 100%;
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Leaflet needs an explicit height on its container, and its own stacking
+   context so its controls stay under menus and dialogs. */
 .leaflet-container {
   height: 100%;
   width: 100%;
+  isolation: isolate;
+  font: inherit;
+  background: #a6dde2;
+}
+
+.leaflet-container a {
+  color: var(--color-lagoon);
+}
+
+.leaflet-touch .leaflet-bar,
+.leaflet-bar {
+  border: 2px solid var(--color-ink);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.leaflet-touch .leaflet-bar a,
+.leaflet-bar a {
+  width: 44px;
+  height: 44px;
+  line-height: 42px;
+  color: var(--color-ink);
+}
+
+.leaflet-popup-content-wrapper {
+  border: 2px solid var(--color-ink);
+  border-radius: 14px;
+  color: var(--color-ink);
+  box-shadow: none;
+}
+
+.leaflet-container a.leaflet-popup-close-button {
+  width: 36px;
+  height: 36px;
+  line-height: 34px;
+  color: var(--color-ink);
+}
+
+.leaflet-marker-icon.pr-pin {
+  background: none;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* The review that will take the photos being dragged over it */
 :is(form, [data-photo-drop]):has([data-dropping]) {
-  outline: 3px dashed #0369a1;
+  outline: 3px dashed var(--color-lagoon);
   outline-offset: 6px;
-  border-radius: 0.5rem;
+  border-radius: 1rem;
 }
