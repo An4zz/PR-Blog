@@ -19,7 +19,7 @@ export function friendlyError(err: unknown): string {
   if (/bucket not found/i.test(msg)) {
     return 'Photo storage isn’t set up: create a public bucket named “photos” in Supabase → Storage (or remove the photos and try again).'
   }
-  if (/could not find the '.*' column/i.test(msg)) {
+  if (/could not find the ('.*' column|function)/i.test(msg)) {
     return 'The database needs an update for this to work. Run supabase/setup.sql again in the Supabase SQL editor.'
   }
   if (/relation .* does not exist|could not find the table|schema cache/i.test(msg)) {

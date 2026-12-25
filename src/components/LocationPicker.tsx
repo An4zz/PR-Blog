@@ -7,6 +7,8 @@ import { PR_CENTER, PR_ZOOM } from '../lib/leaflet'
 interface Props {
   value: { lat: number; lng: number } | null
   onChange: (coords: { lat: number; lng: number }) => void
+  /** Shown in the search box to start with, without searching for it. */
+  address?: string
 }
 
 /** Drops/moves the marker when the user clicks the map. */
@@ -28,9 +30,9 @@ function Recenter({ coords }: { coords: { lat: number; lng: number } | null }) {
   return null
 }
 
-export default function LocationPicker({ value, onChange }: Props) {
-  const [query, setQuery] = useState('')
-  const [picked, setPicked] = useState('')
+export default function LocationPicker({ value, onChange, address = '' }: Props) {
+  const [query, setQuery] = useState(address)
+  const [picked, setPicked] = useState(address)
   const { results, searching, searched } = usePlaceSearch(
     query === picked ? '' : query
   )

@@ -1,11 +1,13 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import GoogleLinkFill from './GoogleLinkFill'
 import LocationPicker from './LocationPicker'
 import PhotosUpload from './PhotosUpload'
 import RatingStars from './RatingStars'
 import CategoryBadge from './CategoryBadge'
 import { CATEGORIES } from '../data/categories'
 import { insertLocation, updateLocation } from '../data/locations'
+import type { GooglePlace } from '../data/googlePlace'
 import { insertPost, uploadPhotos } from '../data/posts'
 import { useLocations } from '../hooks/useLocations'
 import { useAuth } from '../context/AuthContext'
@@ -35,6 +37,10 @@ export default function LocationForm({ existing }: { existing?: Location }) {
       ''
   )
 
+  // The address from a Google link, and the website it filled in.
+  const [address, setAddress] = useState('')
+  const filledWebsite = useRef('')
+
   // First review (create mode only).
   const [rating, setRating] = useState(5)
   const [notes, setNotes] = useState('')
@@ -48,6 +54,19 @@ export default function LocationForm({ existing }: { existing?: Location }) {
     () => (isEdit ? [] : findDuplicates(locations, name, coords)),
     [isEdit, locations, coords, name]
   )
+
+  function fillFromGoogle(place: GooglePlace) {
+    if (place.name) setName(place.name)
+    if (place.category) setCategory(place.category)
+    setCoords(place.coords)
+    setAddress(place.address ?? '')
+    setGmaps(place.url)
+    // Clear the last link's website, but keep one that was typed in.
+    if (place.website || website === filledWebsite.current) {
+      setWebsite(place.website ?? '')
+    }
+    filledWebsite.current = place.website ?? ''
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -105,6 +124,8 @@ export default function LocationForm({ existing }: { existing?: Location }) {
         {isEdit ? 'Edit place' : 'Add a place'}
       </h1>
 
+      {!isEdit && <GoogleLinkFill onFill={fillFromGoogle} />}
+
       <label className="flex flex-col gap-1">
         <span className="text-sm font-medium text-slate-700">Name *</span>
         <input
@@ -154,7 +175,7 @@ export default function LocationForm({ existing }: { existing?: Location }) {
 
       <div className="flex flex-col gap-1">
         <span className="text-sm font-medium text-slate-700">Location *</span>
-        <LocationPicker value={coords} onChange={setCoords} />
+        <LocationPicker key={address} address={address} value={coords} onChange={setCoords} />
       </div>
 
       <div className="flex flex-wrap gap-5">

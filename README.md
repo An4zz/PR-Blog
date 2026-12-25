@@ -17,7 +17,8 @@ tips, and a filterable map. (Currently centered on Puerto Rico.)
 - **Map view** with colored pins filterable by type; **list view** sortable by
   rating, date, or name; **text search** across both.
 - **Add form** with current-location / address-search / click-on-map pin,
-  multiple photo uploads, and optional Google Maps / website links.
+  multiple photo uploads, and optional Google Maps / website links. Pasting a
+  Google share link fills in the name, type, pin and website where it can.
 - **Public to browse**; anyone with an account can add/review/comment.
 - **100% free** to run: Supabase free tier + GitHub Pages.
 
@@ -133,6 +134,10 @@ https://an4zz.github.io/PR-Blog/
   creates a post linked by `posts.trip_item_id`; a new pin becomes a location
   first. People join with the secret code in `trip_invites`. Plans can be read
   only by members; finishing a trip makes it public.
+- **Google links**: `expand_google_link` in the database opens short links, which
+  browsers can't. The link gives the name plus an address or pin, and
+  OpenStreetMap's free Nominatim search supplies the type and website
+  (`src/data/googlePlace.ts`). No Google API key is used.
 - **Filtering/search** lives in the URL (`?cat=beach,hike&minRating=4&q=…`), so
   it's shared between the Map and List views and is shareable/bookmarkable.
 - **Photos** are shrunk in the browser (`src/lib/image.ts`: longest side 1920px,
