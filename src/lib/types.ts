@@ -99,6 +99,8 @@ export interface TripItem {
   category: CategoryId | null
   latitude: number | null
   longitude: number | null
+  /** Estimated time as HH:MM:SS, or null for no time. */
+  time_of_day: string | null
   done: boolean
   user_id: string | null
   author_name: string
@@ -119,7 +121,14 @@ export type NewTripItem = Pick<TripItem, 'name'> &
   Partial<
     Pick<
       TripItem,
-      'day_id' | 'done' | 'note' | 'location_id' | 'category' | 'latitude' | 'longitude'
+      | 'day_id'
+      | 'time_of_day'
+      | 'done'
+      | 'note'
+      | 'location_id'
+      | 'category'
+      | 'latitude'
+      | 'longitude'
     >
   >
 

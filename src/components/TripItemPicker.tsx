@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import ErrorNote from './ErrorNote'
 import Modal from './Modal'
+import TimeField from './TimeField'
 import { field, primaryButton, secondaryButton } from './tripStyles'
 import { useAuth } from '../context/AuthContext'
 import { CATEGORIES, getCategory } from '../data/categories'
@@ -31,6 +32,7 @@ export default function TripItemPicker({ trip, dayId, title, done = false, onClo
   const { viewer, displayName } = useAuth()
   const { busy, error, run } = useAction()
   const [query, setQuery] = useState('')
+  const [time, setTime] = useState<string | null>(null)
   const [newPlace, setNewPlace] = useState<PlaceResult | null>(null)
   const search = usePlaceSearch(query)
   const needle = query.trim().toLowerCase()
@@ -57,7 +59,11 @@ export default function TripItemPicker({ trip, dayId, title, done = false, onClo
 
   async function add(item: NewTripItem) {
     const ok = await run(async () => {
-      await addItem(trip.id, { ...item, day_id: dayId, done }, displayName)
+      await addItem(
+        trip.id,
+        { ...item, day_id: dayId, done, ...(time && { time_of_day: time }) },
+        displayName
+      )
       await reload()
     })
     if (ok) onClose()
@@ -78,6 +84,7 @@ export default function TripItemPicker({ trip, dayId, title, done = false, onClo
         </div>
         <ErrorNote message={error} />
 
+        {dayId && <TimeField value={time} onChange={setTime} />}
         {newPlace ? (
           <NewPlaceForm
             place={newPlace}

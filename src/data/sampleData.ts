@@ -107,6 +107,7 @@ export const SAMPLE_COMMENTS = [
 const sampleItem = {
   trip_id: 'trip-1',
   note: null,
+  time_of_day: null,
   location_id: null,
   category: null,
   latitude: null,

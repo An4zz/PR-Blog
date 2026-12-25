@@ -8,13 +8,16 @@ import type {
   TripMember,
   TripWithDetails,
 } from '../lib/types'
+import { compareTimes } from '../lib/times'
 import { insertLocation } from './locations'
 import { SAMPLE_TRIPS } from './sampleData'
 
 type TripRow = Trip & {
   trip_members: (TripMember & { created_at: string })[]
   trip_days: TripDay[]
-  trip_items: (Omit<TripItem, 'likes'> & {
+  trip_items: (Omit<TripItem, 'likes' | 'time_of_day'> & {
+    /** Missing until the latest setup.sql has been run. */
+    time_of_day?: string | null
     trip_item_likes: { user_id: string }[]
   })[]
 }
@@ -38,11 +41,16 @@ export async function fetchTrips(): Promise<TripWithDetails[]> {
       ),
       days: trip_days.sort((a, b) => a.position - b.position),
       items: trip_items
-        .sort((a, b) => a.created_at.localeCompare(b.created_at))
         .map(({ trip_item_likes, ...item }) => ({
           ...item,
+          time_of_day: item.time_of_day ?? null,
           likes: trip_item_likes.map((l) => l.user_id),
-        })),
+        }))
+        .sort(
+          (a, b) =>
+            compareTimes(a.time_of_day, b.time_of_day) ||
+            a.created_at.localeCompare(b.created_at)
+        ),
     })
   )
 }
@@ -162,7 +170,9 @@ export async function addItem(
 
 export async function updateItem(
   id: string,
-  patch: Partial<Pick<TripItem, 'day_id' | 'name' | 'note' | 'done' | 'location_id'>>
+  patch: Partial<
+    Pick<TripItem, 'day_id' | 'time_of_day' | 'name' | 'note' | 'done' | 'location_id'>
+  >
 ): Promise<void> {
   const { error } = await supabase.from('trip_items').update(patch).eq('id', id)
   if (error) throw error

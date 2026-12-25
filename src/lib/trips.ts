@@ -185,6 +185,7 @@ export function itemsToCopy(
         : trip.days.findIndex((d) => d.id === i.day_id),
     item: {
       name: i.name,
+      ...(i.time_of_day && { time_of_day: i.time_of_day }),
       location_id: i.location_id,
       category: i.category,
       latitude: i.latitude,
