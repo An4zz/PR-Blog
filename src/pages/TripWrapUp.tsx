@@ -304,7 +304,7 @@ function WrapUpItem({
   }
 
   return (
-    <li className={`flex flex-col gap-1 py-2 pl-2 pr-4 ${card}`}>
+    <li data-photo-drop className={`flex flex-col gap-1 py-2 pl-2 pr-4 ${card}`}>
       <label className="flex min-h-11 cursor-pointer items-center gap-2">
         <span className="flex w-9 shrink-0 justify-center">
           <input

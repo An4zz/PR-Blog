@@ -1,4 +1,5 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { usePhotoDrop } from '../hooks/usePhotoDrop'
 
 interface Props {
   /** Newly-selected files to upload. */
@@ -9,7 +10,12 @@ interface Props {
   onExistingChange?: (urls: string[]) => void
 }
 
-/** Multi-photo picker: add several images, preview them, and remove any. */
+/** Some computers don't label iPhone photos (HEIC) with a type, so go by name. */
+const isPhoto = (f: File) =>
+  f.type.startsWith('image/') || /\.(heic|heif)$/i.test(f.name)
+
+/** Multi-photo picker: choose several images or drag them onto the surrounding
+ *  review, preview them, and remove any. */
 export default function PhotosUpload({
   files,
   onFilesChange,
@@ -25,13 +31,23 @@ export default function PhotosUpload({
     return () => previews.forEach((p) => URL.revokeObjectURL(p.url))
   }, [previews])
 
-  function addFiles(list: FileList | null) {
-    if (!list) return
-    onFilesChange([...files, ...Array.from(list)])
+  const rootRef = useRef<HTMLDivElement>(null)
+  const [skipped, setSkipped] = useState<string[]>([])
+
+  function addFiles(added: File[]) {
+    const photos = added.filter(isPhoto)
+    setSkipped(added.filter((f) => !isPhoto(f)).map((f) => f.name))
+    if (photos.length) onFilesChange([...files, ...photos])
   }
 
+  const dropping = usePhotoDrop(rootRef, addFiles)
+
   return (
-    <div className="flex flex-col gap-2">
+    <div
+      ref={rootRef}
+      data-dropping={dropping || undefined}
+      className="flex flex-col gap-2"
+    >
       <div className="flex flex-wrap gap-2">
         {existingUrls.map((url, i) => (
           <div key={url} className="relative">
@@ -74,7 +90,7 @@ export default function PhotosUpload({
             accept="image/*"
             multiple
             onChange={(e) => {
-              addFiles(e.target.files)
+              addFiles(Array.from(e.target.files ?? []))
               e.target.value = '' // allow re-picking the same file
             }}
             aria-label="Add photos"
@@ -83,7 +99,18 @@ export default function PhotosUpload({
         </label>
       </div>
       <span className="text-sm text-soft">
-        Add one or more photos (tap + to choose).
+        <span className="pointer-fine:hidden">
+          Add one or more photos (tap + to choose).
+        </span>
+        <span className="hidden pointer-fine:inline">
+          {dropping
+            ? 'Drop to add to this review.'
+            : 'Drag photos in from your computer, or click + to choose.'}
+        </span>
+      </span>
+      <span role="status" className="text-sm text-red-700 empty:hidden">
+        {skipped.length > 0 &&
+          `Only photos can be added, so we skipped ${skipped.join(', ')}.`}
       </span>
     </div>
   )

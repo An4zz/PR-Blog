@@ -19,7 +19,7 @@ tips, and a map of the island. (Currently centered on Puerto Rico.)
   below jumps to a place's pin. The list sorts by
   region, rating, date or name, and filters by town, type and rating.
 - **Add form** with current-location / address-search / click-on-map pin,
-  multiple photo uploads, and optional Google Maps / website links. Pasting a
+  multiple photo uploads (drag them in on a computer), and optional Google Maps / website links. Pasting a
   Google share link fills in the name, type, pin and website where it can.
 - **Public to browse**; anyone with an account can add/review/comment.
 - **100% free** to run: Supabase free tier + GitHub Pages.
