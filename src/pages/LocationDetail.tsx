@@ -8,6 +8,7 @@ import PhotoGallery from '../components/PhotoGallery'
 import { PlacePhoto } from '../components/PlaceCard'
 import PostCard from '../components/PostCard'
 import PostForm from '../components/PostForm'
+import Price from '../components/Price'
 import Score from '../components/Score'
 import StreetMap from '../components/StreetMap'
 import TileStrip from '../components/TileStrip'
@@ -124,6 +125,7 @@ export default function LocationDetail() {
               >
                 <span>{placeKind(place)}</span>
                 <Score average={place.avgRating} reviews={place.postCount} />
+                <Price place={place} />
               </p>
               {place.address && <p className="mt-1 break-words">{place.address}</p>}
             </div>

@@ -25,6 +25,7 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: 'region', label: 'Region' },
   { value: 'rating_desc', label: 'Highest rated' },
   { value: 'rating_asc', label: 'Lowest rated' },
+  { value: 'price_asc', label: 'Lowest price' },
   { value: 'newest', label: 'Newest' },
   { value: 'oldest', label: 'Oldest' },
   { value: 'name', label: 'Name' },
@@ -56,14 +57,14 @@ export default function Places() {
     map.current?.scrollIntoView({ behavior: scrollBehavior() })
   }, [visits])
 
-  const { category, minRating, sort, q, street } = filters
+  const { category, minRating, maxPrice, sort, q, street } = filters
   const region = getRegion(filters.region)
   const town = getTown(filters.town)
 
   const mapped = useMemo(() => locations.map(withTown), [locations])
   const matching = useMemo(
-    () => applyFilters(mapped, { category, minRating, sort, q }),
-    [mapped, category, minRating, sort, q]
+    () => applyFilters(mapped, { category, minRating, maxPrice, sort, q }),
+    [mapped, category, minRating, maxPrice, sort, q]
   )
   const shown = matching.filter(
     (p) =>
@@ -241,7 +242,7 @@ export default function Places() {
       <TileStrip />
 
       <div className="mx-auto w-full max-w-[77.5rem] px-4 pb-10 pt-4 md:px-6 md:pb-16 md:pt-7">
-        <div className="grid grid-cols-2 gap-x-3 gap-y-2.5 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-2.5 *:first:col-span-2 md:grid-cols-5 md:*:first:col-span-1">
           <Menu
             label="Town"
             value={town?.name ?? ''}
@@ -287,6 +288,17 @@ export default function Places() {
             <option value="4">4 and up</option>
             <option value="5">5 only</option>
           </Menu>
+          <Menu
+            label="Price"
+            value={String(maxPrice)}
+            onChange={(v) => update({ maxPrice: Number(v) })}
+          >
+            <option value="0">Any price</option>
+            <option value="1">$ only</option>
+            <option value="2">$$ or less</option>
+            <option value="3">$$$ or less</option>
+            <option value="4">$$$$ or less</option>
+          </Menu>
         </div>
 
         <ErrorNote message={error} />
@@ -301,7 +313,7 @@ export default function Places() {
                 {count(shown.length, 'place')}
                 {area && ` in ${area}`}
               </h2>
-              {(area || category || minRating > 0 || q.trim()) && (
+              {(area || category || minRating > 0 || maxPrice > 0 || q.trim()) && (
                 <button
                   type="button"
                   onClick={() =>
@@ -311,6 +323,7 @@ export default function Places() {
                       street: false,
                       category: null,
                       minRating: 0,
+                      maxPrice: 0,
                       q: '',
                     })
                   }

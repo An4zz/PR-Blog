@@ -24,6 +24,9 @@ create table if not exists public.locations (
 );
 -- Added later, so it isn't in the table above.
 alter table public.locations add column if not exists address text;
+-- A looked-up price from 1 to 5, shown until a review gives one.
+alter table public.locations add column if not exists price_guide smallint
+  check (price_guide between 1 and 5);
 create index if not exists locations_category_idx on public.locations (category);
 
 -- 2. Posts (a visit/review of a location) ------------------------------------
@@ -37,6 +40,9 @@ create table if not exists public.posts (
   author_name text not null,
   created_at  timestamptz not null default now()
 );
+-- What it cost, from 1 ($, free or under $10 a person) to 5 ($$$$$, over $100).
+alter table public.posts add column if not exists price smallint
+  check (price between 1 and 5);
 create index if not exists posts_location_idx on public.posts (location_id);
 
 -- 3. Comments (thread on a location OR a post) -------------------------------

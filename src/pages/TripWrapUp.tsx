@@ -4,6 +4,7 @@ import ErrorNote from '../components/ErrorNote'
 import Icon from '../components/Icon'
 import PageHeader from '../components/PageHeader'
 import PhotosUpload from '../components/PhotosUpload'
+import { PriceInput } from '../components/Price'
 import RatingStars from '../components/RatingStars'
 import TileStrip from '../components/TileStrip'
 import TripItemPicker from '../components/TripItemPicker'
@@ -37,6 +38,7 @@ import type { TripItem, TripWithDetails } from '../lib/types'
 /** A review being written, before it's posted. */
 interface Draft {
   rating: number
+  price: number | null
   notes: string
   files: File[]
 }
@@ -104,6 +106,8 @@ function WrapUp({ trip }: { trip: TripWithDetails }) {
         await insertPost({
           location_id,
           rating: draft.rating,
+          // Left out when there is none, so saving works before the column exists.
+          ...(draft.price && { price: draft.price }),
           notes: draft.notes.trim() || null,
           photo_urls,
           author_name: displayName,
@@ -344,8 +348,17 @@ function WrapUpItem({
               size="lg"
               value={draft?.rating ?? 0}
               label={`Rate ${item.name}`}
-              onChange={(rating) => onDraft({ notes: '', files: [], ...draft, rating })}
+              onChange={(rating) =>
+                onDraft({ price: null, notes: '', files: [], ...draft, rating })
+              }
             />
+            {draft && (
+              <PriceInput
+                value={draft.price}
+                label={`Price of ${item.name}`}
+                onChange={(price) => onDraft({ ...draft, price })}
+              />
+            )}
             {draft && !showMore && (
               <button
                 type="button"

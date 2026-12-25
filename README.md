@@ -5,7 +5,7 @@ restaurants, hikes, bars, landmarks and more — with ratings, photos, local
 tips, and a map of the island. (Currently centered on Puerto Rico.)
 
 - **Locations & reviews**: each place is a **location** that anyone can review.
-  Multiple people add their own **posts** (star rating, several photos, notes);
+  Multiple people add their own **posts** (star rating, optional price, several photos, notes);
   the location shows the **average rating**.
 - **Discussion threads** on both locations and individual posts.
 - **Duplicate detection**: adding a place near/like an existing one suggests
@@ -131,6 +131,10 @@ https://an4zz.github.io/PR-Blog/
 - **Data model**: `locations` → many `posts` (reviews) → `comments`; comments
   can also attach directly to a location. A location's rating is the average of
   its posts' stars (computed client-side).
+- **Prices**: 1 to 5 dollar signs for what one person spends (`src/lib/price.ts`).
+  A place shows the average from its reviews in `posts.price`. Until there is one,
+  it shows the looked-up `locations.price_guide`, marked "looked up".
+  `supabase/price-guide.sql` fills that in for the first 12 places.
 - **Trips**: `trips` → `trip_members`, `trip_days` and `trip_items` (→ likes). An
   item points to a location, holds a new pin, or is a plain note. Rating an item
   creates a post linked by `posts.trip_item_id`; a new pin becomes a location

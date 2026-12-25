@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { PriceInput } from './Price'
 import RatingStars from './RatingStars'
 import PhotosUpload from './PhotosUpload'
 import { field, primaryButton, secondaryButton } from './tripStyles'
@@ -18,6 +19,7 @@ interface Props {
 export default function PostForm({ locationId, existing, onSaved, onCancel }: Props) {
   const { user } = useAuth()
   const [rating, setRating] = useState(existing?.rating ?? 5)
+  const [price, setPrice] = useState(existing?.price ?? null)
   const [notes, setNotes] = useState(existing?.notes ?? '')
   const [authorName, setAuthorName] = useState(
     existing?.author_name ??
@@ -40,6 +42,8 @@ export default function PostForm({ locationId, existing, onSaved, onCancel }: Pr
       const payload: NewPost = {
         location_id: locationId,
         rating,
+        // Left out when there is none, so saving works before the column exists.
+        ...((price || existing?.price) && { price }),
         notes: notes.trim() || null,
         photo_urls: [...keptUrls, ...uploaded],
         author_name: authorName.trim(),
@@ -58,6 +62,10 @@ export default function PostForm({ locationId, existing, onSaved, onCancel }: Pr
       <div className="flex flex-col gap-1">
         <span className="text-sm font-medium text-slate-700">Your rating</span>
         <RatingStars value={rating} onChange={setRating} size="lg" />
+      </div>
+      <div className="flex flex-col gap-1">
+        <span className="text-sm font-medium text-slate-700">Price</span>
+        <PriceInput value={price} onChange={setPrice} />
       </div>
 
       <label className="flex flex-col gap-1">
