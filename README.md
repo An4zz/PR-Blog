@@ -1,4 +1,4 @@
-# 🌴 Vía Conmigo
+# 🌴 Vaya Conmigo
 
 A family-run travel guide to the best (and worst) places to visit — beaches,
 restaurants, hikes, bars, landmarks and more — with ratings, photos, local
