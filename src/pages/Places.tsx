@@ -129,13 +129,15 @@ export default function Places() {
   }
 
   const hint = picked
-    ? [picked.name, picked.town?.name].filter(Boolean).join(', ')
+    ? [picked.name, (picked.hood ?? picked.town)?.name].filter(Boolean).join(', ')
     : hood
       ? `${hood.name}, ${town?.name}`
       : town
         ? hoods && !street
           ? `Pick a neighborhood in ${town.name}`
-          : `${town.name}, ${region?.name} region`
+          : hoods
+            ? town.name
+            : `${town.name}, ${region?.name} region`
         : region
           ? shown.length > 0
             ? `Pick a yellow town in the ${region.name} region`
@@ -167,7 +169,7 @@ export default function Places() {
             ref={regionBar}
             role="group"
             aria-label="Region"
-            className="no-scrollbar relative z-10 -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 py-1 md:mx-0 md:mt-4 md:flex-wrap md:overflow-visible md:px-0"
+            className="no-scrollbar relative z-10 -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 py-1 md:mx-0 md:mt-4 md:gap-1.5 md:flex-wrap md:overflow-visible md:px-0"
           >
             {[{ id: null, name: 'Whole island' }, ...REGIONS].map(({ id, name }) => (
               <button
@@ -175,7 +177,7 @@ export default function Places() {
                 type="button"
                 aria-pressed={filters.region === id}
                 onClick={() => pickRegion(id)}
-                className="flex min-h-11 shrink-0 items-center gap-2 rounded-full border-2 border-ink bg-white px-4 font-bold aria-pressed:bg-ink aria-pressed:text-white"
+                className="flex min-h-11 shrink-0 items-center gap-2 rounded-full border-2 border-ink bg-white px-4 font-bold md:px-3 aria-pressed:bg-ink aria-pressed:text-white"
               >
                 {name}
                 <span className="font-semibold">
@@ -245,11 +247,11 @@ export default function Places() {
               {hoods && !street && (
                 <button
                   type="button"
-                  onClick={() => pickRegion(filters.region)}
+                  onClick={() => pickRegion(null)}
                   className={secondaryButton}
                 >
                   <Icon name="back" size={19} />
-                  {region?.name}
+                  Island
                 </button>
               )}
               <button
@@ -286,7 +288,10 @@ export default function Places() {
             label="Town"
             value={town?.name ?? ''}
             onChange={(name) =>
-              name ? pickTown(name) : update({ region: filters.region, town: null })
+              name
+                ? pickTown(name)
+                : // San Juan is a region too, so leaving the town means leaving both.
+                  update({ region: hoods ? null : filters.region, town: null })
             }
           >
             <option value="">All towns</option>

@@ -229,6 +229,8 @@ export default function IslandMap({
   /** Which side of its pin a name fits on. */
   const nameSide = (p: Pin, name: string): 'above' | 'below' | null => {
     if (phone && !region) return null
+    // San Juan's name is already on the map as a region.
+    if (!region && REGIONS.some((r) => r.name === name)) return null
     const x = (p.x - vx) * scale
     const y = (p.y - vy) * scale
     const width = name.length * (phone ? 7 : 8) + 14
@@ -367,10 +369,12 @@ export default function IslandMap({
               return (
                 <span
                   key={r.id}
-                  className="absolute -translate-1/2 whitespace-nowrap font-display leading-none"
+                  // Two words stack on narrow land, but there's room for one line at sea.
+                  className={`absolute -translate-1/2 text-center font-display leading-none ${
+                    r.id === 'sanjuan' ? 'whitespace-nowrap' : 'w-min'
+                  }`}
                   style={{
-                    // Kept off the edge of a phone screen.
-                    ...at(phone && r.id === 'culebra' ? 905 : r.x, r.y),
+                    ...at((phone && PHONE_LABEL_X[r.id]) || r.x, r.y),
                     textShadow: HALO,
                     fontSize: phone
                       ? small
@@ -424,6 +428,9 @@ export default function IslandMap({
     </div>
   )
 }
+
+/** Names moved clear of the screen's edge and of San Juan's pin. */
+const PHONE_LABEL_X: Partial<Record<RegionId, number>> = { culebra: 905, sanjuan: 702 }
 
 const HALO = '0 0 3px #fff, 0 0 3px #fff, 0 0 5px #fff'
 

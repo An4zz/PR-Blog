@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { getRegion, getTown, getTownMap, type RegionId } from '../lib/regions'
+import { getRegion, getTown, getTownMap, mainTown, type RegionId } from '../lib/regions'
 import { typesOf } from '../data/categories'
 import { isCalled } from '../lib/names'
 import type { CategoryId, LocationWithStats, SortKey } from '../lib/types'
@@ -34,14 +34,15 @@ export function useFilters() {
   const [params, setParams] = useSearchParams()
 
   const filters = useMemo<Filters>(() => {
-    const town = getTown(params.get('town'))
+    const region = getRegion(params.get('region'))
+    const town = getTown(params.get('town')) ?? mainTown(region)
     return {
       category: (params.get('cat')?.split(',')[0] || null) as CategoryId | null,
       minRating: Number(params.get('minRating') ?? '0'),
       maxPrice: Number(params.get('maxPrice') ?? '0'),
       sort: (params.get('sort') as SortKey) ?? DEFAULT_SORT,
       q: params.get('q') ?? '',
-      region: town?.region ?? getRegion(params.get('region'))?.id ?? null,
+      region: town?.region ?? region?.id ?? null,
       town: town?.name ?? null,
       hood: getTownMap(town?.name) ? params.get('hood') : null,
       street: params.has('street'),
