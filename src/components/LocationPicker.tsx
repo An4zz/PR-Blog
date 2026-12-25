@@ -142,15 +142,16 @@ export default function LocationPicker({ value, onChange }: Props) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search an address or place in Puerto Rico…"
-          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+          aria-label="Search for an address or place"
+          className="w-full rounded-md border border-slate-500 px-3 py-2 text-sm"
         />
         {(results.length > 0 || searching || searched) && (
           <ul className="absolute z-[1000] mt-1 max-h-48 w-full overflow-auto rounded-md border border-slate-200 bg-white shadow-lg">
             {searching && (
-              <li className="px-3 py-2 text-sm text-slate-400">Searching…</li>
+              <li role="status" className="px-3 py-2 text-sm text-slate-500">Searching…</li>
             )}
             {!searching && searched && results.length === 0 && (
-              <li className="px-3 py-2 text-sm text-slate-400">
+              <li role="status" className="px-3 py-2 text-sm text-slate-500">
                 No matches — try a different name, or tap the map to drop a pin.
               </li>
             )}
@@ -177,13 +178,13 @@ export default function LocationPicker({ value, onChange }: Props) {
       >
         📍 {locating ? 'Locating…' : 'Use my current location'}
       </button>
-      {geoError && <p className="text-xs text-red-600">{geoError}</p>}
+      {geoError && <p role="alert" className="text-xs text-red-600">{geoError}</p>}
 
       <div className="h-64 overflow-hidden rounded-md border border-slate-300">
         <MapContainer center={PR_CENTER} zoom={PR_ZOOM} scrollWheelZoom>
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
           <ClickHandler onChange={onChange} />
           <Recenter coords={value} />

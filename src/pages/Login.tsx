@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { useAuth } from '../context/AuthContext'
 
 type Mode = 'signin' | 'signup'
@@ -11,6 +12,7 @@ export default function Login() {
   const from = (location.state as { from?: string } | null)?.from ?? '/'
 
   const [mode, setMode] = useState<Mode>('signin')
+  usePageTitle(mode === 'signup' ? 'Create an account' : 'Log in')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -49,10 +51,10 @@ export default function Login() {
   const isSignup = mode === 'signup'
 
   return (
-    <div className="flex h-full items-center justify-center px-4">
+    <div className="flex h-full overflow-y-auto p-4">
       <form
         onSubmit={handleSubmit}
-        className="flex w-full max-w-sm flex-col gap-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+        className="m-auto flex w-full max-w-sm flex-col gap-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
       >
         <h1 className="text-xl font-bold text-slate-900">
           {isSignup ? 'Create an account' : 'Log in'}
@@ -71,7 +73,7 @@ export default function Login() {
         )}
 
         {notice && (
-          <p className="rounded-md bg-emerald-50 p-3 text-sm text-emerald-800">
+          <p role="status" className="rounded-md bg-emerald-50 p-3 text-sm text-emerald-800">
             {notice}
           </p>
         )}
@@ -84,7 +86,7 @@ export default function Login() {
               autoComplete="name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="rounded-md border border-slate-300 px-3 py-2"
+              className="rounded-md border border-slate-500 px-3 py-2"
               placeholder="Shown as the author of your posts"
               required
             />
@@ -98,7 +100,7 @@ export default function Login() {
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="rounded-md border border-slate-300 px-3 py-2"
+            className="rounded-md border border-slate-500 px-3 py-2"
             required
           />
         </label>
@@ -110,23 +112,33 @@ export default function Login() {
             autoComplete={isSignup ? 'new-password' : 'current-password'}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="rounded-md border border-slate-300 px-3 py-2"
+            className="rounded-md border border-slate-500 px-3 py-2"
             minLength={6}
             required
           />
           {isSignup && (
-            <span className="text-xs text-slate-400">At least 6 characters.</span>
+            <span className="text-xs text-slate-500">At least 6 characters.</span>
           )}
         </label>
 
         {error && (
-          <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>
+          <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>
+        )}
+
+        {isSignup && (
+          <p className="text-sm text-slate-500">
+            Your name and anything you post will be public. See our{' '}
+            <Link to="/privacy" className="text-sky-700 underline">
+              privacy page
+            </Link>
+            .
+          </p>
         )}
 
         <button
           type="submit"
           disabled={busy || !configured}
-          className="rounded-md bg-sky-600 px-4 py-2 font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+          className="rounded-md bg-sky-700 px-4 py-2 font-medium text-white hover:bg-sky-800 disabled:opacity-50"
         >
           {busy
             ? 'Please wait…'
@@ -142,7 +154,7 @@ export default function Login() {
             setError(null)
             setNotice(null)
           }}
-          className="text-sm text-sky-600 hover:underline"
+          className="text-sm text-sky-700 hover:underline"
         >
           {isSignup
             ? 'Already have an account? Log in'

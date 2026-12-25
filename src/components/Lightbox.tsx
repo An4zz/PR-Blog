@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import Modal from './Modal'
 
 interface Props {
   photos: string[]
@@ -16,8 +17,7 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose()
-      else if (count > 1 && e.key === 'ArrowRight') next()
+      if (count > 1 && e.key === 'ArrowRight') next()
       else if (count > 1 && e.key === 'ArrowLeft') prev()
     }
     window.addEventListener('keydown', onKey)
@@ -31,20 +31,17 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index, count])
 
-  const stop = (e: React.MouseEvent) => e.stopPropagation()
-
   return (
-    <div
-      className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/80 p-4"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
+    <Modal
+      label="Photo viewer"
+      onClose={onClose}
+      className="items-center bg-black/80"
     >
       <button
         type="button"
         onClick={onClose}
         aria-label="Close"
-        className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-2xl text-white hover:bg-white/25"
+        className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-2xl text-white hover:bg-black"
       >
         ×
       </button>
@@ -52,12 +49,9 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
       {count > 1 && (
         <button
           type="button"
-          onClick={(e) => {
-            stop(e)
-            prev()
-          }}
+          onClick={prev}
           aria-label="Previous photo"
-          className="absolute left-4 flex h-12 w-12 items-center justify-center rounded-full bg-white/15 text-3xl text-white hover:bg-white/25"
+          className="absolute left-4 flex h-12 w-12 items-center justify-center rounded-full bg-black/60 text-3xl text-white hover:bg-black"
         >
           ‹
         </button>
@@ -65,30 +59,26 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
 
       <img
         src={photos[index]}
-        alt=""
-        onClick={stop}
+        alt={`Photo ${index + 1} of ${count}`}
         className="max-h-[90vh] max-w-[92vw] rounded-lg object-contain shadow-2xl"
       />
 
       {count > 1 && (
         <button
           type="button"
-          onClick={(e) => {
-            stop(e)
-            next()
-          }}
+          onClick={next}
           aria-label="Next photo"
-          className="absolute right-4 flex h-12 w-12 items-center justify-center rounded-full bg-white/15 text-3xl text-white hover:bg-white/25"
+          className="absolute right-4 flex h-12 w-12 items-center justify-center rounded-full bg-black/60 text-3xl text-white hover:bg-black"
         >
           ›
         </button>
       )}
 
       {count > 1 && (
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-white/15 px-3 py-1 text-sm text-white">
+        <div role="status" className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-sm text-white">
           {index + 1} / {count}
         </div>
       )}
-    </div>
+    </Modal>
   )
 }

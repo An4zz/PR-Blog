@@ -33,7 +33,7 @@ export default function PhotosUpload({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap gap-2">
-        {existingUrls.map((url) => (
+        {existingUrls.map((url, i) => (
           <div key={url} className="relative">
             <img src={url} alt="" className="h-20 w-20 rounded-md object-cover" />
             {onExistingChange && (
@@ -42,8 +42,8 @@ export default function PhotosUpload({
                 onClick={() =>
                   onExistingChange(existingUrls.filter((u) => u !== url))
                 }
-                className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-slate-800 text-xs text-white"
-                aria-label="Remove photo"
+                className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-slate-800 text-xs text-white"
+                aria-label={`Remove saved photo ${i + 1}`}
               >
                 ×
               </button>
@@ -60,15 +60,15 @@ export default function PhotosUpload({
             <button
               type="button"
               onClick={() => onFilesChange(files.filter((_, idx) => idx !== i))}
-              className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-slate-800 text-xs text-white"
-              aria-label="Remove photo"
+              className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-slate-800 text-xs text-white"
+              aria-label={`Remove new photo ${i + 1}`}
             >
               ×
             </button>
           </div>
         ))}
-        <label className="flex h-20 w-20 cursor-pointer items-center justify-center rounded-md border-2 border-dashed border-slate-300 text-2xl text-slate-400 hover:bg-slate-50">
-          +
+        <label className="relative flex h-20 w-20 cursor-pointer items-center justify-center rounded-md border-2 border-dashed border-slate-500 text-2xl text-slate-500 hover:bg-slate-50 has-focus-visible:outline-2 has-focus-visible:outline-sky-700">
+          <span aria-hidden>+</span>
           <input
             type="file"
             accept="image/*"
@@ -77,11 +77,12 @@ export default function PhotosUpload({
               addFiles(e.target.files)
               e.target.value = '' // allow re-picking the same file
             }}
-            className="hidden"
+            aria-label="Add photos"
+            className="sr-only"
           />
         </label>
       </div>
-      <span className="text-xs text-slate-400">
+      <span className="text-xs text-slate-500">
         Add one or more photos (tap + to choose).
       </span>
     </div>

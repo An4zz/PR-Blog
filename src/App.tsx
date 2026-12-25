@@ -1,19 +1,43 @@
-import { Route, Routes } from 'react-router-dom'
+import { useEffect, useRef } from 'react'
+import { Route, Routes, useLocation } from 'react-router-dom'
 import Header from './components/Header'
 import ProtectedRoute from './components/ProtectedRoute'
-import FeedbackButton from './components/FeedbackButton'
+import Footer from './components/Footer'
 import MapView from './pages/MapView'
 import ListView from './pages/ListView'
 import AddLocation from './pages/AddLocation'
 import LocationDetail from './pages/LocationDetail'
 import Login from './pages/Login'
 import FeedbackPage from './pages/Feedback'
+import Privacy from './pages/Privacy'
+import Accessibility from './pages/Accessibility'
+import NotFound from './pages/NotFound'
 
 export default function App() {
+  const { pathname } = useLocation()
+  const mainRef = useRef<HTMLElement>(null)
+  const lastPath = useRef(pathname)
+
+  // On navigation, move focus to the new page so keyboard and screen reader
+  // users start there instead of on the link they just left.
+  useEffect(() => {
+    if (lastPath.current === pathname) return
+    lastPath.current = pathname
+    mainRef.current?.focus({ preventScroll: true })
+  }, [pathname])
+
   return (
     <div className="flex h-full flex-col">
+      {/* A button, not an #anchor link: the router owns the URL hash. */}
+      <button
+        type="button"
+        onClick={() => mainRef.current?.focus()}
+        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[1100] focus:rounded-md focus:bg-slate-900 focus:px-4 focus:py-2 focus:text-white"
+      >
+        Skip to main content
+      </button>
       <Header />
-      <main className="min-h-0 flex-1">
+      <main ref={mainRef} tabIndex={-1} className="min-h-0 flex-1 outline-none">
         <Routes>
           <Route path="/" element={<MapView />} />
           <Route path="/list" element={<ListView />} />
@@ -43,17 +67,12 @@ export default function App() {
               </ProtectedRoute>
             }
           />
-          <Route
-            path="*"
-            element={
-              <div className="p-8 text-center text-slate-500">
-                Page not found.
-              </div>
-            }
-          />
+          <Route path="/privacy" element={<Privacy />} />
+          <Route path="/accessibility" element={<Accessibility />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
-      <FeedbackButton />
+      <Footer />
     </div>
   )
 }

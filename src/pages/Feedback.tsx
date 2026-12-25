@@ -4,9 +4,11 @@ import {
   fetchFeedback,
   setFeedbackStatus,
 } from '../data/feedback'
+import { usePageTitle } from '../hooks/usePageTitle'
 import type { Feedback } from '../lib/types'
 
 export default function FeedbackPage() {
+  usePageTitle('Feedback')
   const [items, setItems] = useState<Feedback[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -50,9 +52,10 @@ export default function FeedbackPage() {
                 key={f}
                 type="button"
                 onClick={() => setFilter(f)}
+                aria-pressed={filter === f}
                 className={`rounded-md px-3 py-1 capitalize ${
                   filter === f
-                    ? 'bg-sky-600 text-white'
+                    ? 'bg-sky-700 text-white'
                     : 'text-slate-600 hover:bg-slate-100'
                 }`}
               >
@@ -62,9 +65,9 @@ export default function FeedbackPage() {
           </div>
         </div>
 
-        {loading && <p className="text-center text-slate-400">Loading…</p>}
+        {loading && <p role="status" className="text-center text-slate-500">Loading…</p>}
         {error && (
-          <p className="rounded-md bg-red-50 p-3 text-center text-red-700">
+          <p role="alert" className="rounded-md bg-red-50 p-3 text-center text-red-700">
             {error}
           </p>
         )}
@@ -80,7 +83,7 @@ export default function FeedbackPage() {
               key={item.id}
               className={`rounded-xl border p-4 ${
                 item.status === 'resolved'
-                  ? 'border-slate-200 bg-slate-50 opacity-70'
+                  ? 'border-slate-200 bg-slate-50'
                   : 'border-slate-200 bg-white'
               }`}
             >
@@ -88,25 +91,25 @@ export default function FeedbackPage() {
                 <span className="text-sm font-semibold">
                   {item.type === 'bug' ? '🐞 Bug' : '💡 Suggestion'}
                 </span>
-                <span className="text-xs text-slate-400">
+                <span className="text-xs text-slate-500">
                   {new Date(item.created_at).toLocaleString()}
                 </span>
               </div>
               <p className="mt-2 whitespace-pre-wrap text-sm text-slate-700">
                 {item.message}
               </p>
-              <div className="mt-2 flex flex-wrap items-center gap-x-3 text-xs text-slate-400">
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 text-xs text-slate-500">
                 {item.author_name && <span>by {item.author_name}</span>}
                 {item.page && <span>on {item.page}</span>}
                 {item.status === 'resolved' && (
-                  <span className="font-medium text-emerald-600">resolved</span>
+                  <span className="font-medium text-emerald-700">resolved</span>
                 )}
               </div>
               <div className="mt-3 flex gap-3 text-sm">
                 <button
                   type="button"
                   onClick={() => toggle(item)}
-                  className="text-sky-600 hover:underline"
+                  className="text-sky-700 hover:underline"
                 >
                   {item.status === 'open'
                     ? 'Mark resolved'
@@ -115,7 +118,7 @@ export default function FeedbackPage() {
                 <button
                   type="button"
                   onClick={() => remove(item.id)}
-                  className="text-slate-400 hover:text-red-600"
+                  className="text-slate-500 hover:text-red-600"
                 >
                   Delete
                 </button>
