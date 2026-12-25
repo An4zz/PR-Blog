@@ -1,5 +1,6 @@
 import { useParams } from 'react-router-dom'
 import LocationForm from '../components/LocationForm'
+import TileStrip from '../components/TileStrip'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { useLocations } from '../hooks/useLocations'
 
@@ -11,8 +12,9 @@ export default function AddLocation() {
   const existing = id ? locations.find((l) => l.id === id) : undefined
 
   return (
-    <div className="h-full overflow-y-auto">
+    <>
+      <TileStrip />
       <LocationForm existing={existing} />
-    </div>
+    </>
   )
 }

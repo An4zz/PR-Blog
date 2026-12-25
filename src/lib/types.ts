@@ -49,10 +49,9 @@ export interface LocationWithStats extends Location {
 }
 
 export type NewLocation = Omit<Location, 'id' | 'created_at' | 'user_id'>
-export type NewPost = Omit<
-  Post,
-  'id' | 'created_at' | 'user_id' | 'trip_item_id'
-> & { trip_item_id?: string }
+export type NewPost = Omit<Post, 'id' | 'created_at' | 'user_id' | 'trip_item_id'> & {
+  trip_item_id?: string
+}
 export type NewComment = Omit<Comment, 'id' | 'created_at' | 'user_id'>
 
 /** A shared itinerary. Private to its members until it is finished. */
@@ -143,7 +142,8 @@ export type CategoryId =
   | 'activity'
   | 'other'
 
-export type SortKey = 'rating_desc' | 'rating_asc' | 'newest' | 'oldest' | 'name'
+export type SortKey =
+  'region' | 'rating_desc' | 'rating_asc' | 'newest' | 'oldest' | 'name'
 
 export type FeedbackType = 'bug' | 'suggestion'
 export type FeedbackStatus = 'open' | 'resolved'
@@ -159,7 +159,4 @@ export interface Feedback {
   created_at: string
 }
 
-export type NewFeedback = Pick<
-  Feedback,
-  'type' | 'message' | 'page' | 'author_name'
->
+export type NewFeedback = Pick<Feedback, 'type' | 'message' | 'page' | 'author_name'>

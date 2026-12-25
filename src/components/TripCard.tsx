@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import DayStrip from './DayStrip'
+import Icon from './Icon'
 import TripCover from './TripCover'
 import TripPeople from './TripPeople'
 import { card } from './tripStyles'
@@ -8,7 +9,7 @@ import {
   bestItems,
   daysUntil,
   isOver,
-  itemEmoji,
+  itemIcon,
   tripAreas,
   tripDates,
 } from '../lib/trips'
@@ -20,25 +21,28 @@ export function PastTripCard({ trip }: { trip: TripWithDetails }) {
   const areas = tripAreas(trip, locations)
 
   return (
-    <article className={`relative overflow-hidden transition-shadow hover:shadow-md ${card}`}>
+    <article
+      className={`relative overflow-hidden transition-colors hover:bg-mist ${card}`}
+    >
       <TripCover trip={trip} className="h-36" />
       <div className="flex flex-col gap-3 p-4">
         <div>
-          <h3 className="text-lg font-bold text-slate-900">
+          <h3 className="font-display text-2xl leading-tight">
             <TripLink trip={trip} />
           </h3>
-          <p className="text-sm text-slate-600">{tripDates(trip)}</p>
+          <p className="font-semibold">{tripDates(trip)}</p>
           {areas.length > 0 && (
-            <p className="text-sm text-slate-600">{areas.slice(0, 4).join(', ')}</p>
+            <p className="text-soft">{areas.slice(0, 4).join(', ')}</p>
           )}
         </div>
-        {trip.summary && <p className="text-slate-700">{trip.summary}</p>}
+        {trip.summary && <p>{trip.summary}</p>}
         <DayStrip trip={trip} />
-        <ul className="flex flex-col gap-1 text-sm">
+        <ul className="flex flex-col gap-1">
           {bestItems(trip, locations, 2).map(({ item, rating }) => (
             <li key={item.id} className="flex justify-between gap-2">
-              <span className="min-w-0 truncate">
-                <span aria-hidden>{itemEmoji(item, locations)}</span> {item.name}
+              <span className="flex min-w-0 items-center gap-2">
+                <Icon name={itemIcon(item, locations)} size={18} />
+                <span className="truncate">{item.name}</span>
               </span>
               <Rating value={rating} />
             </li>
@@ -59,14 +63,14 @@ export function UpcomingTripCard({ trip }: { trip: TripWithDetails }) {
 
   return (
     <article
-      className={`relative flex flex-col gap-4 p-4 transition-shadow hover:shadow-md md:flex-row md:items-center md:gap-8 md:p-6 ${card} border-sky-300!`}
+      className={`relative flex flex-col gap-4 p-4 transition-colors hover:bg-mist md:flex-row md:items-center md:gap-8 md:p-6 ${card}`}
     >
       <div className="flex items-start justify-between gap-3 md:contents">
         <div className="flex min-w-0 flex-col gap-2 md:flex-1">
-          <h3 className="text-lg font-bold text-slate-900 md:text-xl">
+          <h3 className="font-display text-2xl leading-tight md:text-3xl">
             <TripLink trip={trip} />
           </h3>
-          <p className="text-sm text-slate-600">{tripDates(trip)}</p>
+          <p className="font-semibold">{tripDates(trip)}</p>
           <TripPeople members={trip.members} />
         </div>
         <div className="md:order-last md:min-w-24">
@@ -75,15 +79,13 @@ export function UpcomingTripCard({ trip }: { trip: TripWithDetails }) {
       </div>
       <div className="flex flex-col gap-2 md:flex-[2]">
         <DayStrip trip={trip} />
-        <p className="text-sm text-slate-700">
+        <p className="font-semibold">
           {started} of {trip.days.length} {trip.days.length === 1 ? 'day' : 'days'}{' '}
           started
           {ideas > 0 &&
             `, ${ideas} ${ideas === 1 ? 'idea' : 'ideas'} waiting for a day`}
         </p>
-        <p className="text-sm text-slate-600">
-          Only the people on this trip can see it
-        </p>
+        <p className="text-soft">Only the people on this trip can see it</p>
       </div>
     </article>
   )
@@ -103,14 +105,21 @@ function Countdown({ trip }: { trip: TripWithDetails }) {
   if (days === null) return null
   if (days <= 0) {
     return (
-      <p className="text-right text-sm font-semibold text-sky-800 md:text-center">
+      <p className="rounded-full bg-sun px-4 py-2 text-center font-bold">
         {isOver(trip) ? 'Ready to wrap up' : 'Happening now'}
       </p>
     )
   }
+  return <SunCount days={days} className="h-24 w-24 text-sm [&>span]:text-4xl" />
+}
+
+/** The days left, on a sun. */
+export function SunCount({ days, className }: { days: number; className: string }) {
   return (
-    <p className="text-right text-sm text-slate-600 md:text-center">
-      <span className="block text-3xl font-bold leading-none text-sky-700">{days}</span>
+    <p
+      className={`flex shrink-0 flex-col items-center justify-center rounded-full bg-sun font-bold leading-none ${className}`}
+    >
+      <span className="font-display leading-none">{days}</span>
       {days === 1 ? 'day to go' : 'days to go'}
     </p>
   )
@@ -121,7 +130,7 @@ export function Rating({ value }: { value: number }) {
     <span
       role="img"
       aria-label={`Rated ${value} out of 5`}
-      className="whitespace-nowrap text-sm font-medium text-amber-700"
+      className="whitespace-nowrap font-bold"
     >
       ★ {value}
     </span>

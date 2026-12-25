@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import RatingStars from './RatingStars'
 import PhotosUpload from './PhotosUpload'
+import { field, primaryButton, secondaryButton } from './tripStyles'
 import { insertPost, updatePost, uploadPhotos } from '../data/posts'
 import { useAuth } from '../context/AuthContext'
 import { friendlyError } from '../lib/errors'
@@ -60,15 +61,13 @@ export default function PostForm({ locationId, existing, onSaved, onCancel }: Pr
       </div>
 
       <label className="flex flex-col gap-1">
-        <span className="text-sm font-medium text-slate-700">
-          Notes &amp; tips
-        </span>
+        <span className="text-sm font-medium text-slate-700">Notes &amp; tips</span>
         <textarea
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           rows={4}
           placeholder="What did you think? Best time to go, what to order, parking tips…"
-          className="rounded-md border border-slate-500 px-3 py-2"
+          className={field}
         />
       </label>
 
@@ -87,27 +86,21 @@ export default function PostForm({ locationId, existing, onSaved, onCancel }: Pr
         <input
           value={authorName}
           onChange={(e) => setAuthorName(e.target.value)}
-          className="rounded-md border border-slate-500 px-3 py-2"
+          className={field}
         />
       </label>
 
       {error && (
-        <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>
+        <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">
+          {error}
+        </p>
       )}
 
       <div className="flex gap-3">
-        <button
-          type="submit"
-          disabled={busy}
-          className="rounded-md bg-sky-700 px-5 py-2 font-medium text-white hover:bg-sky-800 disabled:opacity-50"
-        >
+        <button type="submit" disabled={busy} className={primaryButton}>
           {busy ? 'Saving…' : existing ? 'Save changes' : 'Post review'}
         </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded-md border border-slate-300 px-5 py-2 text-slate-600 hover:bg-slate-50"
-        >
+        <button type="button" onClick={onCancel} className={secondaryButton}>
           Cancel
         </button>
       </div>

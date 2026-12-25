@@ -1,54 +1,59 @@
 import { useCallback, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { getRegion, getTown, type RegionId } from '../lib/regions'
 import type { CategoryId, LocationWithStats, SortKey } from '../lib/types'
 
-const DEFAULT_SORT: SortKey = 'rating_desc'
+const DEFAULT_SORT: SortKey = 'region'
+
+export interface Filters {
+  category: CategoryId | null
+  minRating: number
+  sort: SortKey
+  q: string
+  /** The part of the island being looked at, if any. */
+  region: RegionId | null
+  town: string | null
+  /** Whether the street map is showing instead of the island. */
+  street: boolean
+}
 
 /**
- * Filter + sort state backed by the URL search params, so it is shared between
- * the Map and List views and is shareable/bookmarkable.
- * Example: ?cat=beach,hike&minRating=4&sort=rating_desc
+ * What the Places page is showing, kept in the URL so that it can be shared and
+ * survives going to a place and back.
+ * Example: ?region=north&town=Manatí&cat=beach&sort=rating_desc
  */
 export function useFilters() {
   const [params, setParams] = useSearchParams()
 
-  const categories = useMemo<CategoryId[]>(() => {
-    const raw = params.get('cat')
-    return raw ? (raw.split(',').filter(Boolean) as CategoryId[]) : []
+  const filters = useMemo<Filters>(() => {
+    const town = getTown(params.get('town'))
+    return {
+      category: (params.get('cat')?.split(',')[0] || null) as CategoryId | null,
+      minRating: Number(params.get('minRating') ?? '0'),
+      sort: (params.get('sort') as SortKey) ?? DEFAULT_SORT,
+      q: params.get('q') ?? '',
+      region: town?.region ?? getRegion(params.get('region'))?.id ?? null,
+      town: town?.name ?? null,
+      street: params.has('street'),
+    }
   }, [params])
 
-  const minRating = Number(params.get('minRating') ?? '0')
-  const sort = (params.get('sort') as SortKey) ?? DEFAULT_SORT
-  const q = params.get('q') ?? ''
-
   const update = useCallback(
-    (
-      next: Partial<{
-        categories: CategoryId[]
-        minRating: number
-        sort: SortKey
-        q: string
-      }>
-    ) => {
+    (next: Partial<Filters>) => {
       setParams(
         (prev) => {
           const p = new URLSearchParams(prev)
-          if (next.categories !== undefined) {
-            if (next.categories.length) p.set('cat', next.categories.join(','))
-            else p.delete('cat')
-          }
-          if (next.minRating !== undefined) {
-            if (next.minRating > 0) p.set('minRating', String(next.minRating))
-            else p.delete('minRating')
-          }
-          if (next.sort !== undefined) {
-            if (next.sort !== DEFAULT_SORT) p.set('sort', next.sort)
-            else p.delete('sort')
-          }
-          if (next.q !== undefined) {
-            if (next.q.trim()) p.set('q', next.q)
-            else p.delete('q')
-          }
+          const put = (key: string, value: string | null | undefined) =>
+            value ? p.set(key, value) : p.delete(key)
+          if ('category' in next) put('cat', next.category)
+          if (next.minRating !== undefined)
+            put('minRating', next.minRating > 0 ? String(next.minRating) : null)
+          if (next.sort !== undefined)
+            put('sort', next.sort === DEFAULT_SORT ? null : next.sort)
+          if (next.q !== undefined) put('q', next.q.trim() ? next.q : null)
+          if ('region' in next) put('region', next.region)
+          if ('town' in next) put('town', next.town)
+          if ('street' in next) put('street', next.street ? '1' : null)
           return p
         },
         { replace: true }
@@ -57,74 +62,41 @@ export function useFilters() {
     [setParams]
   )
 
-  const toggleCategory = useCallback(
-    (id: CategoryId) => {
-      const set = new Set(categories)
-      if (set.has(id)) set.delete(id)
-      else set.add(id)
-      update({ categories: [...set] })
-    },
-    [categories, update]
-  )
+  return { filters, update }
+}
 
-  const clear = useCallback(() => {
-    update({ categories: [], minRating: 0, sort: DEFAULT_SORT, q: '' })
-  }, [update])
-
-  const active = categories.length > 0 || minRating > 0 || q.trim().length > 0
-
-  return {
-    categories,
+/** The places that match the type, rating and search, in the chosen order.
+ *  Search covers names and the text of reviews; rating uses the average. */
+export function applyFilters<T extends LocationWithStats>(
+  locations: T[],
+  {
+    category,
     minRating,
     sort,
     q,
-    active,
-    setCategories: (c: CategoryId[]) => update({ categories: c }),
-    setMinRating: (r: number) => update({ minRating: r }),
-    setSort: (s: SortKey) => update({ sort: s }),
-    setQuery: (text: string) => update({ q: text }),
-    toggleCategory,
-    clear,
-  }
-}
-
-/** Apply the current filters + sort to a list of locations. Searches the
- *  location name and the text of its posts; rating filtering uses the average. */
-export function applyFilters(
-  locations: LocationWithStats[],
-  filters: { categories: CategoryId[]; minRating: number; sort: SortKey; q: string }
-): LocationWithStats[] {
-  const { categories, minRating, sort, q } = filters
+  }: Pick<Filters, 'category' | 'minRating' | 'sort' | 'q'>
+): T[] {
   const needle = q.trim().toLowerCase()
-  const filtered = locations.filter((l) => {
-    if (categories.length && !categories.includes(l.category)) return false
-    if (l.avgRating < minRating) return false
-    if (
-      needle &&
-      !l.name.toLowerCase().includes(needle) &&
-      !l.posts.some((p) => (p.notes ?? '').toLowerCase().includes(needle))
-    )
-      return false
-    return true
-  })
+  const matching = locations.filter(
+    (l) =>
+      (!category || l.category === category) &&
+      l.avgRating >= minRating &&
+      (!needle ||
+        l.name.toLowerCase().includes(needle) ||
+        l.posts.some((p) => (p.notes ?? '').toLowerCase().includes(needle)))
+  )
 
-  const sorted = [...filtered]
   switch (sort) {
-    case 'rating_desc':
-      sorted.sort((a, b) => b.avgRating - a.avgRating)
-      break
     case 'rating_asc':
-      sorted.sort((a, b) => a.avgRating - b.avgRating)
-      break
+      return matching.sort((a, b) => a.avgRating - b.avgRating)
     case 'newest':
-      sorted.sort((a, b) => b.created_at.localeCompare(a.created_at))
-      break
+      return matching.sort((a, b) => b.created_at.localeCompare(a.created_at))
     case 'oldest':
-      sorted.sort((a, b) => a.created_at.localeCompare(b.created_at))
-      break
+      return matching.sort((a, b) => a.created_at.localeCompare(b.created_at))
     case 'name':
-      sorted.sort((a, b) => a.name.localeCompare(b.name))
-      break
+      return matching.sort((a, b) => a.name.localeCompare(b.name))
+    // Best first within each region too.
+    default:
+      return matching.sort((a, b) => b.avgRating - a.avgRating)
   }
-  return sorted
 }

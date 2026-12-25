@@ -1,7 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import ErrorNote from '../components/ErrorNote'
-import { field, primaryButton } from '../components/tripStyles'
+import PageHeader from '../components/PageHeader'
+import TileStrip from '../components/TileStrip'
+import { field, primaryButton, secondaryButton } from '../components/tripStyles'
 import { useAuth } from '../context/AuthContext'
 import { fetchInvite, joinTrip, type InvitePreview } from '../data/trips'
 import { useAction } from '../hooks/useAction'
@@ -35,26 +37,28 @@ export default function JoinTrip() {
     }
   }, [code])
 
-  if (invite?.already_joined) return <Navigate to={`/trips/${invite.trip_id}`} replace />
+  if (invite?.already_joined)
+    return <Navigate to={`/trips/${invite.trip_id}`} replace />
   if (!invite) {
     return (
-      <div className="flex flex-col items-center gap-3 p-8 text-center text-slate-600">
-        {loadError ? (
-          <ErrorNote message={loadError} />
-        ) : invite === undefined ? (
-          <p role="status">Loading…</p>
-        ) : (
-          <>
-            <h1 className="text-lg font-bold text-slate-900">
-              This invite link doesn’t work
-            </h1>
-            <p>It may have been turned off. Ask the organizer for a new one.</p>
-            <Link to="/trips" className="text-sky-700 underline">
-              Go to trips
-            </Link>
-          </>
-        )}
-      </div>
+      <>
+        <TileStrip />
+        <div className="flex flex-col items-center gap-4 px-4 py-14 text-center">
+          {loadError ? (
+            <ErrorNote message={loadError} />
+          ) : invite === undefined ? (
+            <p role="status">Loading…</p>
+          ) : (
+            <>
+              <h1 className="text-3xl">This invite link doesn’t work</h1>
+              <p>It may have been turned off. Ask the organizer for a new one.</p>
+              <Link to="/trips" className={secondaryButton}>
+                Go to trips
+              </Link>
+            </>
+          )}
+        </div>
+      </>
     )
   }
 
@@ -79,19 +83,19 @@ export default function JoinTrip() {
   }
 
   return (
-    <div className="h-full overflow-y-auto">
+    <>
+      <PageHeader title={`Join “${invite.title}”`} />
       <form
         onSubmit={handleSubmit}
         className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-6"
       >
-        <h1 className="text-2xl font-bold text-slate-900">Join “{invite.title}”</h1>
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-2 text-slate-700">Which one are you?</legend>
           {[...invite.names, { id: SOMEONE_ELSE, name: 'I’m not on the list' }].map(
             (option) => (
               <label
                 key={option.id}
-                className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border border-slate-300 bg-white px-4 has-checked:border-sky-700 has-checked:bg-sky-50"
+                className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border-2 border-ink bg-white px-4 font-semibold has-checked:bg-sun"
               >
                 <input
                   type="radio"
@@ -99,7 +103,7 @@ export default function JoinTrip() {
                   required
                   checked={selected === option.id}
                   onChange={() => setWho(option.id)}
-                  className="h-5 w-5 accent-sky-700"
+                  className="h-5 w-5 accent-ink"
                 />
                 {option.name}
               </label>
@@ -122,6 +126,6 @@ export default function JoinTrip() {
           {busy ? 'Joining…' : 'Join trip'}
         </button>
       </form>
-    </div>
+    </>
   )
 }

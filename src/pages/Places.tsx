@@ -1,0 +1,312 @@
+import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import ErrorNote from '../components/ErrorNote'
+import Icon from '../components/Icon'
+import IslandMap from '../components/IslandMap'
+import PlaceCard from '../components/PlaceCard'
+import StreetMap from '../components/StreetMap'
+import TileStrip from '../components/TileStrip'
+import { primaryButton, textButton } from '../components/tripStyles'
+import { CATEGORIES } from '../data/categories'
+import { applyFilters, useFilters } from '../hooks/useFilters'
+import { useLocations } from '../hooks/useLocations'
+import { usePageTitle } from '../hooks/usePageTitle'
+import { count, withTown, type MappedPlace } from '../lib/places'
+import { getRegion, getTown, REGIONS, type RegionId } from '../lib/regions'
+import type { CategoryId, SortKey } from '../lib/types'
+
+const SORT_OPTIONS: { value: SortKey; label: string }[] = [
+  { value: 'region', label: 'Region' },
+  { value: 'rating_desc', label: 'Highest rated' },
+  { value: 'rating_asc', label: 'Lowest rated' },
+  { value: 'newest', label: 'Newest' },
+  { value: 'oldest', label: 'Oldest' },
+  { value: 'name', label: 'Name' },
+]
+
+/** The home page: the island on top, and the places on it below. */
+export default function Places() {
+  usePageTitle('Places')
+  const { locations, loading, error } = useLocations()
+  const { filters, update } = useFilters()
+  const [hoverTown, setHoverTown] = useState<string | null>(null)
+  const mapButton = useRef<HTMLButtonElement>(null)
+
+  const { category, minRating, sort, q, street } = filters
+  const region = getRegion(filters.region)
+  const town = getTown(filters.town)
+
+  const mapped = useMemo(() => locations.map(withTown), [locations])
+  const matching = useMemo(
+    () => applyFilters(mapped, { category, minRating, sort, q }),
+    [mapped, category, minRating, sort, q]
+  )
+  const shown = matching.filter(
+    (p) =>
+      (!region || p.town?.region === region.id) && (!town || p.town?.name === town.name)
+  )
+
+  // Every town with a place, so the menu doesn't shift as filters change.
+  const towns = [
+    ...new Set([
+      ...mapped.flatMap((p) => p.town?.name ?? []),
+      ...(town ? [town.name] : []),
+    ]),
+  ].sort((a, b) => a.localeCompare(b))
+
+  const area = town?.name ?? region?.name
+  const groups: { name: string | null; places: MappedPlace[] }[] =
+    sort !== 'region' || region
+      ? [{ name: null, places: shown }]
+      : [
+          ...REGIONS.map((r) => ({
+            name: r.name,
+            places: shown.filter((p) => p.town?.region === r.id),
+          })),
+          { name: 'Elsewhere', places: shown.filter((p) => !p.town) },
+        ].filter((g) => g.places.length > 0)
+
+  const pickRegion = (id: RegionId | null) =>
+    update({ region: id, town: null, street: false })
+
+  function pickTown(name: string) {
+    // A second tap on the same town goes in closer.
+    if (name === town?.name && !street) {
+      update({ street: true })
+      mapButton.current?.focus({ preventScroll: true })
+    } else update({ region: null, town: name })
+  }
+
+  const hint = town
+    ? `${town.name}, ${region?.name} region`
+    : region
+      ? shown.length > 0
+        ? `Pick a yellow town in the ${region.name} region`
+        : `No places in ${region.name} yet`
+      : 'Pick a region to zoom in'
+
+  return (
+    <>
+      <div className="overflow-hidden bg-guava">
+        <div className="mx-auto w-full max-w-[77.5rem] px-4 pb-5 pt-1 md:px-6 md:pb-6">
+          <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center md:gap-10">
+            <h1 className="animate-rise font-sans text-xl font-extrabold md:font-display md:text-[3.25rem]">
+              Where should we go?
+            </h1>
+            <label className="flex min-h-13 items-center gap-2.5 rounded-lg border-2 border-ink bg-white px-4 has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-ink md:w-[26rem]">
+              <Icon name="search" />
+              <input
+                type="search"
+                value={q}
+                onChange={(e) => update({ q: e.target.value })}
+                placeholder="Search places by name"
+                aria-label="Search places by name"
+                className="min-h-11 min-w-0 flex-1 bg-transparent shadow-none! outline-none!"
+              />
+            </label>
+          </div>
+
+          <div
+            role="group"
+            aria-label="Region"
+            className="no-scrollbar relative z-10 -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 py-1 md:mx-0 md:mt-4 md:flex-wrap md:overflow-visible md:px-0"
+          >
+            {[{ id: null, name: 'Whole island' }, ...REGIONS].map(({ id, name }) => (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={filters.region === id}
+                onClick={() => pickRegion(id)}
+                className="flex min-h-11 shrink-0 items-center gap-2 rounded-full border-2 border-ink bg-white px-4 font-bold aria-pressed:bg-ink aria-pressed:text-white"
+              >
+                {name}
+                <span className="font-semibold">
+                  {id === null
+                    ? matching.length
+                    : matching.filter((p) => p.town?.region === id).length}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          <section aria-label="Map" className="-mx-4 mt-2.5 md:mx-0 md:mt-5">
+            {street ? (
+              <div className="h-[22rem] overflow-hidden border-y-2 border-ink md:h-[32rem] md:rounded-2xl md:border-2">
+                <StreetMap
+                  places={matching}
+                  focus={shown.length > 0 ? shown : matching}
+                  town={town?.name ?? null}
+                />
+              </div>
+            ) : (
+              <IslandMap
+                places={matching}
+                region={filters.region}
+                town={filters.town}
+                hoverTown={hoverTown}
+                onRegion={pickRegion}
+                onTown={pickTown}
+              />
+            )}
+          </section>
+
+          <div className="relative mt-3 flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <span role="status" className="font-bold">
+              {hint}
+            </span>
+            <button
+              ref={mapButton}
+              type="button"
+              onClick={() => update({ street: !street })}
+              className={primaryButton}
+            >
+              <Icon name={street ? 'back' : 'map'} size={19} />
+              {street ? 'Island map' : area ? `Street map of ${area}` : 'Street map'}
+            </button>
+          </div>
+        </div>
+      </div>
+      <TileStrip />
+
+      <div className="mx-auto w-full max-w-[77.5rem] px-4 pb-10 pt-4 md:px-6 md:pb-16 md:pt-7">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-2.5 md:grid-cols-4">
+          <Menu
+            label="Town"
+            value={town?.name ?? ''}
+            onChange={(name) =>
+              name ? pickTown(name) : update({ region: filters.region, town: null })
+            }
+          >
+            <option value="">All towns</option>
+            {towns.map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </Menu>
+          <Menu
+            label="Type"
+            value={category ?? ''}
+            onChange={(v) => update({ category: (v || null) as CategoryId | null })}
+          >
+            <option value="">All types</option>
+            {CATEGORIES.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.label}
+              </option>
+            ))}
+          </Menu>
+          <Menu
+            label="Sort by"
+            value={sort}
+            onChange={(v) => update({ sort: v as SortKey })}
+          >
+            {SORT_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </Menu>
+          <Menu
+            label="Rating"
+            value={String(minRating)}
+            onChange={(v) => update({ minRating: Number(v) })}
+          >
+            <option value="0">Any rating</option>
+            <option value="3">3 and up</option>
+            <option value="4">4 and up</option>
+            <option value="5">5 only</option>
+          </Menu>
+        </div>
+
+        <ErrorNote message={error} />
+        {loading ? (
+          <p role="status" className="py-10 text-soft">
+            Loading…
+          </p>
+        ) : (
+          <>
+            <div className="mt-4 flex min-h-11 flex-wrap items-center gap-x-5 md:mt-7">
+              <h2 className="font-display text-[1.65rem] leading-tight md:text-4xl">
+                {count(shown.length, 'place')}
+                {area && ` in ${area}`}
+              </h2>
+              {(area || category || minRating > 0 || q.trim()) && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    update({
+                      region: null,
+                      town: null,
+                      street: false,
+                      category: null,
+                      minRating: 0,
+                      q: '',
+                    })
+                  }
+                  className={textButton}
+                >
+                  Show all
+                </button>
+              )}
+            </div>
+
+            {shown.length === 0 && !error && (
+              <div className="flex flex-col items-start gap-3 py-6">
+                <p className="text-lg">Nothing here yet. Know a good one?</p>
+                <Link to="/add" className={primaryButton}>
+                  Add a place
+                </Link>
+              </div>
+            )}
+
+            {groups.map((g) => (
+              <section key={g.name} className="mt-4 md:mt-6">
+                {g.name && (
+                  <div className="flex items-baseline gap-3 border-b-2 border-ink pb-2">
+                    <h3 className="font-display text-[1.4rem] leading-tight md:text-[1.75rem]">
+                      {g.name}
+                    </h3>
+                    <span className="font-semibold">
+                      {count(g.places.length, 'place')}
+                    </span>
+                  </div>
+                )}
+                <ul className="sm:mt-5 sm:grid sm:grid-cols-[repeat(auto-fill,minmax(13.5rem,1fr))] sm:gap-x-5 sm:gap-y-8">
+                  {g.places.map((p) => (
+                    <li key={p.id}>
+                      <PlaceCard place={p} onPoint={setHoverTown} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </>
+        )}
+      </div>
+    </>
+  )
+}
+
+function Menu({
+  label,
+  value,
+  onChange,
+  children,
+}: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  children: ReactNode
+}) {
+  return (
+    <label className="flex min-w-0 flex-col gap-0.5">
+      <span className="text-sm font-bold">{label}</span>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="min-h-12 w-full rounded-md border-2 border-ink bg-white px-2.5 font-semibold"
+      >
+        {children}
+      </select>
+    </label>
+  )
+}

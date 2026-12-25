@@ -35,7 +35,7 @@ export default function Modal({ label, onClose, className = '', children }: Prop
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
-      className={`fixed inset-0 m-0 flex h-full max-h-none w-full max-w-none justify-center p-4 ${className}`}
+      className={`fixed inset-0 m-0 flex h-full max-h-none w-full max-w-none justify-center p-4 text-ink ${className}`}
     >
       {children}
     </dialog>

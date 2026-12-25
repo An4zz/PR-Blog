@@ -1,3 +1,4 @@
+import Icon from './Icon'
 import { useLocations } from '../hooks/useLocations'
 import { addDays, dayHighlights } from '../lib/trips'
 import type { TripWithDetails } from '../lib/types'
@@ -18,13 +19,11 @@ export default function DayStrip({ trip }: { trip: TripWithDetails }) {
       {dayHighlights(trip, locations).map((day, i) => (
         <li
           key={trip.days[i].id}
-          className={`flex min-h-12 flex-col items-center rounded-lg border py-1 ${
-            day
-              ? 'border-slate-100 bg-slate-100'
-              : 'border-dashed border-slate-400 bg-white'
+          className={`flex min-h-12 flex-col items-center rounded-lg border-2 py-1 ${
+            day ? 'border-sun bg-sun' : 'border-dashed border-slate-300 bg-white'
           }`}
         >
-          <span className="text-xs text-slate-600">
+          <span className="text-xs font-semibold">
             {trip.start_date
               ? addDays(trip.start_date, i).toLocaleDateString('en-US', {
                   weekday: 'short',
@@ -32,8 +31,8 @@ export default function DayStrip({ trip }: { trip: TripWithDetails }) {
               : `Day ${i + 1}`}
           </span>
           {day && (
-            <span aria-hidden className="text-lg leading-tight">
-              {day.emoji}
+            <span className="mt-0.5">
+              <Icon name={day.icon} size={20} />
             </span>
           )}
           <span className="sr-only">{day ? day.name : 'nothing planned'}</span>

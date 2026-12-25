@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import ErrorNote from './ErrorNote'
+import Icon from './Icon'
 import Modal from './Modal'
 import { secondaryButton } from './tripStyles'
 import { useAuth } from '../context/AuthContext'
@@ -29,13 +30,11 @@ export default function AddToTrip({ item }: { item: NewTripItem }) {
         onClick={() => setOpen(true)}
         className={secondaryButton}
       >
-        <span aria-hidden className="mr-1">
-          🧳
-        </span>
+        <Icon name="plus" size={20} />
         Add to a trip
       </button>
       {addedTo && (
-        <p role="status" className="self-center text-sm text-slate-700">
+        <p role="status" className="self-center font-semibold">
           Added to{' '}
           <Link to={`/trips/${addedTo.id}`} className="text-sky-700 underline">
             {addedTo.title}
@@ -46,10 +45,10 @@ export default function AddToTrip({ item }: { item: NewTripItem }) {
         <Modal
           label="Add to a trip"
           onClose={() => setOpen(false)}
-          className="items-center bg-black/50"
+          className="items-center bg-ink/60"
         >
           <div className="flex max-h-full w-full max-w-sm flex-col gap-3 overflow-y-auto rounded-xl bg-white p-5">
-            <h2 className="text-lg font-bold text-slate-900">Add to which trip?</h2>
+            <h2 className="font-display text-2xl leading-tight">Add to which trip?</h2>
             <ErrorNote message={error} />
             {plans.map((trip) => {
               const already =
@@ -70,7 +69,7 @@ export default function AddToTrip({ item }: { item: NewTripItem }) {
                       setOpen(false)
                     }
                   }}
-                  className="rounded-lg border border-slate-300 px-4 py-3 text-left hover:bg-slate-50 disabled:opacity-60"
+                  className="rounded-lg border-2 border-ink px-4 py-3 text-left hover:bg-slate-50 disabled:opacity-60"
                 >
                   <span className="block font-semibold text-slate-900">
                     {trip.title}

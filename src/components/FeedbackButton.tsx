@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useLocation } from 'react-router-dom'
 import Modal from './Modal'
+import { field, primaryButton } from './tripStyles'
 import { submitFeedback } from '../data/feedback'
 import { useAuth } from '../context/AuthContext'
 import { friendlyError } from '../lib/errors'
@@ -54,44 +55,36 @@ export default function FeedbackButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex items-center gap-1 rounded-full bg-slate-900 px-3 py-1 text-sm font-medium text-white hover:bg-slate-700"
+        className="inline-flex min-h-11 items-center rounded-md bg-sun px-4 font-bold text-ink hover:bg-white"
       >
-        💬 Feedback
+        Feedback
       </button>
 
       {open && (
         <Modal
           label="Send feedback"
           onClose={close}
-          className="items-end bg-black/40 sm:items-center"
+          className="items-end bg-ink/60 sm:items-center"
         >
-          <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl">
+          <div className="w-full max-w-md rounded-2xl bg-white p-5">
             {done ? (
               <div className="flex flex-col items-center gap-3 py-4 text-center">
-                <span className="text-3xl">🙌</span>
                 <p role="status" className="font-medium text-slate-800">
-                  Thanks! Your {type === 'bug' ? 'bug report' : 'suggestion'} was
-                  sent.
+                  Thanks! Your {type === 'bug' ? 'bug report' : 'suggestion'} was sent.
                 </p>
-                <button
-                  type="button"
-                  onClick={close}
-                  className="rounded-md bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800"
-                >
+                <button type="button" onClick={close} className={primaryButton}>
                   Done
                 </button>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-lg font-bold text-slate-900">
-                    Send feedback
-                  </h2>
+                  <h2 className="font-display text-2xl">Send feedback</h2>
                   <button
                     type="button"
                     onClick={close}
                     aria-label="Close"
-                    className="text-xl text-slate-500 hover:text-slate-600"
+                    className="-mr-3 h-11 w-11 text-2xl"
                   >
                     ×
                   </button>
@@ -104,22 +97,18 @@ export default function FeedbackButton() {
                       type="button"
                       onClick={() => setType(t)}
                       aria-pressed={type === t}
-                      className={`flex-1 rounded-md border px-3 py-2 text-sm font-medium ${
-                        type === t
-                          ? 'border-sky-700 bg-sky-50 text-sky-700'
-                          : 'border-slate-300 text-slate-600 hover:bg-slate-50'
+                      className={`min-h-11 flex-1 rounded-md border-2 border-ink px-3 font-bold ${
+                        type === t ? 'bg-ink text-white' : 'bg-white hover:bg-mist'
                       }`}
                     >
-                      {t === 'bug' ? '🐞 Bug' : '💡 Suggestion'}
+                      {t === 'bug' ? 'Bug' : 'Suggestion'}
                     </button>
                   ))}
                 </div>
 
                 <label className="flex flex-col gap-1">
                   <span className="text-sm font-medium text-slate-700">
-                    {type === 'bug'
-                      ? 'What went wrong?'
-                      : 'What would make it better?'}
+                    {type === 'bug' ? 'What went wrong?' : 'What would make it better?'}
                   </span>
                   <textarea
                     value={message}
@@ -131,7 +120,7 @@ export default function FeedbackButton() {
                         ? 'Describe the bug and what you were doing…'
                         : 'Describe your idea…'
                     }
-                    className="rounded-md border border-slate-500 px-3 py-2 text-sm"
+                    className={field}
                   />
                 </label>
 
@@ -142,17 +131,20 @@ export default function FeedbackButton() {
                   <input
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="rounded-md border border-slate-500 px-3 py-2 text-sm"
+                    className={field}
                   />
                 </label>
 
-                <p className="text-xs text-slate-500">
-                  Anyone with an account here can read feedback, so leave out
-                  anything private.
+                <p className="text-sm text-soft">
+                  Anyone with an account here can read feedback, so leave out anything
+                  private.
                 </p>
 
                 {error && (
-                  <p role="alert" className="rounded-md bg-red-50 p-2 text-sm text-red-700">
+                  <p
+                    role="alert"
+                    className="rounded-md bg-red-50 p-2 text-sm text-red-700"
+                  >
                     {error}
                   </p>
                 )}
@@ -160,7 +152,7 @@ export default function FeedbackButton() {
                 <button
                   type="submit"
                   disabled={busy || !message.trim()}
-                  className="rounded-md bg-sky-700 px-4 py-2 font-medium text-white hover:bg-sky-800 disabled:opacity-50"
+                  className={primaryButton}
                 >
                   {busy ? 'Sending…' : 'Send feedback'}
                 </button>

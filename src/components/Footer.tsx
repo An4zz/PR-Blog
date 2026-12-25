@@ -1,20 +1,38 @@
 import { Link } from 'react-router-dom'
 import FeedbackButton from './FeedbackButton'
+import TileStrip from './TileStrip'
 
-/** Slim bar on every page. The feedback button lives here rather than floating
- *  so it never covers page content or the map's required attribution. */
+const LINK = 'inline-flex min-h-11 items-center underline underline-offset-4'
+
+/** At the bottom of every page. */
 export default function Footer() {
   return (
-    <footer className="flex items-center justify-between gap-3 border-t border-slate-200 bg-white px-4 py-1.5 text-sm">
-      <nav aria-label="Site information" className="flex gap-4">
-        <Link to="/privacy" className="py-1 text-slate-600 hover:underline">
-          Privacy
-        </Link>
-        <Link to="/accessibility" className="py-1 text-slate-600 hover:underline">
-          Accessibility
-        </Link>
-      </nav>
-      <FeedbackButton />
-    </footer>
+    <>
+      <TileStrip />
+      <footer className="bg-ink text-white">
+        <div className="mx-auto flex w-full max-w-[77.5rem] flex-wrap items-center justify-between gap-x-8 gap-y-2 px-4 py-5 md:px-6">
+          <span className="font-display text-2xl">Vaya Conmigo</span>
+          <nav
+            aria-label="Site information"
+            className="flex flex-wrap items-center gap-x-6 gap-y-1"
+          >
+            <Link to="/privacy" className={LINK}>
+              Privacy
+            </Link>
+            <Link to="/accessibility" className={LINK}>
+              Accessibility
+            </Link>
+            <FeedbackButton />
+          </nav>
+          <p className="w-full text-sm">
+            Island map drawn from data ©{' '}
+            <a href="https://www.openstreetmap.org/copyright" className="underline">
+              OpenStreetMap
+            </a>{' '}
+            contributors, Overture Maps Foundation
+          </p>
+        </div>
+      </footer>
+    </>
   )
 }

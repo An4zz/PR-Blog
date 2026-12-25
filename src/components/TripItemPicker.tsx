@@ -1,16 +1,18 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import ErrorNote from './ErrorNote'
+import Icon from './Icon'
 import Modal from './Modal'
 import TimeField from './TimeField'
 import { field, primaryButton, secondaryButton } from './tripStyles'
 import { useAuth } from '../context/AuthContext'
-import { CATEGORIES, getCategory } from '../data/categories'
+import { CATEGORIES } from '../data/categories'
 import { addItem } from '../data/trips'
 import { useAction } from '../hooks/useAction'
 import { useLocations } from '../hooks/useLocations'
 import { usePlaceSearch, type PlaceResult } from '../hooks/usePlaceSearch'
 import { useTrips } from '../hooks/useTrips'
-import { isMember, itemEmoji } from '../lib/trips'
+import { isMember, itemIcon } from '../lib/trips'
+import type { IconName } from '../lib/icons'
 import type { CategoryId, NewTripItem, TripWithDetails } from '../lib/types'
 
 const MAX_PLACES = 6
@@ -26,7 +28,13 @@ interface Props {
 }
 
 /** Add to a trip from the blog, a past trip's leftovers, the map, or a note. */
-export default function TripItemPicker({ trip, dayId, title, done = false, onClose }: Props) {
+export default function TripItemPicker({
+  trip,
+  dayId,
+  title,
+  done = false,
+  onClose,
+}: Props) {
   const { locations } = useLocations()
   const { trips, reload } = useTrips()
   const { viewer, displayName } = useAuth()
@@ -49,7 +57,9 @@ export default function TripItemPicker({ trip, dayId, title, done = false, onClo
 
   const leftovers = trips
     .filter((t) => t.status === 'finished' && isMember(t, viewer))
-    .flatMap((t) => t.items.filter((i) => !i.done).map((item) => ({ item, from: t.title })))
+    .flatMap((t) =>
+      t.items.filter((i) => !i.done).map((item) => ({ item, from: t.title }))
+    )
     .filter(
       ({ item }) =>
         item.name.toLowerCase().includes(needle) &&
@@ -73,11 +83,11 @@ export default function TripItemPicker({ trip, dayId, title, done = false, onClo
     <Modal
       label={title}
       onClose={onClose}
-      className="items-start overflow-y-auto bg-black/50"
+      className="items-start overflow-y-auto bg-ink/60"
     >
       <div className="flex w-full max-w-xl flex-col gap-3 rounded-2xl bg-white p-4 md:mt-12">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-bold text-slate-900">{title}</h2>
+          <h2 className="font-display text-2xl leading-tight">{title}</h2>
           <button type="button" onClick={onClose} className={secondaryButton}>
             Close
           </button>
@@ -115,12 +125,13 @@ export default function TripItemPicker({ trip, dayId, title, done = false, onClo
                     key={l.id}
                     disabled={busy}
                     onClick={() => add({ name: l.name, location_id: l.id })}
-                    emoji={getCategory(l.category).emoji}
+                    icon={l.category}
                     name={l.name}
                     detail={
                       (l.postCount > 0
                         ? `★ ${l.avgRating} from ${l.postCount} ${l.postCount === 1 ? 'review' : 'reviews'}`
-                        : 'No reviews yet') + (onTrip.has(l.id) ? ', already on this trip' : '')
+                        : 'No reviews yet') +
+                      (onTrip.has(l.id) ? ', already on this trip' : '')
                     }
                   />
                 ))}
@@ -143,7 +154,7 @@ export default function TripItemPicker({ trip, dayId, title, done = false, onClo
                         longitude: item.longitude,
                       })
                     }
-                    emoji={itemEmoji(item, locations)}
+                    icon={itemIcon(item, locations)}
                     name={item.name}
                     detail={`From ${from}`}
                   />
@@ -158,7 +169,7 @@ export default function TripItemPicker({ trip, dayId, title, done = false, onClo
                     key={`${r.lat},${r.lng},${r.label}`}
                     disabled={busy}
                     onClick={() => setNewPlace(r)}
-                    emoji="📍"
+                    icon="other"
                     name={r.name}
                     detail={r.label}
                   />
@@ -179,7 +190,7 @@ export default function TripItemPicker({ trip, dayId, title, done = false, onClo
                 <Choice
                   disabled={busy}
                   onClick={() => add({ name: query.trim() })}
-                  emoji="📝"
+                  icon="note"
                   name={query.trim()}
                   detail="No place attached, so nothing to rate later"
                 />
@@ -202,13 +213,13 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function Choice({
-  emoji,
+  icon,
   name,
   detail,
   disabled,
   onClick,
 }: {
-  emoji: string
+  icon: IconName
   name: string
   detail: string
   disabled: boolean
@@ -220,12 +231,13 @@ function Choice({
         type="button"
         disabled={disabled}
         onClick={onClick}
-        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-left hover:bg-slate-50 disabled:opacity-60"
+        className="flex w-full items-center gap-3 rounded-lg border-2 border-slate-200 px-3 py-2 text-left hover:border-ink hover:bg-mist disabled:opacity-60"
       >
-        <span className="block font-semibold text-slate-900">
-          <span aria-hidden>{emoji}</span> {name}
+        <Icon name={icon} />
+        <span className="min-w-0">
+          <span className="block break-words font-bold">{name}</span>
+          <span className="block text-sm text-soft">{detail}</span>
         </span>
-        <span className="block text-sm text-slate-600">{detail}</span>
       </button>
     </li>
   )
@@ -275,7 +287,7 @@ function NewPlaceForm({
         >
           {CATEGORIES.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.emoji} {c.label}
+              {c.label}
             </option>
           ))}
         </select>

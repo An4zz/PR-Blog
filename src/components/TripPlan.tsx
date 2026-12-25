@@ -1,12 +1,24 @@
 import { useEffect, useRef, useState, type Ref } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import ErrorNote from './ErrorNote'
+import Icon from './Icon'
+import ItemThumb from './ItemThumb'
+import PageHeader from './PageHeader'
 import TimeField from './TimeField'
+import { SunCount } from './TripCard'
 import TripItemPicker from './TripItemPicker'
 import TripMap from './TripMap'
 import TripPeople from './TripPeople'
 import TripPeopleDialog from './TripPeopleDialog'
-import { card, dangerButton, field, primaryButton, secondaryButton } from './tripStyles'
+import {
+  card,
+  dangerButton,
+  field,
+  primaryButton,
+  secondaryButton,
+  sectionTitle,
+  textButton,
+} from './tripStyles'
 import { useAuth } from '../context/AuthContext'
 import {
   addDay,
@@ -26,13 +38,17 @@ import {
   daysUntil,
   isOrganizer,
   isOver,
-  itemEmoji,
   locationOf,
   isPlace,
   tripDates,
 } from '../lib/trips'
 import { formatTime } from '../lib/times'
-import type { LocationWithStats, TripDay, TripItem, TripWithDetails } from '../lib/types'
+import type {
+  LocationWithStats,
+  TripDay,
+  TripItem,
+  TripWithDetails,
+} from '../lib/types'
 
 /** Runs a change to the trip, then refreshes it. */
 type Save = (change: () => Promise<void>) => Promise<boolean>
@@ -76,22 +92,31 @@ export default function TripPlan({ trip }: { trip: TripWithDetails }) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-5 md:py-7">
-      <Link to="/trips" className="self-start py-1 text-sm text-sky-700 underline">
-        Back to trips
-      </Link>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-2">
-          <h1 className="text-2xl font-bold text-slate-900 md:text-3xl">{trip.title}</h1>
-          <p className="text-slate-600">
-            {tripDates(trip)}
-            {until !== null &&
-              until > 0 &&
-              `. ${until} ${until === 1 ? 'day' : 'days'} to go.`}
-          </p>
-          <TripPeople members={trip.members} />
-          {trip.summary && <p className="text-slate-700">{trip.summary}</p>}
-        </div>
+    <>
+      <PageHeader
+        title={trip.title}
+        above={
+          <div className="flex w-full items-start justify-between gap-4">
+            <Link to="/trips" className={`${textButton} hover:text-ink!`}>
+              <Icon name="back" size={20} />
+              All trips
+            </Link>
+            {until !== null && until > 0 && (
+              <SunCount
+                days={until}
+                className="h-28 w-28 text-sm md:h-36 md:w-36 [&>span]:text-5xl md:[&>span]:text-6xl"
+              />
+            )}
+          </div>
+        }
+        below={
+          <>
+            <p className="font-semibold md:text-lg">{tripDates(trip)}</p>
+            <TripPeople members={trip.members} />
+            {trip.summary && <p className="max-w-prose">{trip.summary}</p>}
+          </>
+        }
+      >
         <div className="flex flex-wrap gap-2">
           {organizer ? (
             <button
@@ -102,7 +127,12 @@ export default function TripPlan({ trip }: { trip: TripWithDetails }) {
               Invite people
             </button>
           ) : (
-            <button type="button" disabled={busy} onClick={leave} className={secondaryButton}>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={leave}
+              className={secondaryButton}
+            >
               Leave trip
             </button>
           )}
@@ -117,77 +147,77 @@ export default function TripPlan({ trip }: { trip: TripWithDetails }) {
             Wrap up
           </Link>
         </div>
-      </div>
+      </PageHeader>
+      <div className="mx-auto flex w-full max-w-[77.5rem] flex-col gap-4 px-4 pb-10 pt-5 md:px-6 md:pb-16 md:pt-8">
+        <ErrorNote message={error} />
 
-      <ErrorNote message={error} />
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+          <section
+            aria-labelledby="ideas"
+            className="flex flex-col gap-3 rounded-2xl bg-sun p-3.5 lg:w-[22rem] lg:shrink-0"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 id="ideas" className={sectionTitle}>
+                Ideas
+              </h2>
+              <button
+                type="button"
+                onClick={() => setPicker({ dayId: null, title: 'Add an idea' })}
+                className={primaryButton}
+              >
+                Add idea
+              </button>
+            </div>
+            {ideas.length === 0 ? (
+              <p>
+                {trip.items.length === 0
+                  ? 'Add places and plans here, then move them to a day.'
+                  : 'Every idea has a day.'}
+              </p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {ideas.map((item) => (
+                  <Item key={item.id} item={item} trip={trip} save={save} busy={busy} />
+                ))}
+              </ul>
+            )}
+          </section>
 
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-        <section
-          aria-labelledby="ideas"
-          className="flex flex-col gap-3 rounded-xl bg-sky-100 p-3 lg:w-[22rem] lg:shrink-0"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <h2 id="ideas" className="text-lg font-bold text-slate-900">
-              Ideas
-            </h2>
+          <div className="grid min-w-0 flex-1 grid-cols-1 items-start gap-4 md:grid-cols-2">
+            {trip.days.map((day, i) => (
+              <Day
+                key={day.id}
+                ref={i === todayIndex ? todayRef : undefined}
+                day={day}
+                index={i}
+                trip={trip}
+                isToday={i === todayIndex}
+                canTick={started}
+                save={save}
+                busy={busy}
+                onAdd={() => setPicker({ dayId: day.id, title: `Add to day ${i + 1}` })}
+              />
+            ))}
             <button
               type="button"
-              onClick={() => setPicker({ dayId: null, title: 'Add an idea' })}
-              className={secondaryButton}
+              disabled={busy}
+              onClick={() => save(() => addDay(trip))}
+              className={`border-dashed ${secondaryButton}`}
             >
-              Add idea
+              <Icon name="plus" size={20} />
+              Add a day
             </button>
           </div>
-          {ideas.length === 0 ? (
-            <p className="text-sm text-slate-700">
-              {trip.items.length === 0
-                ? 'Add places and plans here, then move them to a day.'
-                : 'Every idea has a day.'}
-            </p>
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {ideas.map((item) => (
-                <Item key={item.id} item={item} trip={trip} save={save} busy={busy} />
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <div className="grid min-w-0 flex-1 grid-cols-1 items-start gap-4 md:grid-cols-2">
-          {trip.days.map((day, i) => (
-            <Day
-              key={day.id}
-              ref={i === todayIndex ? todayRef : undefined}
-              day={day}
-              index={i}
-              trip={trip}
-              isToday={i === todayIndex}
-              canTick={started}
-              save={save}
-              busy={busy}
-              onAdd={() =>
-                setPicker({ dayId: day.id, title: `Add to day ${i + 1}` })
-              }
-            />
-          ))}
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => save(() => addDay(trip))}
-            className={`border-dashed border-slate-400 ${secondaryButton}`}
-          >
-            Add a day
-          </button>
         </div>
-      </div>
 
-      {picker && (
-        <TripItemPicker trip={trip} {...picker} onClose={() => setPicker(null)} />
-      )}
-      {showPeople && (
-        <TripPeopleDialog trip={trip} onClose={() => setShowPeople(false)} />
-      )}
-    </div>
+        {picker && (
+          <TripItemPicker trip={trip} {...picker} onClose={() => setPicker(null)} />
+        )}
+        {showPeople && (
+          <TripPeopleDialog trip={trip} onClose={() => setShowPeople(false)} />
+        )}
+      </div>
+    </>
   )
 }
 
@@ -223,17 +253,19 @@ function Day({
     <section
       ref={ref}
       aria-labelledby={`day-${day.id}`}
-      className={`flex flex-col gap-3 p-3 ${card} ${isToday ? 'border-sky-700!' : ''}`}
+      className={`flex flex-col gap-3 p-3.5 ${card} ${
+        isToday ? 'bg-sun!' : items.length === 0 ? 'border-slate-200!' : ''
+      }`}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h2 id={`day-${day.id}`} className="font-bold text-slate-900">
+          <h2 id={`day-${day.id}`} className="text-xl font-extrabold leading-tight">
             Day {number}
             {day.title && `: ${day.title}`}
           </h2>
-          <p className="text-sm text-slate-600">
+          <p className={isToday ? '' : 'text-soft'}>
             {dayDate(trip, index)}
-            {isToday && <strong className="text-sky-800"> Today</strong>}
+            {isToday && <strong> Today</strong>}
           </p>
         </div>
         <div className="flex shrink-0 gap-2">
@@ -253,7 +285,7 @@ function Day({
             type="button"
             aria-label={`Add to day ${number}`}
             onClick={onAdd}
-            className={secondaryButton}
+            className={primaryButton}
           >
             Add
           </button>
@@ -267,10 +299,12 @@ function Day({
             if (await save(() => updateDay(day.id, { title: title.trim() || null })))
               setEditing(false)
           }}
-          className="flex flex-col gap-3 rounded-lg bg-slate-100 p-3"
+          className="flex flex-col gap-3 rounded-lg bg-mist p-3"
         >
           <label className="flex flex-col gap-1">
-            <span className="text-sm font-medium text-slate-700">Name for this day</span>
+            <span className="text-sm font-medium text-slate-700">
+              Name for this day
+            </span>
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -362,28 +396,32 @@ function Item({
   const liked = viewer.userId !== null && item.likes.includes(viewer.userId)
 
   return (
-    <li className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-3">
-      <div className="flex items-start gap-2">
+    <li
+      className={`flex flex-col gap-2.5 rounded-lg p-3 ${item.day_id ? 'bg-mist' : 'bg-white'}`}
+    >
+      <div className="flex items-start gap-3">
         {canTick && (
           <label className="flex h-11 w-8 shrink-0 cursor-pointer items-center">
             <input
               type="checkbox"
               checked={item.done}
               disabled={busy}
-              onChange={(e) => save(() => updateItem(item.id, { done: e.target.checked }))}
+              onChange={(e) =>
+                save(() => updateItem(item.id, { done: e.target.checked }))
+              }
               aria-label={`Did ${item.name}`}
-              className="h-5 w-5 accent-sky-700"
+              className="h-5 w-5 accent-ink"
             />
           </label>
         )}
+        <ItemThumb item={item} />
         <div className="min-w-0 flex-1">
           {item.time_of_day && (
-            <p className="text-sm font-semibold text-sky-800">
+            <p className="font-extrabold leading-snug text-lagoon">
               {formatTime(item.time_of_day)}
             </p>
           )}
-          <p className="break-words font-semibold text-slate-900">
-            <span aria-hidden>{itemEmoji(item, locations)}</span>{' '}
+          <p className="break-words text-lg font-extrabold leading-tight">
             {place ? (
               <Link to={`/location/${place.id}`} className="hover:underline">
                 {item.name}
@@ -392,9 +430,9 @@ function Item({
               item.name
             )}
           </p>
-          <p className="text-sm text-slate-600">{describe(item, place)}</p>
+          <p className="text-sm text-soft">{describe(item, place)}</p>
           {item.note && (
-            <p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700">
+            <p className="mt-1 whitespace-pre-wrap break-words text-[0.95rem]">
               {item.note}
             </p>
           )}
@@ -405,13 +443,12 @@ function Item({
           aria-label={`Like ${item.name}, ${item.likes.length} so far`}
           disabled={busy}
           onClick={() => save(() => setLike(item, !liked))}
-          className={`min-h-11 min-w-13 shrink-0 rounded-full border text-sm font-semibold ${
-            liked
-              ? 'border-rose-700 bg-rose-100 text-rose-800'
-              : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
+          className={`inline-flex min-h-11 min-w-14 shrink-0 items-center justify-center gap-1.5 rounded-full font-extrabold text-red-700 ${
+            item.day_id ? 'bg-white' : 'bg-mist'
           }`}
         >
-          {liked ? '♥' : '♡'} {item.likes.length}
+          <Icon name="heart" size={20} filled={liked} />
+          {item.likes.length}
         </button>
       </div>
 
@@ -423,7 +460,7 @@ function Item({
           onChange={(e) =>
             save(() => updateItem(item.id, { day_id: e.target.value || null }))
           }
-          className="min-h-11 min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-700"
+          className="min-h-11 min-w-0 flex-1 rounded-md border border-soft bg-white px-2.5"
         >
           <option value="">{item.day_id ? 'Back to ideas' : 'Move to a day…'}</option>
           {trip.days.map((d, i) => (
