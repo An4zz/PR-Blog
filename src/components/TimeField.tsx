@@ -5,15 +5,17 @@ import { field, secondaryButton } from './tripStyles'
 export default function TimeField({
   value,
   onChange,
+  label = 'Rough time (optional)',
 }: {
   value: string | null
   onChange: (time: string | null) => void
+  label?: string
 }) {
   const id = useId()
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="text-sm font-medium text-slate-700">
-        Rough time (optional)
+        {label}
       </label>
       <div className="flex gap-2">
         <input

@@ -136,7 +136,22 @@ export interface TripItem {
   created_at: string
   /** Accounts that like this. */
   likes: string[]
+  /** Its booking, which only people on the trip ever get to see. */
+  reservation?: Reservation | null
 }
+
+/** Booking details for a trip item. The time is the item's `time_of_day`. */
+export interface Reservation {
+  item_id: string
+  trip_id: string
+  /** YYYY-MM-DD as booked, so it can be noticed when the item is on another day. */
+  date: string | null
+  party_size: number | null
+  code: string | null
+  url: string | null
+}
+
+export type ReservationDetails = Omit<Reservation, 'item_id' | 'trip_id'>
 
 /** A trip with everything on it. Days are in order; items oldest first. */
 export interface TripWithDetails extends Trip {

@@ -160,6 +160,7 @@ create policy "auth delete feedback" on public.feedback
 --   trip_items       a blog place, a new pin or a plain note. No day = an idea.
 --   trip_item_likes  who likes which item.
 --   trip_invites     the secret code in a trip's invite link.
+--   trip_reservations  an item's booking link, code and party size. Members only, always.
 create table if not exists public.trips (
   id              uuid primary key default gen_random_uuid(),
   title           text not null check (length(trim(title)) > 0),
@@ -230,6 +231,19 @@ create index if not exists trip_items_trip_idx   on public.trip_items (trip_id);
 alter table public.trip_items add column if not exists time_of_day time;
 -- The same as locations.other_types, for a new place that isn't on the blog yet.
 alter table public.trip_items add column if not exists other_types text[];
+
+-- Booking details for something on a trip. They are kept apart from trip_items
+-- because those become public when the trip is finished, and these never do.
+create table if not exists public.trip_reservations (
+  item_id    uuid primary key,
+  trip_id    uuid not null,
+  date       date,                      -- as booked, even if the item moves days
+  party_size smallint check (party_size between 1 and 99),
+  code       text check (length(code) <= 100),
+  url        text check (url ~* '^https?://' and length(url) <= 4000),
+  foreign key (trip_id, item_id) references public.trip_items (trip_id, id) on delete cascade
+);
+create index if not exists trip_reservations_trip_idx on public.trip_reservations (trip_id);
 
 -- The trip item a review came from. One review per person per item.
 alter table public.posts add column if not exists trip_item_id uuid
@@ -306,6 +320,13 @@ create policy "own like" on public.trip_item_likes for insert to authenticated
   with check (user_id = auth.uid() and public.is_trip_member(trip_id));
 create policy "own unlike" on public.trip_item_likes for delete to authenticated
   using (user_id = auth.uid());
+
+-- Never public, even once the trip is finished.
+alter table public.trip_reservations enable row level security;
+drop policy if exists "members only" on public.trip_reservations;
+create policy "members only" on public.trip_reservations for all to authenticated
+  using (public.is_trip_member(trip_id)) with check (public.is_trip_member(trip_id));
+grant select, insert, update, delete on public.trip_reservations to authenticated;
 
 create policy "owner manages" on public.trip_invites for all to authenticated
   using (public.is_trip_owner(trip_id)) with check (public.is_trip_owner(trip_id));

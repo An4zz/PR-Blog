@@ -17,6 +17,8 @@ const PATHS = {
   other:
     '<path d="M12 21s7-6.5 7-12A7 7 0 0 0 5 9c0 5.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>',
   note: '<path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"/>',
+  ticket:
+    '<path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM14 6v2M14 11v2M14 16v2"/>',
   map: '<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>',
   trip: '<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V4h6v4M9 8v12M15 8v12"/>',
   plus: '<path d="M12 4v16M4 12h16"/>',

@@ -57,6 +57,12 @@ export default function Privacy() {
           them having an account.
         </li>
         <li>
+          <strong>If you add a reservation to a trip:</strong> its date, party
+          size, booking link and confirmation code, which only people on that trip
+          can see, even once it is finished. The restaurant and time are part of the
+          trip. The confirmation you paste is read on your device and isn’t saved.
+        </li>
+        <li>
           <strong>If you send feedback:</strong> your message, the page you were
           on and your name if you give it. Anyone with an account here can read
           feedback, so leave out anything private.

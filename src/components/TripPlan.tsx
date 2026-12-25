@@ -5,6 +5,8 @@ import ErrorNote from './ErrorNote'
 import Icon from './Icon'
 import ItemThumb from './ItemThumb'
 import PageHeader from './PageHeader'
+import ReservationDialog from './ReservationDialog'
+import ReservationStub from './ReservationStub'
 import TimeField from './TimeField'
 import { SunCount } from './TripCard'
 import { DragArea, DropSection } from './TripDrag'
@@ -44,6 +46,7 @@ import {
   isPlace,
   tripDates,
 } from '../lib/trips'
+import { tripDayDates } from '../lib/reservation'
 import { formatTime } from '../lib/times'
 import type {
   LocationWithStats,
@@ -75,6 +78,7 @@ export default function TripPlan({ trip: saved }: { trip: TripWithDetails }) {
         items: saved.items.map((i) => (i.id === moving.id ? { ...i, ...moving } : i)),
       }
     : saved
+  const [reserving, setReserving] = useState(false)
 
   const save: Save = (change) =>
     run(async () => {
@@ -154,6 +158,13 @@ export default function TripPlan({ trip: saved }: { trip: TripWithDetails }) {
               Leave trip
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => setReserving(true)}
+            className={secondaryButton}
+          >
+            Add reservation
+          </button>
           <TripMap trip={trip} />
           <Link to={`/trips/${trip.id}/edit`} className={secondaryButton}>
             Edit
@@ -233,6 +244,9 @@ export default function TripPlan({ trip: saved }: { trip: TripWithDetails }) {
 
         {picker && (
           <TripItemPicker trip={trip} {...picker} onClose={() => setPicker(null)} />
+        )}
+        {reserving && (
+          <ReservationDialog trip={trip} onClose={() => setReserving(false)} />
         )}
         {showPeople && (
           <TripPeopleDialog trip={trip} onClose={() => setShowPeople(false)} />
@@ -418,6 +432,7 @@ function Item({
     id: item.id,
     disabled: busy,
   })
+  const [reserving, setReserving] = useState(false)
   const place = locationOf(item, locations)
   const liked = viewer.userId !== null && item.likes.includes(viewer.userId)
 
@@ -427,7 +442,7 @@ function Item({
       // A mouse can drag the whole card; a finger needs the grip, so that swiping
       // over a card still scrolls the page.
       onMouseDown={(e) => {
-        const control = 'a, button, input, select, textarea, label'
+        const control = 'a, button, input, select, textarea, label, dialog'
         if (!(e.target as Element).closest(control)) listeners?.onMouseDown?.(e)
       }}
       className={`flex flex-col gap-2.5 rounded-lg p-3 pointer-fine:cursor-grab ${
@@ -486,6 +501,24 @@ function Item({
           {item.likes.length}
         </button>
       </div>
+
+      {item.reservation && (
+        <ReservationStub
+          name={item.name}
+          reservation={item.reservation}
+          dayDate={
+            tripDayDates(trip)[trip.days.findIndex((d) => d.id === item.day_id)] ?? null
+          }
+          onChange={() => setReserving(true)}
+        />
+      )}
+      {reserving && (
+        <ReservationDialog
+          trip={trip}
+          item={item}
+          onClose={() => setReserving(false)}
+        />
+      )}
 
       <div className="flex items-center gap-2">
         <span
@@ -547,11 +580,11 @@ function Item({
               rows={2}
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="Booking number, what to bring…"
+              placeholder="What to bring, where to park…"
               className={field}
             />
           </label>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button type="submit" disabled={busy} className={primaryButton}>
               Save
             </button>
@@ -566,6 +599,15 @@ function Item({
             >
               Remove
             </button>
+            {!item.reservation && (
+              <button
+                type="button"
+                onClick={() => setReserving(true)}
+                className={secondaryButton}
+              >
+                Add reservation
+              </button>
+            )}
           </div>
         </form>
       )}
@@ -579,5 +621,6 @@ function describe(item: TripItem, place: LocationWithStats | undefined): string 
       ? `On the blog, ★ ${place.avgRating} from ${place.postCount} ${place.postCount === 1 ? 'review' : 'reviews'}`
       : 'On the blog, no reviews yet'
   }
-  return `${isPlace(item) ? 'New place' : 'Note'}, added by ${item.author_name}`
+  const kind = isPlace(item) ? 'New place' : item.reservation ? 'Booking' : 'Note'
+  return `${kind}, added by ${item.author_name}`
 }

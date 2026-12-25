@@ -2,6 +2,8 @@ import { currentUserId, isSupabaseConfigured, supabase } from '../lib/supabase'
 import type {
   NewTrip,
   NewTripItem,
+  Reservation,
+  ReservationDetails,
   Trip,
   TripDay,
   TripItem,
@@ -27,11 +29,14 @@ type TripRow = Trip & {
 export async function fetchTrips(): Promise<TripWithDetails[]> {
   if (!isSupabaseConfigured) return SAMPLE_TRIPS
 
-  const { data, error } = await supabase
-    .from('trips')
-    .select(
-      '*, trip_members(*), trip_days(*), trip_items(*, trip_item_likes(user_id))'
-    )
+  const [{ data, error }, reservations] = await Promise.all([
+    supabase
+      .from('trips')
+      .select(
+        '*, trip_members(*), trip_days(*), trip_items(*, trip_item_likes(user_id))'
+      ),
+    fetchReservations(),
+  ])
   if (error) throw error
   return (data as TripRow[]).map(
     ({ trip_members, trip_days, trip_items, ...trip }) => ({
@@ -46,6 +51,7 @@ export async function fetchTrips(): Promise<TripWithDetails[]> {
           ...item,
           time_of_day: item.time_of_day ?? null,
           likes: trip_item_likes.map((l) => l.user_id),
+          reservation: reservations.get(item.id) ?? null,
         }))
         .sort(
           (a, b) =>
@@ -54,6 +60,16 @@ export async function fetchTrips(): Promise<TripWithDetails[]> {
         ),
     })
   )
+}
+
+/** Bookings on the viewer's own trips, by item. The database hides all others. */
+async function fetchReservations(): Promise<Map<string, Reservation>> {
+  if (!(await currentUserId())) return new Map()
+  const { data, error } = await supabase.from('trip_reservations').select('*')
+  // Trips keep working until supabase/reservations.sql has been run.
+  if (error?.code === 'PGRST205' || error?.code === '42P01') return new Map()
+  if (error) throw error
+  return new Map((data as Reservation[]).map((r) => [r.item_id, r]))
 }
 
 /**
@@ -181,6 +197,46 @@ export async function updateItem(
 
 export async function deleteItem(id: string): Promise<void> {
   const { error } = await supabase.from('trip_items').delete().eq('id', id)
+  if (error) throw error
+}
+
+/** Add something new to the trip together with its booking. */
+export async function addReservedItem(
+  tripId: string,
+  item: NewTripItem,
+  details: ReservationDetails,
+  authorName: string
+): Promise<void> {
+  const { data, error } = await supabase
+    .from('trip_items')
+    .insert({ ...item, trip_id: tripId, author_name: authorName })
+    .select('id')
+    .single()
+  if (error) throw error
+  try {
+    await saveReservation({ id: data.id, trip_id: tripId }, details)
+  } catch (e) {
+    // Don't leave it behind without its booking, or trying again adds a second one.
+    await deleteItem(data.id)
+    throw e
+  }
+}
+
+export async function saveReservation(
+  item: Pick<TripItem, 'id' | 'trip_id'>,
+  details: ReservationDetails
+): Promise<void> {
+  const { error } = await supabase
+    .from('trip_reservations')
+    .upsert({ ...details, item_id: item.id, trip_id: item.trip_id })
+  if (error) throw error
+}
+
+export async function deleteReservation(itemId: string): Promise<void> {
+  const { error } = await supabase
+    .from('trip_reservations')
+    .delete()
+    .eq('item_id', itemId)
   if (error) throw error
 }
 
