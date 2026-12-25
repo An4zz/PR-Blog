@@ -22,6 +22,10 @@ export function friendlyError(err: unknown): string {
   if (/relation .* does not exist|could not find the table|schema cache/i.test(msg)) {
     return 'The database tables aren’t set up yet — run supabase/setup.sql in the Supabase SQL editor.'
   }
+  // An update that matched no rows: Row Level Security hid someone else's post.
+  if (/PGRST116|cannot coerce the result to a single/i.test(msg)) {
+    return 'You can only change things you added yourself.'
+  }
   if (/row-level security|not authorized|permission denied/i.test(msg)) {
     return 'You don’t have permission to do that — make sure you’re logged in.'
   }

@@ -10,6 +10,9 @@ tips, and a filterable map. (Currently centered on Puerto Rico.)
 - **Discussion threads** on both locations and individual posts.
 - **Duplicate detection**: adding a place near/like an existing one suggests
   joining it instead of creating a duplicate.
+- **Trips**: plan together with a shared ideas list and a card per day, then tick
+  off and rate what you did. Ratings become reviews, and finished trips go in the
+  trip log. Plans are private to the people on them.
 - **Map view** with colored pins filterable by type; **list view** sortable by
   rating, date, or name; **text search** across both.
 - **Add form** with current-location / address-search / click-on-map pin,
@@ -64,9 +67,35 @@ places. In **Authentication → Providers → Email**:
   then shows a "check your email" message after sign-up. Note Supabase's
   built-in email is rate-limited, so configure custom SMTP for real volume.)
 
-> Heads up: with open sign-up, the current RLS policies let any logged-in user
-> edit/delete any entry. To restrict edits to each author later, add a
-> `user_id` column and tighten the update/delete policies.
+People can edit and delete only what they posted themselves.
+
+#### Make yourself an admin
+An admin can edit or remove anything, including spam and posts from before
+accounts were recorded. Sign up on the site, then run this once in the SQL Editor
+with your own email:
+
+```sql
+insert into public.admins (user_id)
+select id from auth.users where email = 'you@example.com'
+on conflict do nothing;
+```
+
+#### Match older posts to accounts
+Posts from before accounts were recorded can only be edited by an admin until
+they are matched. Check who is who first, because display names aren't unique:
+
+```sql
+select author_name, count(*) from public.posts where user_id is null group by 1;
+select id, email, raw_user_meta_data ->> 'name' as name from auth.users;
+```
+
+Then, for each person, run this with their name and id (and again for
+`locations` and `comments`):
+
+```sql
+update public.posts set user_id = 'their-id'
+where user_id is null and author_name = 'Their name';
+```
 
 ### 5. Wire up environment variables
 - **Locally:** put the values in `.env.local`:
@@ -98,14 +127,19 @@ https://an4zz.github.io/PR-Blog/
 - **Data model**: `locations` → many `posts` (reviews) → `comments`; comments
   can also attach directly to a location. A location's rating is the average of
   its posts' stars (computed client-side).
+- **Trips**: `trips` → `trip_members`, `trip_days` and `trip_items` (→ likes). An
+  item points to a location, holds a new pin, or is a plain note. Rating an item
+  creates a post linked by `posts.trip_item_id`; a new pin becomes a location
+  first. People join with the secret code in `trip_invites`. Plans can be read
+  only by members; finishing a trip makes it public.
 - **Filtering/search** lives in the URL (`?cat=beach,hike&minRating=4&q=…`), so
   it's shared between the Map and List views and is shareable/bookmarkable.
 - **Photos** are shrunk in the browser (`src/lib/image.ts`: longest side 1920px,
   JPEG) to conserve the free tier's 1 GB, then uploaded to the public `photos`
   Supabase Storage bucket; each post stores an array of public photo URLs.
 - **Security**: the anon key in the bundle is public by design — all writes are
-  gated by Row Level Security, which only permits authenticated (logged-in)
-  users.
+  gated by Row Level Security: you must be logged in to post, and can only
+  change what you posted yourself (admins can change anything).
 
 ## Project structure
 
@@ -113,11 +147,11 @@ https://an4zz.github.io/PR-Blog/
 src/
   components/   FilterBar, LocationCard, LocationForm, PostForm, PostCard,
                 CommentThread, LocationPicker, PhotosUpload, RatingStars, …
-  pages/        MapView, ListView, AddLocation, LocationDetail, Login
-  hooks/        useLocations (shared data), useFilters (URL-backed filters)
+  pages/        MapView, ListView, Trips, TripPage, TripWrapUp, LocationDetail, …
+  hooks/        useLocations, useTrips (shared data), useFilters (URL-backed filters)
   context/      AuthContext
   data/         locations / posts / comments (Supabase access), categories, sample data
   lib/          supabase client, types, geo (duplicate detection), leaflet setup
-supabase/setup.sql            # locations + posts + comments tables, RLS, storage
+supabase/setup.sql            # all tables, RLS, storage
 .github/workflows/deploy.yml  # GitHub Pages deploy
 ```

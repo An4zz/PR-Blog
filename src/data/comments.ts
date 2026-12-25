@@ -1,4 +1,4 @@
-import { supabase, isSupabaseConfigured } from '../lib/supabase'
+import { currentUserId, supabase, isSupabaseConfigured } from '../lib/supabase'
 import type { Comment, NewComment } from '../lib/types'
 import { SAMPLE_COMMENTS } from './sampleData'
 
@@ -28,7 +28,7 @@ export async function fetchComments(target: Target): Promise<Comment[]> {
 export async function insertComment(comment: NewComment): Promise<Comment> {
   const { data, error } = await supabase
     .from('comments')
-    .insert(comment)
+    .insert({ ...comment, user_id: await currentUserId() })
     .select()
     .single()
   if (error) throw error

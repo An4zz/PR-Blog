@@ -8,6 +8,7 @@ import App from './App.tsx'
 import ErrorBoundary from './components/ErrorBoundary'
 import { AuthProvider } from './context/AuthContext'
 import { LocationsProvider } from './hooks/useLocations'
+import { TripsProvider } from './hooks/useTrips'
 
 // HashRouter is used so deep links and refreshes work on GitHub Pages without
 // any 404 redirect trick (URLs look like /pr-blog/#/list).
@@ -17,7 +18,9 @@ createRoot(document.getElementById('root')!).render(
       <HashRouter>
         <AuthProvider>
           <LocationsProvider>
-            <App />
+            <TripsProvider>
+              <App />
+            </TripsProvider>
           </LocationsProvider>
         </AuthProvider>
       </HashRouter>

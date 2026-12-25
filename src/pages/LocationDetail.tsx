@@ -1,26 +1,34 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import RatingStars from '../components/RatingStars'
 import CategoryBadge from '../components/CategoryBadge'
 import PostCard from '../components/PostCard'
 import PostForm from '../components/PostForm'
+import AddToTrip from '../components/AddToTrip'
 import CommentThread from '../components/CommentThread'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { useLocations } from '../hooks/useLocations'
+import { useTrips } from '../hooks/useTrips'
 import { useAuth } from '../context/AuthContext'
 import { deleteLocation } from '../data/locations'
+import { canDeleteLocation, canEdit } from '../lib/permissions'
 import type { Post } from '../lib/types'
 
 export default function LocationDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { locations, loading, reload } = useLocations()
-  const { session } = useAuth()
+  const { session, viewer } = useAuth()
 
   const [addingReview, setAddingReview] = useState(false)
   const [editingPost, setEditingPost] = useState<Post | null>(null)
 
   const location = locations.find((l) => l.id === id)
+  const { trips } = useTrips()
+  const visits = trips.filter(
+    (t) =>
+      t.status === 'finished' && t.items.some((i) => i.done && i.location_id === id)
+  )
   usePageTitle(location?.name ?? 'Place')
 
   if (loading && !location) {
@@ -102,14 +110,28 @@ export default function LocationDetail() {
               🔗 Website
             </a>
           )}
+          <AddToTrip item={{ name: location.name, location_id: location.id }} />
         </div>
 
         <p className="mt-3 text-sm text-slate-500">
           Added by {location.author_name} on{' '}
           {new Date(location.created_at).toLocaleDateString()}
         </p>
+        {visits.length > 0 && (
+          <p className="mt-1 text-sm text-slate-600">
+            Trips that went here:{' '}
+            {visits.map((t, i) => (
+              <Fragment key={t.id}>
+                {i > 0 && ', '}
+                <Link to={`/trips/${t.id}`} className="text-sky-700 underline">
+                  {t.title}
+                </Link>
+              </Fragment>
+            ))}
+          </p>
+        )}
 
-        {session && (
+        {canEdit(location, viewer) && (
           <div className="mt-3 flex gap-3 text-sm">
             <Link
               to={`/location/${location.id}/edit`}
@@ -117,13 +139,15 @@ export default function LocationDetail() {
             >
               ✏️ Edit place
             </Link>
-            <button
-              type="button"
-              onClick={handleDeleteLocation}
-              className="rounded-md border border-red-300 px-3 py-1.5 text-red-600 hover:bg-red-50"
-            >
-              🗑️ Delete place
-            </button>
+            {canDeleteLocation(location, viewer) && (
+              <button
+                type="button"
+                onClick={handleDeleteLocation}
+                className="rounded-md border border-red-300 px-3 py-1.5 text-red-600 hover:bg-red-50"
+              >
+                🗑️ Delete place
+              </button>
+            )}
           </div>
         )}
 

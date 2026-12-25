@@ -2,11 +2,20 @@ import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 
 function navClass({ isActive }: { isActive: boolean }) {
-  return `rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+  return `rounded-md px-2 py-1.5 text-sm font-medium transition-colors sm:px-3 ${
     isActive
       ? 'bg-sky-700 text-white'
       : 'text-slate-600 hover:bg-slate-100'
   }`
+}
+
+/** Left out on phones so every link fits on one row. */
+function NavIcon({ children }: { children: string }) {
+  return (
+    <span aria-hidden className="mr-1 hidden sm:inline">
+      {children}
+    </span>
+  )
 }
 
 export default function Header() {
@@ -24,21 +33,24 @@ export default function Header() {
         </span>
       </Link>
 
-      <nav aria-label="Main" className="flex items-center gap-1">
+      <nav aria-label="Main" className="flex flex-wrap items-center gap-1">
         <NavLink to="/" end className={navClass}>
-          🗺️ Map
+          <NavIcon>🗺️</NavIcon>Map
         </NavLink>
         <NavLink to="/list" className={navClass}>
-          📋 List
+          <NavIcon>📋</NavIcon>List
+        </NavLink>
+        <NavLink to="/trips" className={navClass}>
+          <NavIcon>🧳</NavIcon>Trips
         </NavLink>
         {session && (
           <NavLink to="/add" className={navClass}>
-            ➕ Add
+            <NavIcon>➕</NavIcon>Add
           </NavLink>
         )}
         {session && (
           <NavLink to="/feedback" className={navClass}>
-            💬 Feedback
+            <NavIcon>💬</NavIcon>Feedback
           </NavLink>
         )}
 
@@ -46,7 +58,7 @@ export default function Header() {
           <button
             type="button"
             onClick={() => void signOut()}
-            className="ml-2 rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"
+            className="rounded-md border border-slate-300 px-2 py-1.5 text-sm text-slate-600 hover:bg-slate-50 sm:ml-2 sm:px-3"
           >
             Log out
           </button>
@@ -55,7 +67,7 @@ export default function Header() {
             <Link
               to="/login"
               state={{ from: location.pathname }}
-              className="ml-2 rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"
+              className="rounded-md border border-slate-300 px-2 py-1.5 text-sm text-slate-600 hover:bg-slate-50 sm:ml-2 sm:px-3"
             >
               Log in
             </Link>

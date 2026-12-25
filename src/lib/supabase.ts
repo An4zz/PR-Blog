@@ -28,3 +28,9 @@ export const supabase = createClient(
     auth: { persistSession: true, autoRefreshToken: true },
   }
 )
+
+/** The logged-in account's id, saved on everything it creates. */
+export async function currentUserId(): Promise<string | null> {
+  const { data } = await supabase.auth.getSession()
+  return data.session?.user.id ?? null
+}

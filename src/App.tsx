@@ -8,6 +8,11 @@ import ListView from './pages/ListView'
 import AddLocation from './pages/AddLocation'
 import LocationDetail from './pages/LocationDetail'
 import Login from './pages/Login'
+import Trips from './pages/Trips'
+import TripPage from './pages/TripPage'
+import TripFormPage from './pages/TripForm'
+import TripWrapUpPage from './pages/TripWrapUp'
+import JoinTrip from './pages/JoinTrip'
 import FeedbackPage from './pages/Feedback'
 import Privacy from './pages/Privacy'
 import Accessibility from './pages/Accessibility'
@@ -64,6 +69,40 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <FeedbackPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/trips" element={<Trips />} />
+          <Route path="/trips/:id" element={<TripPage />} />
+          <Route
+            path="/trips/new"
+            element={
+              <ProtectedRoute>
+                <TripFormPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/trips/:id/edit"
+            element={
+              <ProtectedRoute>
+                <TripFormPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/trips/:id/wrap-up"
+            element={
+              <ProtectedRoute>
+                <TripWrapUpPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/trips/join/:code"
+            element={
+              <ProtectedRoute>
+                <JoinTrip />
               </ProtectedRoute>
             }
           />

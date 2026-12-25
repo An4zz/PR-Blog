@@ -6,11 +6,16 @@ import {
   type ReactNode,
 } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
+import type { Viewer } from '../lib/permissions'
 import { supabase, isSupabaseConfigured } from '../lib/supabase'
 
 interface AuthState {
   session: Session | null
   user: User | null
+  /** The name shown on what this account posts. */
+  displayName: string
+  /** For permission checks; see lib/permissions. */
+  viewer: Viewer
   loading: boolean
   configured: boolean
   signIn: (email: string, password: string) => Promise<void>
@@ -46,6 +51,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  const userId = session?.user.id ?? null
+  const [adminId, setAdminId] = useState<string | null>(null)
+
+  // Remember which account is an admin rather than a plain flag, so the answer
+  // for one account can never apply to the next one that logs in.
+  useEffect(() => {
+    if (!userId) return
+    let active = true
+    supabase.rpc('is_admin').then(({ data }) => {
+      if (active) setAdminId(data === true ? userId : null)
+    })
+    return () => {
+      active = false
+    }
+  }, [userId])
+
   async function signIn(email: string, password: string) {
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) throw error
@@ -72,6 +93,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         session,
         user: session?.user ?? null,
+        displayName:
+          (session?.user.user_metadata.name as string | undefined) || 'Anonymous',
+        viewer: { userId, isAdmin: userId !== null && adminId === userId },
         loading,
         configured: isSupabaseConfigured,
         signIn,
