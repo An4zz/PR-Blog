@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import AddToTrip from './AddToTrip'
 import DayStrip from './DayStrip'
 import ErrorNote from './ErrorNote'
+import TripMap from './TripMap'
 import { Rating } from './TripCard'
 import TripCover from './TripCover'
 import TripPeople from './TripPeople'
@@ -27,7 +28,7 @@ import type { TripItem, TripWithDetails } from '../lib/types'
 /** A finished trip: what the group did each day and what they thought of it. */
 export default function TripStory({ trip }: { trip: TripWithDetails }) {
   const { locations } = useLocations()
-  const { viewer } = useAuth()
+  const { session, viewer } = useAuth()
   const { reload } = useTrips()
   const { busy, error, run } = useAction()
 
@@ -90,6 +91,14 @@ export default function TripStory({ trip }: { trip: TripWithDetails }) {
               {trip.summary && <p className="text-slate-700">{trip.summary}</p>}
               <DayStrip trip={trip} />
               <TripPeople members={trip.members} />
+              <div className="flex flex-wrap gap-2 empty:hidden">
+                <TripMap trip={trip} />
+                {session && (
+                  <Link to={`/trips/new?copy=${trip.id}`} className={secondaryButton}>
+                    Copy to a new trip
+                  </Link>
+                )}
+              </div>
             </div>
             {best.length > 0 && (
               <section className={`flex flex-col gap-2 p-4 ${card}`}>
