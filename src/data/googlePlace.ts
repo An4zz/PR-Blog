@@ -107,7 +107,7 @@ function isNamed(place: OsmPlace, name: string): boolean {
   return rest.some((w) => !KIND_WORDS.has(w)) && overlaps(rest, words)
 }
 
-const isStay = (p: OsmPlace) => guessType([`${p.category}=${p.type}`], '') === 'hotel'
+const isLodging = (p: OsmPlace) => guessType([`${p.category}=${p.type}`], '') === 'hotel'
 
 /** Find an address on the map, dropping its first parts until one is known. */
 async function locateAddress(
@@ -135,7 +135,7 @@ async function findByName(
   name: string,
   near: Point | null,
   radius: number,
-  stay: boolean
+  stay: boolean | null
 ): Promise<OsmPlace | null> {
   const deg = radius / 100_000
   const viewbox = near
@@ -153,16 +153,18 @@ async function findByName(
         !/^(parking|bus_stop)$/.test(p.type)
     )
     if (!found.length) continue
+    // A hotel and its bar can share a name and a spot. Unless the link rules it
+    // out, take the hotel: the bar usually has a longer name of its own.
+    const stays = stay === false ? [] : found.filter(isLodging)
+    const likely = stays.length ? stays : found
     if (near) {
       const distance = (p: OsmPlace) => distanceMeters(near, pointOf(p))
-      // A hotel and its bar can share a name and a spot.
-      const stays = stay ? found.filter(isStay) : []
-      return (stays.length ? stays : found).sort((a, b) => distance(a) - distance(b))[0]
+      return likely.sort((a, b) => distance(a) - distance(b))[0]
     }
     // Nothing says which one is meant if the matches are in different areas.
     const first = pointOf(found[0])
     return found.every((p) => distanceMeters(first, pointOf(p)) < 2000)
-      ? found[0]
+      ? likely[0]
       : null
   }
   return null
@@ -201,11 +203,11 @@ export async function lookUpGooglePlace(
   knownAs = ''
 ): Promise<GooglePlace> {
   const url = findUrl(pasted)
-  if (!url) throw new Error('That doesn’t look like a link. Copy it from Share in Google Maps.')
+  if (!url) throw new Error('That doesn’t look like a link. Copy it from Share in Google.')
 
   const link = parseGoogleLink(isShortLink(url) ? await expand(url) : url)
   if (!link) {
-    throw new Error('That link isn’t for a single place. Open the place in Google Maps, tap Share and copy the link.')
+    throw new Error('That link isn’t for a single place. Open the place in Google, tap Share and copy the link.')
   }
 
   const { name, pin } = link
