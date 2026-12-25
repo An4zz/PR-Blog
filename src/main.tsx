@@ -17,15 +17,15 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
       <HashRouter>
-        <AuthProvider>
-          <ProfilesProvider>
+        <ProfilesProvider>
+          <AuthProvider>
             <LocationsProvider>
               <TripsProvider>
                 <App />
               </TripsProvider>
             </LocationsProvider>
-          </ProfilesProvider>
-        </AuthProvider>
+          </AuthProvider>
+        </ProfilesProvider>
       </HashRouter>
     </ErrorBoundary>
   </StrictMode>

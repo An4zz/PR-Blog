@@ -16,7 +16,8 @@ export default function Privacy() {
       <p>
         Anyone on the internet can see the places, reviews, ratings, comments
         and photos posted here, along with the display name, profile picture and
-        date on each.
+        date on each. The name and picture on your profile are public even if
+        you haven’t posted.
         They can also see finished trips: the title, dates, names of the people
         who went, notes and what the group did each day.
       </p>

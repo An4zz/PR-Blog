@@ -26,7 +26,7 @@ function isAutomatic(link: string, place: Location): boolean {
 export default function LocationForm({ existing }: { existing?: Location }) {
   const navigate = useNavigate()
   const { locations, reload } = useLocations()
-  const { user } = useAuth()
+  const { displayName } = useAuth()
   const isEdit = Boolean(existing)
 
   const [name, setName] = useState(existing?.name ?? '')
@@ -41,13 +41,6 @@ export default function LocationForm({ existing }: { existing?: Location }) {
       ? existing.gmaps_url
       : ''
   )
-  const [authorName, setAuthorName] = useState(
-    existing?.author_name ??
-      (user?.user_metadata?.name as string | undefined) ??
-      user?.email?.split('@')[0] ??
-      ''
-  )
-
   const [address, setAddress] = useState(existing?.address ?? '')
   // The website the last Google link filled in.
   const filledWebsite = useRef('')
@@ -85,7 +78,6 @@ export default function LocationForm({ existing }: { existing?: Location }) {
     setError(null)
     if (!name.trim()) return setError('Please enter a name.')
     if (!coords) return setError('Please set the location on the map.')
-    if (!authorName.trim()) return setError('Please enter your name.')
 
     setBusy(true)
     try {
@@ -106,7 +98,7 @@ export default function LocationForm({ existing }: { existing?: Location }) {
             longitude: coords.lng,
             address: address.trim(),
           }),
-        author_name: authorName.trim(),
+        author_name: existing?.author_name ?? displayName,
       }
 
       if (isEdit && existing) {
@@ -125,7 +117,7 @@ export default function LocationForm({ existing }: { existing?: Location }) {
         rating,
         notes: notes.trim() || null,
         photo_urls,
-        author_name: authorName.trim(),
+        author_name: displayName,
       })
       await reload()
       navigate(`/location/${location.id}`)
@@ -259,15 +251,6 @@ export default function LocationForm({ existing }: { existing?: Location }) {
             </div>
           </div>
         )}
-
-        <label className="flex flex-col gap-1">
-          <span className="text-sm font-medium text-slate-700">Your name *</span>
-          <input
-            value={authorName}
-            onChange={(e) => setAuthorName(e.target.value)}
-            className={field}
-          />
-        </label>
 
         {error && (
           <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">

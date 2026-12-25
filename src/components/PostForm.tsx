@@ -16,15 +16,9 @@ interface Props {
 
 /** Create or edit a post (one person's visit/review of a location). */
 export default function PostForm({ locationId, existing, onSaved, onCancel }: Props) {
-  const { user } = useAuth()
+  const { displayName } = useAuth()
   const [rating, setRating] = useState(existing?.rating ?? 5)
   const [notes, setNotes] = useState(existing?.notes ?? '')
-  const [authorName, setAuthorName] = useState(
-    existing?.author_name ??
-      (user?.user_metadata?.name as string | undefined) ??
-      user?.email?.split('@')[0] ??
-      ''
-  )
   const [files, setFiles] = useState<File[]>([])
   const [keptUrls, setKeptUrls] = useState<string[]>(existing?.photo_urls ?? [])
   const [busy, setBusy] = useState(false)
@@ -33,7 +27,6 @@ export default function PostForm({ locationId, existing, onSaved, onCancel }: Pr
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     setError(null)
-    if (!authorName.trim()) return setError('Please enter your name.')
     setBusy(true)
     try {
       const uploaded = files.length ? await uploadPhotos(files) : []
@@ -42,7 +35,7 @@ export default function PostForm({ locationId, existing, onSaved, onCancel }: Pr
         rating,
         notes: notes.trim() || null,
         photo_urls: [...keptUrls, ...uploaded],
-        author_name: authorName.trim(),
+        author_name: existing?.author_name ?? displayName,
       }
       if (existing) await updatePost(existing.id, payload)
       else await insertPost(payload)
@@ -80,15 +73,6 @@ export default function PostForm({ locationId, existing, onSaved, onCancel }: Pr
           onExistingChange={setKeptUrls}
         />
       </div>
-
-      <label className="flex flex-col gap-1">
-        <span className="text-sm font-medium text-slate-700">Your name</span>
-        <input
-          value={authorName}
-          onChange={(e) => setAuthorName(e.target.value)}
-          className={field}
-        />
-      </label>
 
       {error && (
         <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">

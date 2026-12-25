@@ -138,9 +138,10 @@ https://an4zz.github.io/PR-Blog/
   creates a post linked by `posts.trip_item_id`; a new pin becomes a location
   first. People join with the secret code in `trip_invites`. Plans can be read
   only by members; finishing a trip makes it public.
-- **Profiles**: `profiles` holds each account's picture: a cropped photo in the
-  `photos` bucket, or an icon and color. The name stays in the login's metadata
-  and is copied onto posts; `change_name` updates past posts when it changes.
+- **Profiles**: `profiles` holds each account's name and picture (a cropped photo
+  in the `photos` bucket, or an icon and color). Wherever the site shows a person
+  it looks them up there by `user_id` (`src/hooks/useProfiles.tsx`), so a change
+  shows everywhere. `author_name` on posts is a copy for deleted accounts.
   Profile icons are in `src/lib/profileIcons.ts`, some from
   [Lucide](https://lucide.dev) (ISC license).
 - **Google links**: `expand_google_link` in the database opens short links, which

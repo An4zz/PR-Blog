@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import Icon from './Icon'
 import { useProfiles } from '../hooks/useProfiles'
 import { AVATAR_COLORS, lookOf, type AvatarLook } from '../lib/avatars'
@@ -37,7 +37,13 @@ export function AvatarCircle({
   className: string
 }) {
   return (
-    <Circle className={`${AVATAR_COLORS[look.color].className} ${className}`}>
+    <Circle
+      className={className}
+      style={{
+        backgroundColor: AVATAR_COLORS[look.color].hex,
+        color: AVATAR_COLORS[look.line].hex,
+      }}
+    >
       {look.photo ? (
         <img src={look.photo} alt="" className="h-full w-full object-cover" />
       ) : look.icon ? (
@@ -54,14 +60,17 @@ export function AvatarCircle({
 
 function Circle({
   className,
+  style,
   children,
 }: {
   className: string
+  style?: CSSProperties
   children: ReactNode
 }) {
   return (
     <span
       aria-hidden
+      style={style}
       className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-ink font-extrabold ${className}`}
     >
       {children}

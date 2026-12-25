@@ -7,7 +7,7 @@
 --   posts      — one person's visit/review of a location (stars, photos, notes).
 --                A location's overall rating is the average of its posts' stars.
 --   comments   — attached to EITHER a location or a post (a discussion thread).
---   profiles   — each account's picture; see section 4e.
+--   profiles   — each account's name and picture; see section 4e.
 --   trips      — shared itineraries; see section 4c.
 
 -- 1. Locations ---------------------------------------------------------------
@@ -389,14 +389,17 @@ revoke execute on function public.expand_google_link(text) from public, anon;
 grant execute on function public.expand_google_link(text) to authenticated;
 
 -- 4e. Profiles ----------------------------------------------------------------
--- The picture shown beside an account's name: a photo, or an icon on a color.
--- The name itself is kept with the login and copied onto each post.
+-- An account's name, and the picture beside it: a photo, or an icon in two
+-- colors, the background and the lines.
+-- The site looks both up by account wherever it shows someone.
 create table if not exists public.profiles (
   user_id    uuid primary key default auth.uid() references auth.users on delete cascade,
+  name       text not null check (length(trim(name)) between 1 and 60),
   -- A file name in the photos bucket, never a link to somewhere else.
   photo_path text check (photo_path ~ '^[0-9a-f-]{36}\.jpg$'),
   icon       text check (length(icon) <= 30),
-  color      text not null default 'sun' check (length(color) <= 30)
+  color      text not null default 'sun' check (length(color) <= 30),
+  line       text not null default 'ink' check (length(line) <= 30)
 );
 
 alter table public.profiles enable row level security;
@@ -412,29 +415,44 @@ create policy "own update" on public.profiles for update to authenticated
 grant select on public.profiles to anon, authenticated;
 grant insert, update on public.profiles to authenticated;
 
--- Called just before an account's name changes, so that what it already posted
--- changes too. Anything signed with a different name is left alone.
-create or replace function public.change_name(new_name text) returns void
+-- Every account gets a profile, starting with the name it signed up with.
+create or replace function public.add_profile() returns trigger
 language plpgsql security definer set search_path = ''
 as $$
-declare me uuid := auth.uid(); old_name text;
 begin
-  if me is null then raise exception 'Log in to change your name.'; end if;
-  new_name := trim(new_name);
-  if new_name is null or length(new_name) not between 1 and 60 then
-    raise exception 'A name needs 1 to 60 letters.';
-  end if;
-  select coalesce(nullif(raw_user_meta_data ->> 'name', ''), 'Anonymous') into old_name
-    from auth.users where id = me;
-  update public.locations    set author_name = new_name where user_id = me and author_name = old_name;
-  update public.posts        set author_name = new_name where user_id = me and author_name = old_name;
-  update public.comments     set author_name = new_name where user_id = me and author_name = old_name;
-  update public.trip_items   set author_name = new_name where user_id = me and author_name = old_name;
-  update public.trip_members set name = new_name        where user_id = me and name = old_name;
+  insert into public.profiles (user_id, name)
+    values (new.id, coalesce(nullif(trim(left(trim(new.raw_user_meta_data ->> 'name'), 60)), ''), 'Anonymous'))
+    on conflict do nothing;
+  return new;
 end $$;
+drop trigger if exists add_profile on auth.users;
+create trigger add_profile after insert on auth.users
+  for each row execute function public.add_profile();
 
-revoke execute on function public.change_name(text) from public, anon;
-grant execute on function public.change_name(text) to authenticated;
+-- Accounts from before profiles existed.
+insert into public.profiles (user_id, name)
+  select id, coalesce(nullif(trim(left(trim(raw_user_meta_data ->> 'name'), 60)), ''), 'Anonymous')
+  from auth.users
+  on conflict do nothing;
+
+-- Posts keep a copy of their author's name for when the account is deleted. This
+-- keeps the copies current.
+create or replace function public.copy_name() returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  update public.locations    set author_name = new.name where user_id = new.user_id;
+  update public.posts        set author_name = new.name where user_id = new.user_id;
+  update public.comments     set author_name = new.name where user_id = new.user_id;
+  update public.trip_items   set author_name = new.name where user_id = new.user_id;
+  update public.trip_members set name = new.name        where user_id = new.user_id;
+  return new;
+end $$;
+drop trigger if exists copy_name on public.profiles;
+create trigger copy_name after update on public.profiles
+  for each row when (new.name <> old.name) execute function public.copy_name();
+
+revoke execute on function public.add_profile(), public.copy_name() from public, anon, authenticated;
 
 -- 5. Storage policies for the `photos` bucket --------------------------------
 -- First create a PUBLIC bucket named `photos` in Dashboard → Storage, then run:

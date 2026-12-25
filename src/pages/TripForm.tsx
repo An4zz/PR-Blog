@@ -93,7 +93,6 @@ function TripForm({
   const [summary, setSummary] = useState(existing?.summary ?? '')
   const [startDate, setStartDate] = useState(existing?.start_date ?? '')
   const [dayCount, setDayCount] = useState(String(source?.days.length || 5))
-  const [myName, setMyName] = useState(displayName)
   const [others, setOthers] = useState('')
   const [cover, setCover] = useState(existing?.cover_photo_url ?? null)
 
@@ -121,7 +120,7 @@ function TripForm({
         id = await createTrip(
           details,
           Array.from({ length: days }, (_, i) => source?.days[i]?.title ?? null),
-          myName.trim(),
+          displayName,
           [...new Set(names)],
           source && itemsToCopy(source)
         )
@@ -214,17 +213,6 @@ function TripForm({
 
         {!existing && (
           <>
-            <label className="flex flex-col gap-1">
-              <span className="text-sm font-medium text-slate-700">
-                Your name on this trip
-              </span>
-              <input
-                required
-                value={myName}
-                onChange={(e) => setMyName(e.target.value)}
-                className={field}
-              />
-            </label>
             <label className="flex flex-col gap-1">
               <span className="text-sm font-medium text-slate-700">
                 Who else {isPast ? 'went' : 'is going'}? (optional)
