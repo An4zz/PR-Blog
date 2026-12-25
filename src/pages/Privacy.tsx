@@ -95,7 +95,9 @@ export default function Privacy() {
           <a href="https://osmfoundation.org/wiki/Privacy_Policy">
             OpenStreetMap
           </a>{' '}
-          supplies the map images, so it can tell which area you are viewing.
+          supplies the map images, so it can tell which area you are viewing. If
+          you add a place from a Google link, or use an address you typed, it
+          also receives that name and address to look up the details.
         </li>
         <li>
           <a href="https://www.komoot.com/privacy">Photon, by komoot</a>,
@@ -103,6 +105,10 @@ export default function Privacy() {
           adding something to a trip.
         </li>
       </ul>
+      <p>
+        When you paste a short Google link, our database opens it for you. Google
+        sees the link, but not your IP address.
+      </p>
       <p>
         Links to Google Maps and other websites take you to services with their
         own privacy policies.

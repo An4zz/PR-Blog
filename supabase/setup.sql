@@ -22,6 +22,8 @@ create table if not exists public.locations (
   author_name text not null,
   created_at  timestamptz not null default now()
 );
+-- Added later, so it isn't in the table above.
+alter table public.locations add column if not exists address text;
 create index if not exists locations_category_idx on public.locations (category);
 
 -- 2. Posts (a visit/review of a location) ------------------------------------
@@ -355,6 +357,35 @@ end $$;
 
 revoke execute on function public.invite_preview(uuid), public.join_trip(uuid, uuid, text) from public, anon;
 grant execute on function public.invite_preview(uuid), public.join_trip(uuid, uuid, text) to authenticated;
+
+-- 4d. Google share links ----------------------------------------------------
+-- Add place can be filled in from a Google link. Short links only say where they
+-- lead once opened, and Google blocks web pages from doing that, so the database
+-- does it. It only ever contacts Google's own link services.
+create extension if not exists http with schema extensions;
+
+create or replace function public.expand_google_link(link text) returns text
+language plpgsql security definer set search_path = ''
+as $$
+declare next_url text;
+begin
+  for hop in 1..5 loop
+    -- Anything else is where the link leads, so it is returned, not opened.
+    exit when link !~* '^https://(maps\.app\.goo\.gl/|goo\.gl/maps/|share\.google/|g\.co/kgs/|(www\.)?google\.com/share\.google\?)[^[:space:]]+$';
+    -- http_head doesn't follow redirects, so every step is checked above.
+    select h.value into next_url
+      from extensions.http_head(link) r, unnest(r.headers) h
+      where lower(h.field) = 'location' limit 1;
+    if next_url is null then
+      raise exception 'Google didn''t recognize that link. Copy it again from Share in Google Maps.';
+    end if;
+    link := next_url;
+  end loop;
+  return link;
+end $$;
+
+revoke execute on function public.expand_google_link(text) from public, anon;
+grant execute on function public.expand_google_link(text) to authenticated;
 
 -- 5. Storage policies for the `photos` bucket --------------------------------
 -- First create a PUBLIC bucket named `photos` in Dashboard → Storage, then run:

@@ -10,6 +10,7 @@ import type {
 } from '../lib/types'
 import { compareTimes } from '../lib/times'
 import { insertLocation } from './locations'
+import { mapsLink } from '../lib/mapsLink'
 import { SAMPLE_TRIPS } from './sampleData'
 
 type TripRow = Trip & {
@@ -224,7 +225,7 @@ export async function ensureLocation(
     category: item.category ?? 'other',
     latitude: item.latitude,
     longitude: item.longitude,
-    gmaps_url: `https://www.google.com/maps?q=${item.latitude},${item.longitude}`,
+    gmaps_url: mapsLink({ latitude: item.latitude, longitude: item.longitude }),
     website_url: null,
     author_name: authorName,
   })

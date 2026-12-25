@@ -27,8 +27,8 @@ const loadOutlines = () =>
 interface Props {
   /** Everything to pin. */
   places: MappedPlace[]
-  /** What to open on; everything when left out. */
-  focus?: MappedPlace[]
+  /** The latitudes and longitudes to open on. */
+  focus: [lat: number, lng: number][]
   /** The town to outline. */
   town: string | null
   /** The place whose own page this is on. */
@@ -36,7 +36,7 @@ interface Props {
 }
 
 /** A zoomable street map with a photo pin for each place. */
-export default function StreetMap({ places, focus = places, town, current }: Props) {
+export default function StreetMap({ places, focus, town, current }: Props) {
   const [outlines, setOutlines] = useState<Record<string, Outline[]> | null>(null)
 
   useEffect(() => {
@@ -74,22 +74,19 @@ export default function StreetMap({ places, focus = places, town, current }: Pro
           <Polygon positions={outline} pathOptions={{ ...line, weight: 2.5 }} />
         </>
       )}
-      <Focus places={focus} town={town} />
+      <Focus points={focus} town={town} />
       <Pins places={places} current={current} />
     </MapContainer>
   )
 }
 
 /** Moves the map to the chosen places whenever the choice changes. */
-function Focus({ places, town }: { places: MappedPlace[]; town: string | null }) {
+function Focus({ points, town }: { points: [number, number][]; town: string | null }) {
   const map = useMap()
-  const key = `${town} ${places.map((p) => p.id).join(',')}`
+  const key = `${town} ${points.join()}`
   useEffect(() => {
-    if (places.length === 0) return
-    map.fitBounds(L.latLngBounds(places.map((p) => [p.latitude, p.longitude])), {
-      padding: [60, 60],
-      maxZoom: 15,
-    })
+    if (points.length > 0)
+      map.fitBounds(L.latLngBounds(points), { padding: [60, 60], maxZoom: 15 })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, map])
   return null

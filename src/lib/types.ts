@@ -5,6 +5,8 @@ export interface Location {
   category: CategoryId
   latitude: number
   longitude: number
+  /** Street address as typed; missing until setup.sql has added the column. */
+  address?: string | null
   gmaps_url: string | null
   website_url: string | null
   /** The account that wrote this; null on rows from before this was recorded. */

@@ -2,7 +2,7 @@
 
 A family-run travel guide to the best (and worst) places to visit — beaches,
 restaurants, hikes, bars, landmarks and more — with ratings, photos, local
-tips, and a filterable map. (Currently centered on Puerto Rico.)
+tips, and a map of the island. (Currently centered on Puerto Rico.)
 
 - **Locations & reviews**: each place is a **location** that anyone can review.
   Multiple people add their own **posts** (star rating, several photos, notes);
@@ -14,10 +14,12 @@ tips, and a filterable map. (Currently centered on Puerto Rico.)
   by rough time, then tick off and rate what you did. Ratings become reviews, and finished trips go in the
   trip log. Plans are private to the people on them. Any trip can be seen on a map,
   and a finished one can be copied to start a new one.
-- **Map view** with colored pins filterable by type; **list view** sortable by
-  rating, date, or name; **text search** across both.
+- **Island map** split into eight regions: pick a region or town to zoom in, then
+  open a street map with a photo pin for each place. The list below it sorts by
+  region, rating, date or name, and filters by town, type and rating.
 - **Add form** with current-location / address-search / click-on-map pin,
-  multiple photo uploads, and optional Google Maps / website links.
+  multiple photo uploads, and optional Google Maps / website links. Pasting a
+  Google share link fills in the name, type, pin and website where it can.
 - **Public to browse**; anyone with an account can add/review/comment.
 - **100% free** to run: Supabase free tier + GitHub Pages.
 
@@ -133,6 +135,13 @@ https://an4zz.github.io/PR-Blog/
   creates a post linked by `posts.trip_item_id`; a new pin becomes a location
   first. People join with the secret code in `trip_invites`. Plans can be read
   only by members; finishing a trip makes it public.
+- **Google links**: `expand_google_link` in the database opens short links, which
+  browsers can't. The link gives the name plus an address or pin, and
+  OpenStreetMap's free Nominatim search supplies the type and website
+  (`src/data/googlePlace.ts`). No Google API key is used.
+- **Addresses**: suggestions come from Photon. An address it doesn't know can be
+  used as typed; `src/data/typedAddress.ts` then finds the building or street
+  on Nominatim. The address is saved in `locations.address`.
 - **Filtering/search** lives in the URL (`?cat=beach,hike&minRating=4&q=…`), so
   it's shared between the Map and List views and is shareable/bookmarkable.
 - **Photos** are shrunk in the browser (`src/lib/image.ts`: longest side 1920px,

@@ -12,7 +12,13 @@ import { applyFilters, useFilters } from '../hooks/useFilters'
 import { useLocations } from '../hooks/useLocations'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { count, withTown, type MappedPlace } from '../lib/places'
-import { getRegion, getTown, REGIONS, type RegionId } from '../lib/regions'
+import {
+  getRegion,
+  getTown,
+  regionCorners,
+  REGIONS,
+  type RegionId,
+} from '../lib/regions'
 import type { CategoryId, SortKey } from '../lib/types'
 
 const SORT_OPTIONS: { value: SortKey; label: string }[] = [
@@ -134,7 +140,14 @@ export default function Places() {
               <div className="h-[22rem] overflow-hidden border-y-2 border-ink md:h-[32rem] md:rounded-2xl md:border-2">
                 <StreetMap
                   places={matching}
-                  focus={shown.length > 0 ? shown : matching}
+                  focus={
+                    shown.length === 0 && region
+                      ? regionCorners(region)
+                      : (shown.length > 0 ? shown : mapped).map((p) => [
+                          p.latitude,
+                          p.longitude,
+                        ])
+                  }
                   town={town?.name ?? null}
                 />
               </div>
@@ -161,7 +174,11 @@ export default function Places() {
               className={primaryButton}
             >
               <Icon name={street ? 'back' : 'map'} size={19} />
-              {street ? 'Island map' : area ? `Street map of ${area}` : 'Street map'}
+              {street
+                ? 'Island map'
+                : town
+                  ? `Street map of ${town.name}`
+                  : 'Street map'}
             </button>
           </div>
         </div>

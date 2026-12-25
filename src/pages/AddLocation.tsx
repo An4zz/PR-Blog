@@ -1,6 +1,5 @@
 import { useParams } from 'react-router-dom'
 import LocationForm from '../components/LocationForm'
-import TileStrip from '../components/TileStrip'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { useLocations } from '../hooks/useLocations'
 
@@ -12,9 +11,7 @@ export default function AddLocation() {
   const existing = id ? locations.find((l) => l.id === id) : undefined
 
   return (
-    <>
-      <TileStrip />
-      <LocationForm existing={existing} />
-    </>
+    // Keyed so that a refreshed edit page fills in once the place has loaded.
+    <LocationForm key={existing?.id} existing={existing} />
   )
 }

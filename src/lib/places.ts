@@ -1,5 +1,6 @@
 import { getCategory } from '../data/categories'
 import { distanceMeters } from './geo'
+import { mapsLink } from './mapsLink'
 import { townAt, type Town } from './regions'
 import type { LocationWithStats } from './types'
 
@@ -27,10 +28,7 @@ export function placeKind(place: MappedPlace): string {
 }
 
 export function directionsUrl(place: LocationWithStats): string {
-  return (
-    place.gmaps_url ||
-    `https://www.google.com/maps?q=${place.latitude},${place.longitude}`
-  )
+  return place.gmaps_url || mapsLink(place)
 }
 
 /** The closest other places, nearest first, with the distance in miles. */

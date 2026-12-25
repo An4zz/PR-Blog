@@ -53,6 +53,18 @@ export function project(lat: number, lng: number): Point {
   ]
 }
 
+/** The corners of a region, as latitude and longitude. */
+export function regionCorners({ box }: Region): Point[] {
+  const [left, top, right, bottom] = box
+  return [
+    [left, top],
+    [right, bottom],
+  ].map(([x, y]) => [
+    NORTH_EDGE - y / UNITS_PER_DEGREE,
+    WEST_EDGE + x / (UNITS_PER_DEGREE * SQUEEZE),
+  ])
+}
+
 /** Each town's outlines as points, read back from its drawn path. */
 const RINGS: [Town, Point[][]][] = TOWNS.map((town) => [
   town,

@@ -6,15 +6,29 @@ export interface PlaceResult {
   name: string
   /** Name with street, city and so on, to tell results apart. */
   label: string
+  /** Street, town and postcode, without the place's name. */
+  address: string
   lat: number
   lng: number
+}
+
+/** House number and street, e.g. "78 Caleta de San Juan". */
+function streetOf(props: Record<string, unknown>): string {
+  return [props.housenumber, props.street].filter(Boolean).join(' ')
+}
+
+function addressFor(props: Record<string, unknown>): string {
+  const state = [props.state, props.postcode].filter(Boolean).join(' ')
+  // A street's own result has its name but no street.
+  const street = streetOf(props) || (props.type === 'street' && props.name)
+  return [street, props.city ?? props.county, state].filter(Boolean).join(', ')
 }
 
 /** Build a readable label from a Photon GeoJSON feature's properties. */
 function labelFor(props: Record<string, unknown>): string {
   const parts = [
     props.name,
-    props.street,
+    streetOf(props),
     props.city ?? props.county,
     props.state,
     props.country,
@@ -40,6 +54,7 @@ async function searchPlaces(q: string, signal: AbortSignal): Promise<PlaceResult
     return {
       name: label.split(',')[0],
       label,
+      address: addressFor(f.properties),
       lng: f.geometry.coordinates[0],
       lat: f.geometry.coordinates[1],
     }

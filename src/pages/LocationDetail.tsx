@@ -46,7 +46,6 @@ export default function LocationDetail() {
       t.status === 'finished' && t.items.some((i) => i.done && i.location_id === id)
   )
   usePageTitle(place?.name ?? 'Place')
-  const here = useMemo(() => (place ? [place] : []), [place])
 
   if (!place) {
     return (
@@ -118,12 +117,15 @@ export default function LocationDetail() {
               <h1 className="animate-rise text-[2.4rem] md:text-[3.5rem]">
                 {place.name}
               </h1>
-              <p className={`mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 md:text-lg md:[&_*]:text-ink ${
+              <p
+                className={`mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 md:text-lg md:[&_*]:text-ink ${
                   place.photos.length > 0 ? '' : '[&_*]:text-ink'
-                }`}>
+                }`}
+              >
                 <span>{placeKind(place)}</span>
                 <Score average={place.avgRating} reviews={place.postCount} />
               </p>
+              {place.address && <p className="mt-1 break-words">{place.address}</p>}
             </div>
             <div className="flex w-full flex-wrap gap-2.5 *:flex-1 md:w-auto md:*:flex-none">
               <a
@@ -245,7 +247,7 @@ export default function LocationDetail() {
               <div className="h-80 overflow-hidden rounded-2xl border-2 border-ink">
                 <StreetMap
                   places={places}
-                  focus={here}
+                  focus={[[place.latitude, place.longitude]]}
                   town={town?.name ?? null}
                   current={place.id}
                 />
