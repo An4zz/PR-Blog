@@ -16,6 +16,7 @@ import { useAuth } from '../context/AuthContext'
 import { findDuplicates } from '../lib/geo'
 import { friendlyError } from '../lib/errors'
 import { mapsLink } from '../lib/mapsLink'
+import { plain } from '../lib/names'
 import type { CategoryId, Location, NewLocation } from '../lib/types'
 
 /** Whether a saved Google Maps link was made from the pin or address. */
@@ -30,6 +31,7 @@ export default function LocationForm({ existing }: { existing?: Location }) {
   const isEdit = Boolean(existing)
 
   const [name, setName] = useState(existing?.name ?? '')
+  const [nickname, setNickname] = useState(existing?.nickname ?? '')
   const [category, setCategory] = useState<CategoryId>(existing?.category ?? 'beach')
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(
     existing ? { lat: existing.latitude, lng: existing.longitude } : null
@@ -49,7 +51,8 @@ export default function LocationForm({ existing }: { existing?: Location }) {
   )
 
   const [address, setAddress] = useState(existing?.address ?? '')
-  // The website the last Google link filled in.
+  // What the last Google link filled in.
+  const filledName = useRef('')
   const filledWebsite = useRef('')
 
   // First review (create mode only).
@@ -63,15 +66,26 @@ export default function LocationForm({ existing }: { existing?: Location }) {
 
   // Duplicate suggestions: existing locations that are nearby or name-match.
   const duplicates = useMemo(
-    () => (isEdit ? [] : findDuplicates(locations, name, coords)),
-    [isEdit, locations, coords, name]
+    () => (isEdit ? [] : findDuplicates(locations, [name, nickname], coords)),
+    [isEdit, locations, coords, name, nickname]
   )
 
   function fillFromGoogle(place: GooglePlace) {
-    if (place.name) setName(place.name)
+    if (place.name) {
+      // A name typed before pasting is the family's own, so keep it as well.
+      const typed = name.trim()
+      const isOwn = typed && name !== filledName.current && plain(typed) !== plain(place.name)
+      if (isOwn && !nickname.trim()) setNickname(typed)
+      // With both names typed in already, leave them alone.
+      if (!isOwn || !nickname.trim()) {
+        setName(place.name)
+        filledName.current = place.name
+      }
+    }
     if (place.category) setCategory(place.category)
-    setCoords(place.coords)
-    setAddress(place.address ?? '')
+    // When editing, don't lose a pin or address that the link doesn't have.
+    if (place.coords || !isEdit) setCoords(place.coords)
+    if (place.address || !isEdit) setAddress(place.address ?? '')
     setGmaps(place.url)
     // Clear the last link's website, but keep one that was typed in.
     if (place.website || website === filledWebsite.current) {
@@ -95,7 +109,10 @@ export default function LocationForm({ existing }: { existing?: Location }) {
         latitude: coords.lat,
         longitude: coords.lng,
         website_url: website.trim() || null,
-        // Left out when there is none, so saving works before the column exists.
+        // Left out when there is none, so saving works before the columns exist.
+        ...((nickname.trim() || existing?.nickname) && {
+          nickname: nickname.trim() || null,
+        }),
         ...((address.trim() || existing?.address) && {
           address: address.trim() || null,
         }),
@@ -142,7 +159,7 @@ export default function LocationForm({ existing }: { existing?: Location }) {
         onSubmit={handleSubmit}
         className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 pb-12 pt-6"
       >
-        {!isEdit && <GoogleLinkFill onFill={fillFromGoogle} />}
+        <GoogleLinkFill knownAs={name} onFill={fillFromGoogle} />
 
         <label className="flex flex-col gap-1">
           <span className="text-sm font-medium text-slate-700">Name *</span>
@@ -150,6 +167,16 @@ export default function LocationForm({ existing }: { existing?: Location }) {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="e.g. Flamenco Beach"
+            className={field}
+          />
+        </label>
+
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-medium text-slate-700">What we call it</span>
+          <input
+            value={nickname}
+            onChange={(e) => setNickname(e.target.value)}
+            placeholder="Optional, e.g. The chicken place"
             className={field}
           />
         </label>
@@ -169,7 +196,8 @@ export default function LocationForm({ existing }: { existing?: Location }) {
                     className="inline-flex min-h-11 items-center gap-2 font-bold underline"
                   >
                     <Icon name={l.category} size={20} />
-                    {l.name} ({getCategory(l.category).label})
+                    {l.name}
+                    {l.nickname && `, “${l.nickname}”`} ({getCategory(l.category).label})
                   </Link>
                 </li>
               ))}

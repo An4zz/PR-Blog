@@ -290,7 +290,7 @@ function WrapUpItem({
   )
   const duplicates =
     !place && item.latitude !== null && item.longitude !== null
-      ? findDuplicates(locations, item.name, {
+      ? findDuplicates(locations, [item.name], {
           lat: item.latitude,
           lng: item.longitude,
         })

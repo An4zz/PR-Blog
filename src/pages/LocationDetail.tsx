@@ -117,6 +117,11 @@ export default function LocationDetail() {
               <h1 className="animate-rise text-[2.4rem] md:text-[3.5rem]">
                 {place.name}
               </h1>
+              {place.nickname && (
+                <p className="mt-2 break-words text-lg font-bold md:text-xl">
+                  We call it “{place.nickname}”
+                </p>
+              )}
               <p
                 className={`mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 md:text-lg md:[&_*]:text-ink ${
                   place.photos.length > 0 ? '' : '[&_*]:text-ink'

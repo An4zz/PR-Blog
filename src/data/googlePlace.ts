@@ -1,6 +1,7 @@
 import { distanceMeters } from '../lib/geo'
 import { findUrl, isShortLink, parseGoogleLink } from '../lib/googleLink'
-import { guessType, plain } from '../lib/placeType'
+import { guessType } from '../lib/placeType'
+import { plain } from '../lib/names'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import type { CategoryId } from '../lib/types'
 
@@ -193,8 +194,12 @@ async function expand(url: string): Promise<string> {
 /**
  * Work out a place's details from a pasted Google link. The link gives the name
  * and either the address or the pin; OpenStreetMap fills in the rest for free.
+ * `knownAs` is what the person calls it, tried when Google's name finds nothing.
  */
-export async function lookUpGooglePlace(pasted: string): Promise<GooglePlace> {
+export async function lookUpGooglePlace(
+  pasted: string,
+  knownAs = ''
+): Promise<GooglePlace> {
   const url = findUrl(pasted)
   if (!url) throw new Error('That doesn’t look like a link. Copy it from Share in Google Maps.')
 
@@ -212,14 +217,19 @@ export async function lookUpGooglePlace(pasted: string): Promise<GooglePlace> {
     const area = !pin && link.address ? await locateAddress(link.address) : null
     // Without a house number it could be anywhere along a long road.
     if (area?.exact && /^\d/.test(link.address ?? '')) street = area.point
+    const near = pin ?? area?.point ?? null
+    const radius = pin ? 1000 : area?.exact ? 2000 : 15_000
     if (name) {
-      const near = pin ?? area?.point ?? null
-      match = await findByName(name, near, pin ? 1000 : area?.exact ? 2000 : 15_000, link.isStay)
+      match = await findByName(name, near, radius, link.isStay)
       // Rural addresses are vague, so settle for the only one on the island.
       if (!match && area && !street) {
         match = await findByName(name, null, 0, link.isStay)
         guessed = match !== null
       }
+    }
+    // Only close by: a family name could be the real name of somewhere else.
+    if (!match && near && knownAs && plain(knownAs) !== plain(name ?? '')) {
+      match = await findByName(knownAs, near, Math.min(radius, 2000), link.isStay)
     }
   } catch {
     // The lookup is a bonus: keep what the link itself said.
