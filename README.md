@@ -14,13 +14,12 @@ tips, and a map of the island. (Currently centered on Puerto Rico.)
   by rough time, then tick off and rate what you did. Ratings become reviews, and finished trips go in the
   trip log. Plans are private to the people on them. Any trip can be seen on a map,
   and a finished one can be copied to start a new one.
-- **Island map** split into eight regions: pick a region or town to zoom in, then
+- **Island map** split into nine regions: pick a region or town to zoom in, then
   open a street map with a photo pin for each place. "Show on map" in the list
   below jumps to a place's pin. The list sorts by
   region, rating, date or name, and filters by town, type and rating.
-- **San Juan map** drawn by neighborhood, from Old San Juan to Ocean Park: pick one
-  for its streets, or use the Neighborhood menu. Isla Verde and Río Piedras are
-  areas of their own next to it.
+- **San Juan map** drawn by neighborhood, from Old San Juan to Isla Verde: pick one
+  for its streets, or use the Neighborhood menu.
 - **Add form** with current-location / address-search / click-on-map pin,
   multiple photo uploads (drag them in on a computer), and optional Google Maps / website links. Pasting a
   Google share link fills in the name, type, pin and website where it can.

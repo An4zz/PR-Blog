@@ -4,14 +4,19 @@ import sanJuan from '../data/sanJuan.json'
 // Shapes come from src/data/puertoRico.json: Puerto Rico's 78 towns
 // (municipalities) from Overture Maps, © OpenStreetMap contributors (ODbL),
 // simplified and flattened onto a map 1000 units wide. Regions follow the Puerto
-// Rico Tourism Company, with Vieques and Culebra as regions of their own.
-//
-// Two parts of towns count as towns here, since nobody plans a trip by the official
-// line: Isla Verde (in Carolina), and Río Piedras, which is San Juan south of the
-// Martín Peña channel and was a town of its own until 1951.
+// Rico Tourism Company, with San Juan, Vieques and Culebra as regions of their own.
+// San Juan takes in Isla Verde, which is officially in Carolina.
 
 export type RegionId =
-  'metro' | 'north' | 'west' | 'east' | 'south' | 'central' | 'vieques' | 'culebra'
+  | 'sanjuan'
+  | 'metro'
+  | 'north'
+  | 'west'
+  | 'east'
+  | 'south'
+  | 'central'
+  | 'vieques'
+  | 'culebra'
 
 export interface Region {
   id: RegionId
@@ -144,9 +149,7 @@ export interface TownMap {
   /** The part to show, as its middle and top, then its width on a phone and a desktop. */
   view: { x: number; y: number; phone: number; desktop: number }
   hoods: Hood[]
-  /** Towns right next to it that can be picked from its map too. */
-  next: Hood[]
-  /** The rest of the land around it. */
+  /** The land next to it. */
   around: string
 }
 
@@ -163,6 +166,10 @@ const HOOD_OUTLINES = Object.fromEntries(
 
 export const getTownMap = (town: string | null | undefined): TownMap | undefined =>
   TOWN_MAPS[town ?? '']
+
+/** The town that stands in for its whole region, so that picking one picks both. */
+export const mainTown = (region: Region | undefined): Town | undefined =>
+  TOWNS.find((t) => t.region === region?.id && getTownMap(t.name))
 
 /** The part of town a place is in; null in towns without a map of their own. */
 export const hoodAt = (town: Town | null, lat: number, lng: number): Hood | null =>

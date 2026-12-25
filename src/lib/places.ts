@@ -25,10 +25,11 @@ export function count(n: number, noun: string): string {
   return `${n} ${noun}${n === 1 ? '' : 's'}`
 }
 
-/** "Beach in Manatí", or "Stay and Restaurant in Fajardo". */
+/** "Beach in Manatí", or "Stay and Restaurant in Condado" in towns with a map. */
 export function placeKind(place: MappedPlace): string {
   const label = typeLabel(place)
-  return place.town ? `${label} in ${place.town.name}` : label
+  const area = place.hood ?? place.town
+  return area ? `${label} in ${area.name}` : label
 }
 
 export function directionsUrl(place: LocationWithStats): string {

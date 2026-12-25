@@ -195,10 +195,9 @@ export default function IslandMap({
   const allPins = useMemo(
     () =>
       townMap
-        ? areaPins(places, (p) =>
-            p.town?.name === townName
-              ? p.hood
-              : (townMap.next.find((t) => t.name === p.town?.name) ?? null)
+        ? areaPins(
+            places.filter((p) => p.town?.name === townName),
+            (p) => p.hood
           )
         : areaPins(places, (p) => p.town),
     [places, townMap, townName]
@@ -214,7 +213,6 @@ export default function IslandMap({
   const hotTown = getTown(
     hover?.town?.name ?? pointedAt.town ?? (pointedAt.region ? null : townName)
   )
-  const hotHood = hover ? (hover.hood ?? hover.town)?.name : pointedAt.hood
   const hotRegion = getRegion(hotTown?.region ?? pointedAt.region ?? regionId)
 
   const at = (x: number, y: number) => ({
@@ -231,6 +229,8 @@ export default function IslandMap({
   /** Which side of its pin a name fits on. */
   const nameSide = (p: Pin, name: string): 'above' | 'below' | null => {
     if (phone && !region) return null
+    // San Juan's name is already on the map as a region.
+    if (!region && REGIONS.some((r) => r.name === name)) return null
     const x = (p.x - vx) * scale
     const y = (p.y - vy) * scale
     const width = name.length * (phone ? 7 : 8) + 14
@@ -265,7 +265,7 @@ export default function IslandMap({
           <Hoods
             map={townMap}
             busy={busy}
-            hot={hotHood}
+            hot={hover ? hover.hood?.name : pointedAt.hood}
             width={vw}
             onPick={onHood}
             onPoint={(name) => setPointedAt({ hood: name })}
@@ -347,10 +347,7 @@ export default function IslandMap({
 
       <div aria-hidden className="pointer-events-none absolute inset-0">
         {region
-          ? (townMap
-              ? [...townMap.hoods, ...townMap.next]
-              : TOWNS.filter((t) => t.region === region.id)
-            )
+          ? (townMap ? townMap.hoods : TOWNS.filter((t) => t.region === region.id))
               .filter((t) => !busy.has(t.name))
               .map((t) => {
                 const { text, x, y } = labelOf(t)
@@ -372,10 +369,12 @@ export default function IslandMap({
               return (
                 <span
                   key={r.id}
-                  className="absolute -translate-1/2 whitespace-nowrap font-display leading-none"
+                  // Two words stack on narrow land, but there's room for one line at sea.
+                  className={`absolute -translate-1/2 text-center font-display leading-none ${
+                    r.id === 'sanjuan' ? 'whitespace-nowrap' : 'w-min'
+                  }`}
                   style={{
-                    // Kept off the edge of a phone screen.
-                    ...at(phone && r.id === 'culebra' ? 905 : r.x, r.y),
+                    ...at((phone && PHONE_LABEL_X[r.id]) || r.x, r.y),
                     textShadow: HALO,
                     fontSize: phone
                       ? small
@@ -391,7 +390,9 @@ export default function IslandMap({
       </div>
 
       {shownPins.map((p, i) => {
-        const hot = p.names.includes((townMap ? hotHood : hotTown?.name) ?? '')
+        const hot = p.names.includes(
+          (townMap ? (hover?.hood?.name ?? pointedAt.hood) : hotTown?.name) ?? ''
+        )
         return (
           <button
             key={p.area.name}
@@ -428,6 +429,9 @@ export default function IslandMap({
   )
 }
 
+/** Names moved clear of the screen's edge and of San Juan's pin. */
+const PHONE_LABEL_X: Partial<Record<RegionId, number>> = { culebra: 905, sanjuan: 702 }
+
 const HALO = '0 0 3px #fff, 0 0 3px #fff, 0 0 5px #fff'
 
 /** The island towns' names go beside their shapes, which are too small for them. */
@@ -455,9 +459,8 @@ function Hoods({
   onPick: (name: string) => void
   onPoint: (name: string) => void
 }) {
-  const areas = [...map.next, ...map.hoods]
-  const land = map.around + areas.map((h) => h.d).join('')
-  const hotHood = areas.find((h) => h.name === hot)
+  const land = map.around + map.hoods.map((h) => h.d).join('')
+  const hotHood = map.hoods.find((h) => h.name === hot)
   return (
     <g strokeLinejoin="round">
       <g className="pointer-events-none">
@@ -474,7 +477,7 @@ function Hoods({
           vectorEffect="non-scaling-stroke"
         />
       </g>
-      {areas.map((h) => (
+      {map.hoods.map((h) => (
         <path
           key={h.name}
           d={h.d}
