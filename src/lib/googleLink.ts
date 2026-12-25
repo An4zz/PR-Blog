@@ -5,8 +5,11 @@ export interface GoogleLink {
   address: string | null
   /** The place's own pin. Desktop links have one, phone share links don't. */
   pin: { lat: number; lng: number } | null
-  /** Google adds a number of guests to links for places you can book a stay at. */
-  isStay: boolean
+  /**
+   * Whether you can book a stay there: Google adds a number of guests to those
+   * links. Null for links too short to say.
+   */
+  isStay: boolean | null
 }
 
 const COORDS = /^\s*(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)\s*$/
@@ -68,7 +71,7 @@ export function parseGoogleLink(link: string): GoogleLink | null {
   const at = marked ?? typed
   const pin = at ? { lat: Number(at[1]), lng: Number(at[2]) } : null
 
-  const isStay = /!5m\d+!4m\d+!1i\d/.test(link)
+  const isStay = marked && /!5m\d+!4m\d+!1i\d/.test(link)
 
   // A dropped pin has coordinates, such as 18°28'01.9"N 66°07'02.7"W, for a name.
   const hasName = text && !typed && !/^\d+°/.test(text) && !text.startsWith('place_id:')
