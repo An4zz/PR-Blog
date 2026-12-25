@@ -10,9 +10,10 @@ tips, and a map of the island. (Currently centered on Puerto Rico.)
 - **Discussion threads** on both locations and individual posts.
 - **Duplicate detection**: adding a place near/like an existing one suggests
   joining it instead of creating a duplicate.
-- **Trips**: plan together with a shared ideas list and a card per day, sorted
-  by rough time, then tick off and rate what you did. Ratings become reviews, and finished trips go in the
-  trip log. Plans are private to the people on them. Any trip can be seen on a map,
+- **Trips**: plan together with a shared ideas list and a card per day,
+  sorted by rough time. Drag items between days, or use the menu on each one. Then
+  tick off and rate what you did. Ratings become reviews, and finished trips go in
+  the trip log. Plans are private to the people on them. Any trip can be seen on a map,
   and a finished one can be copied to start a new one.
 - **Island map** split into eight regions: pick a region or town to zoom in, then
   open a street map with a photo pin for each place. "Show on map" in the list
