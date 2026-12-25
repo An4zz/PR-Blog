@@ -1,3 +1,4 @@
+import { plain } from './names'
 import type { CategoryId } from './types'
 
 /** OpenStreetMap tags for each type of place, checked in order. */
@@ -23,11 +24,6 @@ const NAME_RULES: [CategoryId, RegExp][] = [
   ['activity', /\b(tours?|rentals?|snorkel(ing)?|scuba|diving|surf|kayak|zipline|adventures?)\b/],
   ['shop', /\b(shop|store|tienda|market|mercado|mall|outlets?)\b/],
 ]
-
-/** Lower case without accents, so "Raíces" and "raices" compare as equal. */
-export function plain(text: string): string {
-  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-}
 
 /** The type of place its map tags (`key=value`) or name point to, if any. */
 export function guessType(tags: string[], name: string): CategoryId | null {

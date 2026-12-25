@@ -1,3 +1,4 @@
+import { isCalled } from './names'
 import type { LocationWithStats } from './types'
 
 /** Great-circle distance between two lat/lng points, in meters. */
@@ -23,17 +24,18 @@ const DUPLICATE_RADIUS_M = 200
 /** Places already on the blog that a new one might be: nearby or name-match. */
 export function findDuplicates(
   locations: LocationWithStats[],
-  name: string,
+  /** Everything the new place is called. */
+  names: string[],
   coords: { lat: number; lng: number } | null
 ): LocationWithStats[] {
-  const needle = name.trim().toLowerCase()
+  const needles = names.filter((n) => n.trim().length >= 3)
   return locations
     .filter((l) => {
       const near =
         coords &&
         distanceMeters(coords, { lat: l.latitude, lng: l.longitude }) <
           DUPLICATE_RADIUS_M
-      const nameMatch = needle.length >= 3 && l.name.toLowerCase().includes(needle)
+      const nameMatch = needles.some((n) => isCalled(l, n))
       return near || nameMatch
     })
     .slice(0, 5)

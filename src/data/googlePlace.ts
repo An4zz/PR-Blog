@@ -1,6 +1,7 @@
 import { distanceMeters } from '../lib/geo'
 import { findUrl, isShortLink, parseGoogleLink } from '../lib/googleLink'
-import { guessType, plain } from '../lib/placeType'
+import { guessType } from '../lib/placeType'
+import { plain } from '../lib/names'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import type { CategoryId } from '../lib/types'
 
@@ -71,17 +72,42 @@ const COMMON_WORDS = new Set(
   'the a and la el los las de del y at in restaurant restaurante bar grill cafe beach playa balneario hotel puerto rico pr'.split(' ')
 )
 
+/** Words that say what a place is, not which one it is. */
+const KIND_WORDS = new Set(
+  'inn resort hostel guest house villa villas tavern pub lounge bakery coffee shop pizza pizzeria kitchen cocina company co tours surf spa'.split(' ')
+)
+
+const allWords = (text: string): string[] => plain(text).match(/[a-z0-9]+/g) ?? []
+
 function keyWords(name: string): string[] {
-  const words = plain(name).match(/[a-z0-9]+/g) ?? []
+  const words = allWords(name)
   const telling = words.filter((w) => !COMMON_WORDS.has(w))
   return telling.length ? telling : words
 }
 
-/** Whether one name's telling words are all in the other. */
-function sameName(a: string, b: string): boolean {
-  const [short, long] = [keyWords(a), keyWords(b)].sort((x, y) => x.length - y.length)
+/** Whether one list of words is all in the other. */
+function overlaps(a: string[], b: string[]): boolean {
+  const [short, long] = a.length < b.length ? [a, b] : [b, a]
   return short.length > 0 && short.every((w) => long.includes(w))
 }
+
+/** The name's telling words, without the town that Google names often end with. */
+function withoutTown(name: string, place: OsmPlace): string[] {
+  const { city, town, village, municipality, county } = place.address ?? {}
+  const townWords = allWords([city, town, village, municipality, county].join(' '))
+  return keyWords(name).filter((w) => !townWords.includes(w))
+}
+
+/** Whether a search result goes by the name in the link. */
+function isNamed(place: OsmPlace, name: string): boolean {
+  const words = keyWords(place.name)
+  if (overlaps(keyWords(name), words)) return true
+  // "Tamboo Rincon" is Tamboo, but "Rincon Inn" isn't just any inn in Rincón.
+  const rest = withoutTown(name, place)
+  return rest.some((w) => !KIND_WORDS.has(w)) && overlaps(rest, words)
+}
+
+const isStay = (p: OsmPlace) => guessType([`${p.category}=${p.type}`], '') === 'hotel'
 
 /** Find an address on the map, dropping its first parts until one is known. */
 async function locateAddress(
@@ -108,7 +134,8 @@ async function locateAddress(
 async function findByName(
   name: string,
   near: Point | null,
-  radius: number
+  radius: number,
+  stay: boolean
 ): Promise<OsmPlace | null> {
   const deg = radius / 100_000
   const viewbox = near
@@ -121,14 +148,16 @@ async function findByName(
   for (const q of queries) {
     const found = (await searchOsm({ q, viewbox, bounded: '1' })).filter(
       (p) =>
-        sameName(p.name, name) &&
+        isNamed(p, name) &&
         !(p.category === 'highway' && !/^(path|footway|track|steps)$/.test(p.type)) &&
         !/^(parking|bus_stop)$/.test(p.type)
     )
     if (!found.length) continue
     if (near) {
       const distance = (p: OsmPlace) => distanceMeters(near, pointOf(p))
-      return found.sort((a, b) => distance(a) - distance(b))[0]
+      // A hotel and its bar can share a name and a spot.
+      const stays = stay ? found.filter(isStay) : []
+      return (stays.length ? stays : found).sort((a, b) => distance(a) - distance(b))[0]
     }
     // Nothing says which one is meant if the matches are in different areas.
     const first = pointOf(found[0])
@@ -165,8 +194,12 @@ async function expand(url: string): Promise<string> {
 /**
  * Work out a place's details from a pasted Google link. The link gives the name
  * and either the address or the pin; OpenStreetMap fills in the rest for free.
+ * `knownAs` is what the person calls it, tried when Google's name finds nothing.
  */
-export async function lookUpGooglePlace(pasted: string): Promise<GooglePlace> {
+export async function lookUpGooglePlace(
+  pasted: string,
+  knownAs = ''
+): Promise<GooglePlace> {
   const url = findUrl(pasted)
   if (!url) throw new Error('That doesn’t look like a link. Copy it from Share in Google Maps.')
 
@@ -184,14 +217,19 @@ export async function lookUpGooglePlace(pasted: string): Promise<GooglePlace> {
     const area = !pin && link.address ? await locateAddress(link.address) : null
     // Without a house number it could be anywhere along a long road.
     if (area?.exact && /^\d/.test(link.address ?? '')) street = area.point
+    const near = pin ?? area?.point ?? null
+    const radius = pin ? 1000 : area?.exact ? 2000 : 15_000
     if (name) {
-      const near = pin ?? area?.point ?? null
-      match = await findByName(name, near, pin ? 1000 : area?.exact ? 2000 : 15_000)
+      match = await findByName(name, near, radius, link.isStay)
       // Rural addresses are vague, so settle for the only one on the island.
       if (!match && area && !street) {
-        match = await findByName(name, null, 0)
+        match = await findByName(name, null, 0, link.isStay)
         guessed = match !== null
       }
+    }
+    // Only close by: a family name could be the real name of somewhere else.
+    if (!match && near && knownAs && plain(knownAs) !== plain(name ?? '')) {
+      match = await findByName(knownAs, near, Math.min(radius, 2000), link.isStay)
     }
   } catch {
     // The lookup is a bonus: keep what the link itself said.
@@ -207,7 +245,9 @@ export async function lookUpGooglePlace(pasted: string): Promise<GooglePlace> {
   return {
     url,
     name,
-    category: guessType(tags.slice(0, 1), '') ?? guessType(tags, name ?? ''),
+    category: link.isStay
+      ? 'hotel'
+      : guessType(tags.slice(0, 1), '') ?? guessType(tags, name ?? ''),
     address: link.address ?? addressOf(match),
     coords: pin ?? (match ? pointOf(match) : street),
     approximate: !pin && (match ? guessed : street !== null),

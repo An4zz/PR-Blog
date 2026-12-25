@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import Avatar from './Avatar'
 import { fetchComments, insertComment, deleteComment } from '../data/comments'
 import { field, secondaryButton, sectionTitle } from './tripStyles'
+import { useProfiles } from '../hooks/useProfiles'
 import { useAuth } from '../context/AuthContext'
 import { canEdit } from '../lib/permissions'
 import type { Comment } from '../lib/types'
@@ -17,7 +19,8 @@ export default function CommentThread({
   target: Target
   compact?: boolean
 }) {
-  const { session, user, viewer } = useAuth()
+  const { session, viewer, displayName } = useAuth()
+  const { withName } = useProfiles()
   const [comments, setComments] = useState<Comment[]>([])
   const [loading, setLoading] = useState(true)
   const [body, setBody] = useState('')
@@ -42,13 +45,11 @@ export default function CommentThread({
     if (!body.trim()) return
     setBusy(true)
     try {
-      const authorName =
-        (user?.user_metadata?.name as string | undefined) ?? 'Anonymous'
       const created = await insertComment({
         location_id: 'locationId' in target ? target.locationId : null,
         post_id: 'postId' in target ? target.postId : null,
         body: body.trim(),
-        author_name: authorName,
+        author_name: displayName,
       })
       setComments((prev) => [...prev, created])
       setBody('')
@@ -82,10 +83,17 @@ export default function CommentThread({
         <p className="text-soft">No comments yet.</p>
       ) : (
         <ul className="flex flex-col gap-2">
-          {comments.map((c) => (
+          {comments.map(withName).map((c) => (
             <li key={c.id} className="border-l-4 border-sun py-0.5 pl-3">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="font-bold">{c.author_name}</span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex min-w-0 items-center gap-2 font-bold">
+                  <Avatar
+                    userId={c.user_id}
+                    name={c.author_name}
+                    className="h-8 w-8 text-sm"
+                  />
+                  {c.author_name}
+                </span>
                 <span className="text-sm text-soft">
                   {new Date(c.created_at).toLocaleDateString()}
                 </span>

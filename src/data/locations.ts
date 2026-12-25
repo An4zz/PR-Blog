@@ -13,11 +13,17 @@ export function withStats(location: Location, posts: Post[]): LocationWithStats 
     posts.length === 0
       ? 0
       : posts.reduce((sum, p) => sum + p.rating, 0) / posts.length
+  const prices = posts.flatMap((p) => p.price ?? [])
   return {
     ...location,
     posts: [...posts].sort((a, b) => b.created_at.localeCompare(a.created_at)),
     avgRating: Math.round(avg * 10) / 10,
     postCount: posts.length,
+    price:
+      prices.length > 0
+        ? Math.round(prices.reduce((sum, p) => sum + p, 0) / prices.length)
+        : (location.price_guide ?? null),
+    priceCount: prices.length,
     photos: posts.flatMap((p) => p.photo_urls),
   }
 }

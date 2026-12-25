@@ -23,6 +23,22 @@ async function decode(file: File): Promise<HTMLImageElement> {
   }
 }
 
+/** A photo as a canvas just big enough to crop a profile picture from. */
+export async function loadForCrop(file: File): Promise<HTMLCanvasElement> {
+  const img = await decode(file)
+  const scale = Math.min(1, 1200 / Math.min(img.naturalWidth, img.naturalHeight))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(img.naturalWidth * scale))
+  canvas.height = Math.max(1, Math.round(img.naturalHeight * scale))
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error(`Couldn’t open “${file.name}”. Please try again.`)
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+  return canvas
+}
+
 /** Shrink a photo to a web-sized JPEG. Re-encoding also drops metadata such as
  *  GPS coordinates. GIFs are returned untouched to keep their animation. */
 export async function shrinkPhoto(file: File): Promise<File> {

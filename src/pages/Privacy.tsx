@@ -15,7 +15,9 @@ export default function Privacy() {
       <h2>What is public</h2>
       <p>
         Anyone on the internet can see the places, reviews, ratings, comments
-        and photos posted here, along with the display name and date on each.
+        and photos posted here, along with the display name, profile picture and
+        date on each. The name and picture on your profile are public even if
+        you haven’t posted.
         They can also see finished trips: the title, dates, names of the people
         who went, notes and what the group did each day.
       </p>
@@ -41,7 +43,8 @@ export default function Privacy() {
         <li>
           <strong>If you create an account:</strong> your email address, display
           name and a scrambled (hashed) password. Your email is used for your
-          account and isn’t shown on the site.
+          account and isn’t shown on the site. If you set a profile picture, we
+          store that photo or icon too.
         </li>
         <li>
           <strong>If you post:</strong> what you write, the photos you add,
@@ -117,7 +120,8 @@ export default function Privacy() {
       <h2>Changing or deleting your information</h2>
       <p>
         While logged in, you can edit or delete your own reviews and delete your
-        own comments. The person who runs the site can also edit or remove
+        own comments. On your profile you can change your name and picture;
+        replacing or removing a profile photo deletes the old file. The person who runs the site can also edit or remove
         anything posted here.
         Deleting a review doesn’t yet delete its photo files, and deleting an
         account doesn’t remove its posts or trips. To have either removed, or to see,
