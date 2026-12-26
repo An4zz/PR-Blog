@@ -11,7 +11,7 @@ export default function Footer() {
       <TileStrip />
       <footer className="bg-ink text-white">
         <div className="mx-auto flex w-full max-w-[77.5rem] flex-wrap items-center justify-between gap-x-8 gap-y-2 px-4 py-5 md:px-6">
-          <span className="font-display text-2xl">Vaya Conmigo</span>
+          <span className="font-display text-2xl">Vente Conmigo</span>
           <nav
             aria-label="Site information"
             className="flex flex-wrap items-center gap-x-6 gap-y-1"
