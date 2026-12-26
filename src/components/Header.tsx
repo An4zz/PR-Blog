@@ -25,7 +25,7 @@ export default function Header() {
           to="/"
           className="inline-flex min-h-11 items-center font-display text-2xl leading-none min-[360px]:text-3xl md:text-[2.1rem]"
         >
-          Vaya Conmigo
+          Ven Conmigo
         </Link>
 
         <div className="flex items-center gap-1 lg:gap-3">
