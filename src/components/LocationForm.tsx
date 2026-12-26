@@ -10,10 +10,11 @@ import RatingStars from './RatingStars'
 import TypePicker from './TypePicker'
 import { field, primaryButton, secondaryButton, sectionTitle } from './tripStyles'
 import { typeLabel, typesOf } from '../data/categories'
-import { insertLocation, updateLocation } from '../data/locations'
+import { deleteLocation, insertLocation, updateLocation } from '../data/locations'
 import type { GooglePlace } from '../data/googlePlace'
 import { insertPost, uploadPhotos } from '../data/posts'
 import { useLocations } from '../hooks/useLocations'
+import { useSavedPlaces } from '../hooks/useSavedPlaces'
 import { useAuth } from '../context/AuthContext'
 import { findDuplicates } from '../lib/geo'
 import { friendlyError } from '../lib/errors'
@@ -30,6 +31,7 @@ export default function LocationForm({ existing }: { existing?: Location }) {
   const navigate = useNavigate()
   const { locations, reload } = useLocations()
   const { displayName } = useAuth()
+  const { ready: canSave, setSaved } = useSavedPlaces()
   const isEdit = Boolean(existing)
 
   const [name, setName] = useState(existing?.name ?? '')
@@ -52,6 +54,7 @@ export default function LocationForm({ existing }: { existing?: Location }) {
   const filledWebsite = useRef('')
 
   // First review (create mode only).
+  const [been, setBeen] = useState(true)
   const [rating, setRating] = useState(5)
   const [price, setPrice] = useState<number | null>(null)
   const [notes, setNotes] = useState('')
@@ -134,6 +137,20 @@ export default function LocationForm({ existing }: { existing?: Location }) {
         await updateLocation(existing.id, payload)
         await reload()
         navigate(`/location/${existing.id}`)
+        return
+      }
+
+      if (!been) {
+        const location = await insertLocation(payload)
+        try {
+          await setSaved(location.id, true)
+        } catch (err) {
+          // Don't leave it behind, or trying again adds a second one.
+          await deleteLocation(location.id)
+          throw err
+        }
+        await reload()
+        navigate(`/location/${location.id}`)
         return
       }
 
@@ -255,7 +272,39 @@ export default function LocationForm({ existing }: { existing?: Location }) {
         </div>
 
         {/* First review (create mode only) */}
-        {!isEdit && (
+        {!isEdit && canSave && (
+          <fieldset>
+            <legend className="mb-1 text-sm font-medium text-slate-700">
+              Have you been?
+            </legend>
+            <div className="flex flex-wrap gap-2">
+              {[
+                { value: true, label: 'Yes, I’ll review it' },
+                { value: false, label: 'Not yet, I want to go' },
+              ].map(({ value, label }) => (
+                <label
+                  key={label}
+                  className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-2 border-ink bg-white px-4 font-bold has-checked:bg-sun has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-ink"
+                >
+                  <input
+                    type="radio"
+                    name="been"
+                    checked={been === value}
+                    onChange={() => setBeen(value)}
+                    className="h-4 w-4 accent-ink"
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+            {!been && (
+              <p className="mt-2 text-slate-600">
+                Everyone can see the place, but only you can see it’s on your list.
+              </p>
+            )}
+          </fieldset>
+        )}
+        {!isEdit && been && (
           <div className="flex flex-col gap-4 rounded-2xl bg-mist p-4 md:p-5">
             <h2 className={sectionTitle}>Your review</h2>
             <div className="flex flex-col gap-1">

@@ -4,7 +4,7 @@ import InfoPage from '../components/InfoPage'
 // third-party service, analytics, or anything new that is stored about people.
 export default function Privacy() {
   return (
-    <InfoPage title="Privacy and site notes" updated="December 25, 2026">
+    <InfoPage title="Privacy and site notes" updated="December 26, 2026">
       <p>
         This is a non-commercial travel guide that one family runs for its own
         use. It has no ads, analytics or tracking, and we don’t sell anyone’s
@@ -61,6 +61,10 @@ export default function Privacy() {
           size, booking link and confirmation code, which only people on that trip
           can see, even once it is finished. The restaurant and time are part of the
           trip. The confirmation you paste is read on your device and isn’t saved.
+        </li>
+        <li>
+          <strong>If you save places to “Want to go”:</strong> which places are on
+          your list. Only you can see it.
         </li>
         <li>
           <strong>If you send feedback:</strong> your message, the page you were

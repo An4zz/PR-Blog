@@ -8,6 +8,7 @@
 --                A location's overall rating is the average of its posts' stars.
 --   comments   — attached to EITHER a location or a post (a discussion thread).
 --   profiles   — each account's name and picture; see section 4e.
+--   saved_places — each person's "Want to go" list; see section 4f.
 --   trips      — shared itineraries; see section 4c.
 
 -- 1. Locations ---------------------------------------------------------------
@@ -491,6 +492,21 @@ create trigger copy_name after update on public.profiles
   for each row when (new.name <> old.name) execute function public.copy_name();
 
 revoke execute on function public.add_profile(), public.copy_name() from public, anon, authenticated;
+
+-- 4f. "Want to go" list -------------------------------------------------------
+-- The places each person has saved for a future trip. Only they can see their list.
+create table if not exists public.saved_places (
+  user_id     uuid not null default auth.uid() references auth.users on delete cascade,
+  location_id uuid not null references public.locations on delete cascade,
+  created_at  timestamptz not null default now(),
+  primary key (user_id, location_id)
+);
+
+alter table public.saved_places enable row level security;
+drop policy if exists "own list" on public.saved_places;
+create policy "own list" on public.saved_places for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+grant select, insert, update, delete on public.saved_places to authenticated;
 
 -- 5. Storage policies for the `photos` bucket --------------------------------
 -- First create a PUBLIC bucket named `photos` in Dashboard → Storage, then run:

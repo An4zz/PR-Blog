@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import ErrorNote from '../components/ErrorNote'
 import PageHeader from '../components/PageHeader'
+import WantToGoSection from '../components/WantToGoSection'
 import { PastTripCard, UpcomingTripCard } from '../components/TripCard'
 import { primaryButton, secondaryButton, sectionTitle } from '../components/tripStyles'
 import { useAuth } from '../context/AuthContext'
@@ -52,6 +53,8 @@ export default function Trips() {
             ))}
           </section>
         )}
+
+        <WantToGoSection />
 
         {!loading && !error && (
           <section aria-labelledby="been" className="flex flex-col gap-3">

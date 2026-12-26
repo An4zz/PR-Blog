@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import Icon from './Icon'
 import Price from './Price'
 import Score from './Score'
+import WantToGoButton from './WantToGoButton'
 import { textButton } from './tripStyles'
 import { placeKind, type MappedPlace } from '../lib/places'
 
@@ -27,12 +28,15 @@ export default function PlaceCard({
       onBlur={leave}
       className="group relative flex h-full gap-3.5 border-b-2 border-mist py-3.5 sm:flex-col sm:gap-3 sm:border-0 sm:py-0"
     >
-      <PlacePhoto
-        place={place}
-        className="h-32 w-28 sm:aspect-4/3 sm:h-auto sm:w-full"
-      />
+      <div className="relative shrink-0 self-start sm:w-full">
+        <PlacePhoto
+          place={place}
+          className="h-32 w-28 sm:aspect-4/3 sm:h-auto sm:w-full"
+        />
+        <WantToGoButton place={place} compact />
+      </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        {/* Stretched, so that tapping anywhere but the button opens the place. */}
+        {/* Stretched, so that tapping anywhere but the buttons opens the place. */}
         <Link
           to={`/location/${place.id}`}
           className="break-words text-xl font-extrabold leading-tight after:absolute after:inset-0 group-hover:underline"

@@ -14,6 +14,8 @@ export interface Filters {
   maxPrice: number
   sort: SortKey
   q: string
+  /** Only the viewer's "Want to go" list. */
+  want: boolean
   /** The part of the island being looked at, if any. */
   region: RegionId | null
   town: string | null
@@ -42,6 +44,7 @@ export function useFilters() {
       maxPrice: Number(params.get('maxPrice') ?? '0'),
       sort: (params.get('sort') as SortKey) ?? DEFAULT_SORT,
       q: params.get('q') ?? '',
+      want: params.has('want'),
       region: town?.region ?? region?.id ?? null,
       town: town?.name ?? null,
       hood: getTownMap(town?.name) ? params.get('hood') : null,
@@ -65,6 +68,7 @@ export function useFilters() {
           if (next.sort !== undefined)
             put('sort', next.sort === DEFAULT_SORT ? null : next.sort)
           if (next.q !== undefined) put('q', next.q.trim() ? next.q : null)
+          if ('want' in next) put('want', next.want ? '1' : null)
           if ('region' in next) put('region', next.region)
           if ('town' in next) put('town', next.town)
           // A new region or town leaves the old part of town behind.
