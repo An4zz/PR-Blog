@@ -16,6 +16,13 @@ function extractMessage(err: unknown): string {
 export function friendlyError(err: unknown): string {
   const msg = extractMessage(err)
 
+  // Supabase's built-in email only reaches the project's own team.
+  if (/email address .*not authorized|error sending .*email/i.test(msg)) {
+    return 'The site couldn’t send the email. Ask whoever runs it to check its email settings.'
+  }
+  if (/email rate limit/i.test(msg)) {
+    return 'Too many emails have been sent. Please try again in an hour.'
+  }
   if (/bucket not found/i.test(msg)) {
     return 'Photo storage isn’t set up: create a public bucket named “photos” in Supabase → Storage (or remove the photos and try again).'
   }

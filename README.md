@@ -78,6 +78,23 @@ places. In **Authentication → Providers → Email**:
   then shows a "check your email" message after sign-up. Note Supabase's
   built-in email is rate-limited, so configure custom SMTP for real volume.)
 
+#### Turn on password reset emails
+"Forgot password?" on the log in page emails a link. Supabase's built-in email
+only reaches the project's own team, so two settings are needed. Both are free.
+
+1. **Authentication → URL Configuration**: set the Site URL to
+   `https://an4zz.github.io/PR-Blog/` and add the same address under Redirect URLs.
+   (Add `http://localhost:5173/` too for local development.) Links go to the Site
+   URL whenever the address asked for isn't listed.
+2. **Authentication → Emails → SMTP Settings**: turn on custom SMTP. With a Gmail
+   account that has 2-Step Verification, use host `smtp.gmail.com`, port `465`, your
+   Gmail address as both the username and sender email, and an
+   [app password](https://myaccount.google.com/apppasswords) as the password. Family
+   members will see that address as the sender.
+
+The link comes back as `#access_token=…`, which `src/lib/resetLink.ts` takes out of
+the address before the router reads it.
+
 People can edit and delete only what they posted themselves.
 
 #### Make yourself an admin
