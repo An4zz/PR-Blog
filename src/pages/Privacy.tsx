@@ -4,7 +4,7 @@ import InfoPage from '../components/InfoPage'
 // third-party service, analytics, or anything new that is stored about people.
 export default function Privacy() {
   return (
-    <InfoPage title="Privacy and site notes" updated="December 25, 2026">
+    <InfoPage title="Privacy and site notes" updated="December 26, 2026">
       <p>
         This is a non-commercial travel guide that one family runs for its own
         use. It has no ads, analytics or tracking, and we don’t sell anyone’s
@@ -29,8 +29,9 @@ export default function Privacy() {
       </p>
       <ul>
         <li>
-          Photos can carry hidden details, such as where and when they were
-          taken. Remove those first if you don’t want to share them.
+          Photos often carry hidden details, such as where and when they were
+          taken. The site removes those when you add a photo, but anything you
+          can see in the picture stays.
         </li>
         <li>
           Please ask before posting photos of other people, and check with a

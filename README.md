@@ -169,9 +169,11 @@ https://an4zz.github.io/PR-Blog/
   it's shared between the Map and List views and is shareable/bookmarkable.
 - **Types**: a place has a main type in `category`, which sets its icon, and can
   have more in `other_types`. The type filter matches any of them.
-- **Photos** are shrunk in the browser (`src/lib/image.ts`: longest side 1920px,
-  JPEG) to conserve the free tier's 1 GB, then uploaded to the public `photos`
-  Supabase Storage bucket; each post stores an array of public photo URLs.
+- **Photos** are redrawn in the browser (`src/lib/image.ts`), which also drops hidden
+  details like GPS, then uploaded to the public `photos` Supabase Storage bucket in two
+  sizes: a full JPEG (longest side 1920px) and a small one under `small/` for lists and
+  map pins. Each post stores the full photos' public URLs, and `src/lib/photos.ts` works
+  out the small ones. Admins can bring older photos in line at `#/clean-photos`.
 - **Security**: the anon key in the bundle is public by design — all writes are
   gated by Row Level Security: you must be logged in to post, and can only
   change what you posted yourself (admins can change anything).

@@ -5,6 +5,7 @@ import ErrorNote from './ErrorNote'
 import Icon from './Icon'
 import ItemThumb from './ItemThumb'
 import PageHeader from './PageHeader'
+import SmallPhoto from './SmallPhoto'
 import TripMap from './TripMap'
 import { Rating } from './TripCard'
 import TripCover from './TripCover'
@@ -57,7 +58,7 @@ export default function TripStory({ trip }: { trip: TripWithDetails }) {
   return (
     <>
       {coverPhoto(trip, locations) && (
-        <TripCover trip={trip} className="h-56 md:h-96" />
+        <TripCover trip={trip} big className="h-56 md:h-96" />
       )}
       <PageHeader
         title={trip.title}
@@ -233,11 +234,9 @@ function ItemList({ items }: { items: TripItem[] }) {
                       className="mt-1 flex flex-wrap gap-2"
                     >
                       {review.photo_urls.slice(0, 4).map((url) => (
-                        <img
+                        <SmallPhoto
                           key={url}
-                          src={url}
-                          alt=""
-                          loading="lazy"
+                          url={url}
                           className="h-20 w-20 rounded-md object-cover"
                         />
                       ))}

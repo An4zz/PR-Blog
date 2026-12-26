@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import Icon from './Icon'
 import Price from './Price'
 import Score from './Score'
+import SmallPhoto from './SmallPhoto'
 import { textButton } from './tripStyles'
 import { placeKind, type MappedPlace } from '../lib/places'
 
@@ -77,10 +78,8 @@ export function PlacePhoto({
       className={`flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-mist ${className}`}
     >
       {photo ? (
-        <img
-          src={photo}
-          alt=""
-          loading="lazy"
+        <SmallPhoto
+          url={photo}
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
       ) : (
