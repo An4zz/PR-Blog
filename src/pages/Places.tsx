@@ -10,6 +10,7 @@ import { primaryButton, secondaryButton, textButton } from '../components/tripSt
 import { CATEGORIES } from '../data/categories'
 import { applyFilters, useFilters } from '../hooks/useFilters'
 import { useLocations } from '../hooks/useLocations'
+import { useSavedPlaces } from '../hooks/useSavedPlaces'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { count, withTown, type MappedPlace } from '../lib/places'
 import {
@@ -36,8 +37,13 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
 /** The home page: the island on top, and the places on it below. */
 export default function Places() {
   usePageTitle('Places')
-  const { locations, loading, error } = useLocations()
+  const { locations, loading: placesLoading, error } = useLocations()
+  const saved = useSavedPlaces()
+  const { isSaved } = saved
   const { filters, update } = useFilters()
+  // A link to the list opens all places for someone who doesn't have one.
+  const want = filters.want && saved.ready
+  const loading = placesLoading || (filters.want && saved.loading)
   const [hover, setHover] = useState<MappedPlace | null>(null)
   const mapButton = useRef<HTMLButtonElement>(null)
   const regionBar = useRef<HTMLDivElement>(null)
@@ -67,8 +73,15 @@ export default function Places() {
 
   const mapped = useMemo(() => locations.map(withTown), [locations])
   const matching = useMemo(
-    () => applyFilters(mapped, { category, minRating, maxPrice, sort, q }),
-    [mapped, category, minRating, maxPrice, sort, q]
+    () =>
+      applyFilters(want ? mapped.filter((p) => isSaved(p.id)) : mapped, {
+        category,
+        minRating,
+        maxPrice,
+        sort,
+        q,
+      }),
+    [mapped, want, isSaved, category, minRating, maxPrice, sort, q]
   )
   const shown = matching.filter(
     (p) =>
@@ -359,7 +372,7 @@ export default function Places() {
           </Menu>
         </div>
 
-        <ErrorNote message={error} />
+        <ErrorNote message={error ?? (filters.want ? saved.error : null)} />
         {loading ? (
           <p role="status" className="py-10 text-soft">
             Loading…
@@ -369,9 +382,22 @@ export default function Places() {
             <div className="mt-4 flex min-h-11 flex-wrap items-center gap-x-5 md:mt-7">
               <h2 className="font-display text-[1.65rem] leading-tight md:text-4xl">
                 {count(shown.length, 'place')}
+                {want && ' you want to go'}
                 {area && ` in ${area}`}
               </h2>
-              {(area || category || minRating > 0 || maxPrice > 0 || q.trim()) && (
+              {saved.ready && (
+                <button
+                  type="button"
+                  aria-pressed={want}
+                  onClick={() => update({ want: !want, place: null })}
+                  className="flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-white px-4 font-bold hover:bg-mist aria-pressed:bg-sun"
+                >
+                  <Icon name="bookmark" size={19} filled={want} />
+                  Want to go
+                  <span className="font-semibold">{saved.savedPlaces.length}</span>
+                </button>
+              )}
+              {(area || want || category || minRating > 0 || maxPrice > 0 || q.trim()) && (
                 <button
                   type="button"
                   onClick={() =>
@@ -383,6 +409,7 @@ export default function Places() {
                       minRating: 0,
                       maxPrice: 0,
                       q: '',
+                      want: false,
                     })
                   }
                   className={textButton}
@@ -392,7 +419,13 @@ export default function Places() {
               )}
             </div>
 
-            {shown.length === 0 && !error && (
+            {want && saved.savedPlaces.length === 0 && (
+              <p className="py-6 text-lg">
+                Your list is empty. Tap the bookmark on any place to save it here. Only
+                you can see your list.
+              </p>
+            )}
+            {shown.length === 0 && !error && !want && (
               <div className="flex flex-col items-start gap-3 py-6">
                 <p className="text-lg">Nothing here yet. Know a good one?</p>
                 <Link to="/add" className={primaryButton}>

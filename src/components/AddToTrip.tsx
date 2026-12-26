@@ -34,7 +34,7 @@ export default function AddToTrip({ item }: { item: NewTripItem }) {
         Add to a trip
       </button>
       {addedTo && (
-        <p role="status" className="self-center font-semibold">
+        <p role="status" className="self-center whitespace-normal! font-semibold">
           Added to{' '}
           <Link to={`/trips/${addedTo.id}`} className="text-sky-700 underline">
             {addedTo.title}

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import ErrorNote from '../components/ErrorNote'
+import Icon from '../components/Icon'
 import PageHeader from '../components/PageHeader'
 import TileStrip from '../components/TileStrip'
 import {
@@ -14,6 +15,7 @@ import { createTrip, deleteTrip, updateTrip } from '../data/trips'
 import { useAction } from '../hooks/useAction'
 import { useLocations } from '../hooks/useLocations'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { useSavedPlaces } from '../hooks/useSavedPlaces'
 import { useTrips } from '../hooks/useTrips'
 import {
   formatDates,
@@ -81,7 +83,9 @@ function TripForm({
   const { reload } = useTrips()
   const { locations } = useLocations()
   const { busy, error, run } = useAction()
-  const isPast = useSearchParams()[0].has('past')
+  const [params] = useSearchParams()
+  const isPast = params.has('past')
+  const { savedPlaces } = useSavedPlaces()
   const heading = existing
     ? 'Edit trip'
     : isPast
@@ -95,6 +99,14 @@ function TripForm({
   const [dayCount, setDayCount] = useState(String(source?.days.length || 5))
   const [others, setOthers] = useState('')
   const [cover, setCover] = useState(existing?.cover_photo_url ?? null)
+
+  // Places from the "Want to go" list to start with. Coming from the list itself,
+  // they all start ticked.
+  const wanted = existing || source || isPast ? [] : savedPlaces
+  const allTicked = params.has('want')
+  // The ones changed from how they started, since the list may still be loading.
+  const [flipped, setFlipped] = useState<string[]>([])
+  const isTicked = (id: string) => flipped.includes(id) !== allTicked
 
   const photos = existing ? tripPhotos(existing, locations) : []
   const days = existing
@@ -122,7 +134,15 @@ function TripForm({
           Array.from({ length: days }, (_, i) => source?.days[i]?.title ?? null),
           displayName,
           [...new Set(names)],
-          source && itemsToCopy(source)
+          source
+            ? itemsToCopy(source)
+            : wanted
+                .filter((l) => isTicked(l.id))
+                // On no day, so they start as ideas.
+                .map((l) => ({
+                  dayIndex: -1,
+                  item: { name: l.name, location_id: l.id },
+                }))
         )
       }
       await reload()
@@ -244,6 +264,39 @@ function TripForm({
             className={field}
           />
         </label>
+
+        {wanted.length > 0 && (
+          <fieldset>
+            <legend className="text-sm font-medium text-slate-700">
+              Start with places you want to go (optional)
+            </legend>
+            <p className="mb-2 text-sm text-slate-600">
+              They’ll be in the trip’s ideas, ready to move to a day.
+            </p>
+            <ul className="flex flex-col gap-2">
+              {wanted.map((l) => (
+                <li key={l.id}>
+                  <label className="flex min-h-13 cursor-pointer items-center gap-3 rounded-lg border-2 border-slate-200 px-3 py-2 has-checked:border-ink has-checked:bg-mist">
+                    <input
+                      type="checkbox"
+                      checked={isTicked(l.id)}
+                      onChange={() =>
+                        setFlipped((ids) =>
+                          ids.includes(l.id)
+                            ? ids.filter((id) => id !== l.id)
+                            : [...ids, l.id]
+                        )
+                      }
+                      className="h-5 w-5 shrink-0 accent-ink"
+                    />
+                    <Icon name={l.category} />
+                    <span className="min-w-0 break-words font-bold">{l.name}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </fieldset>
+        )}
 
         {photos.length > 0 && (
           <fieldset>
