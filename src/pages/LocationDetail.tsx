@@ -9,6 +9,7 @@ import { PlacePhoto } from '../components/PlaceCard'
 import PostCard from '../components/PostCard'
 import PostForm from '../components/PostForm'
 import Price from '../components/Price'
+import QuickFacts from '../components/QuickFacts'
 import Score from '../components/Score'
 import StreetMap from '../components/StreetMap'
 import TileStrip from '../components/TileStrip'
@@ -169,6 +170,12 @@ export default function LocationDetail() {
 
         <div className="flex flex-col gap-10 lg:flex-row lg:items-start lg:gap-16">
           <div className="min-w-0 flex-1">
+            <QuickFacts
+              key={place.id}
+              place={place}
+              canChange={session !== null}
+              onSaved={reload}
+            />
             <section aria-labelledby="reviews" className="pt-5 md:pt-0">
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <h2 id="reviews" className={sectionTitle}>

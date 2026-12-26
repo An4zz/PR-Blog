@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import ErrorNote from '../components/ErrorNote'
+import FactToggle from '../components/FactToggle'
 import Icon from '../components/Icon'
 import IslandMap from '../components/IslandMap'
 import PlaceCard from '../components/PlaceCard'
@@ -8,6 +9,7 @@ import StreetMap from '../components/StreetMap'
 import TileStrip from '../components/TileStrip'
 import { primaryButton, secondaryButton, textButton } from '../components/tripStyles'
 import { CATEGORIES } from '../data/categories'
+import { FACTS, toggleFact } from '../data/facts'
 import { applyFilters, useFilters } from '../hooks/useFilters'
 import { useLocations } from '../hooks/useLocations'
 import { usePageTitle } from '../hooks/usePageTitle'
@@ -59,7 +61,7 @@ export default function Places() {
     map.current?.scrollIntoView({ behavior: scrollBehavior() })
   }, [visits])
 
-  const { category, minRating, maxPrice, sort, q, street } = filters
+  const { category, facts, minRating, maxPrice, sort, q, street } = filters
   const region = getRegion(filters.region)
   const town = getTown(filters.town)
   const hoods = getTownMap(town?.name)?.hoods
@@ -67,8 +69,8 @@ export default function Places() {
 
   const mapped = useMemo(() => locations.map(withTown), [locations])
   const matching = useMemo(
-    () => applyFilters(mapped, { category, minRating, maxPrice, sort, q }),
-    [mapped, category, minRating, maxPrice, sort, q]
+    () => applyFilters(mapped, { category, facts, minRating, maxPrice, sort, q }),
+    [mapped, category, facts, minRating, maxPrice, sort, q]
   )
   const shown = matching.filter(
     (p) =>
@@ -86,6 +88,11 @@ export default function Places() {
       ...(town ? [town.name] : []),
     ]),
   ].sort((a, b) => a.localeCompare(b))
+
+  // Only facts that would find something, wherever it is.
+  const askable = FACTS.filter(
+    (f) => facts.includes(f.id) || (!f.not && mapped.some((p) => p.facts?.includes(f.id)))
+  )
 
   const area = hood?.name ?? town?.name ?? region?.name
   const groups: { name: string | null; places: MappedPlace[] }[] =
@@ -359,6 +366,24 @@ export default function Places() {
           </Menu>
         </div>
 
+        {askable.length > 0 && (
+          <div role="group" aria-labelledby="must-have" className="mt-3 md:mt-4">
+            <span id="must-have" className="text-sm font-bold">
+              Must have
+            </span>
+            <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
+              {askable.map((fact) => (
+                <FactToggle
+                  key={fact.id}
+                  fact={fact}
+                  on={facts.includes(fact.id)}
+                  onToggle={() => update({ facts: toggleFact(facts, fact) })}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
         <ErrorNote message={error} />
         {loading ? (
           <p role="status" className="py-10 text-soft">
@@ -371,7 +396,12 @@ export default function Places() {
                 {count(shown.length, 'place')}
                 {area && ` in ${area}`}
               </h2>
-              {(area || category || minRating > 0 || maxPrice > 0 || q.trim()) && (
+              {(area ||
+                category ||
+                facts.length > 0 ||
+                minRating > 0 ||
+                maxPrice > 0 ||
+                q.trim()) && (
                 <button
                   type="button"
                   onClick={() =>
@@ -380,6 +410,7 @@ export default function Places() {
                       town: null,
                       street: false,
                       category: null,
+                      facts: [],
                       minRating: 0,
                       maxPrice: 0,
                       q: '',

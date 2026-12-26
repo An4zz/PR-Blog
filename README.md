@@ -20,7 +20,8 @@ tips, and a map of the island. (Currently centered on Puerto Rico.)
 - **Island map** split into nine regions: pick a region or town to zoom in, then
   open a street map with a photo pin for each place. "Show on map" in the list
   below jumps to a place's pin. The list sorts by
-  region, rating, date or name, and filters by town, type and rating.
+  region, rating, date or name, and filters by town, type,
+  rating, price and quick facts.
 - **San Juan map** drawn by neighborhood, from Old San Juan to Isla Verde: pick one
   for its streets, or use the Neighborhood menu.
 - **Add form** with current-location / address-search / click-on-map pin,
@@ -169,6 +170,10 @@ https://an4zz.github.io/PR-Blog/
   it's shared between the Map and List views and is shareable/bookmarkable.
 - **Types**: a place has a main type in `category`, which sets its icon, and can
   have more in `other_types`. The type filter matches any of them.
+- **Quick facts**: `locations.facts` lists things like `calm` or `bathrooms`, named
+  in `src/data/facts.ts`. A place shows only what someone picked, so anything missing
+  is unknown rather than a no. Anyone logged in can change them, through
+  `set_place_facts`. `supabase/quick-facts.sql` adds them and fills in 9 places.
 - **Photos** are shrunk in the browser (`src/lib/image.ts`: longest side 1920px,
   JPEG) to conserve the free tier's 1 GB, then uploaded to the public `photos`
   Supabase Storage bucket; each post stores an array of public photo URLs.

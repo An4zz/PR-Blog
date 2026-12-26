@@ -2,13 +2,16 @@ import { useCallback, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { getRegion, getTown, getTownMap, mainTown, type RegionId } from '../lib/regions'
 import { typesOf } from '../data/categories'
+import { factsFrom } from '../data/facts'
 import { isCalled } from '../lib/names'
-import type { CategoryId, LocationWithStats, SortKey } from '../lib/types'
+import type { CategoryId, FactId, LocationWithStats, SortKey } from '../lib/types'
 
 const DEFAULT_SORT: SortKey = 'region'
 
 export interface Filters {
   category: CategoryId | null
+  /** Everything a place must have. */
+  facts: FactId[]
   minRating: number
   /** The highest price to show, from 1 to 5; 0 for any. */
   maxPrice: number
@@ -38,6 +41,7 @@ export function useFilters() {
     const town = getTown(params.get('town')) ?? mainTown(region)
     return {
       category: (params.get('cat')?.split(',')[0] || null) as CategoryId | null,
+      facts: factsFrom(params.get('facts')?.split(',')).map((f) => f.id),
       minRating: Number(params.get('minRating') ?? '0'),
       maxPrice: Number(params.get('maxPrice') ?? '0'),
       sort: (params.get('sort') as SortKey) ?? DEFAULT_SORT,
@@ -58,6 +62,7 @@ export function useFilters() {
           const put = (key: string, value: string | null | undefined) =>
             value ? p.set(key, value) : p.delete(key)
           if ('category' in next) put('cat', next.category)
+          if (next.facts) put('facts', next.facts.join(','))
           if (next.minRating !== undefined)
             put('minRating', next.minRating > 0 ? String(next.minRating) : null)
           if (next.maxPrice !== undefined)
@@ -85,22 +90,24 @@ export function useFilters() {
   return { filters, update }
 }
 
-/** The places that match the type, rating, price and search, in the chosen order.
+/** The places that match the type, facts, rating, price and search, in the chosen order.
  *  Search covers names and the text of reviews; rating uses the average. */
 export function applyFilters<T extends LocationWithStats>(
   locations: T[],
   {
     category,
+    facts,
     minRating,
     maxPrice,
     sort,
     q,
-  }: Pick<Filters, 'category' | 'minRating' | 'maxPrice' | 'sort' | 'q'>
+  }: Pick<Filters, 'category' | 'facts' | 'minRating' | 'maxPrice' | 'sort' | 'q'>
 ): T[] {
   const needle = q.trim().toLowerCase()
   const matching = locations.filter(
     (l) =>
       (!category || typesOf(l).includes(category)) &&
+      facts.every((f) => l.facts?.includes(f)) &&
       l.avgRating >= minRating &&
       (!maxPrice || (l.price !== null && l.price <= maxPrice)) &&
       (!needle ||

@@ -33,6 +33,10 @@ alter table public.locations add column if not exists price_guide smallint
 create index if not exists locations_category_idx on public.locations (category);
 -- What else a place is besides its main type (category), such as a hotel's restaurant.
 alter table public.locations add column if not exists other_types text[];
+-- Quick facts about a place, such as calm water or bathrooms. The names are in
+-- src/data/facts.ts.
+alter table public.locations add column if not exists facts text[]
+  check (cardinality(facts) <= 20);
 
 -- 2. Posts (a visit/review of a location) ------------------------------------
 create table if not exists public.posts (
@@ -121,6 +125,14 @@ create policy "own delete" on public.locations for delete to authenticated using
     )
   )
 );
+
+-- Anyone logged in can keep a place's facts right, not just whoever added it. The
+-- policies above still guard everything else about a place.
+create or replace function public.set_place_facts(place uuid, new_facts text[]) returns void
+language sql security definer set search_path = ''
+as $$ update public.locations set facts = new_facts where id = place $$;
+revoke execute on function public.set_place_facts(uuid, text[]) from public, anon;
+grant execute on function public.set_place_facts(uuid, text[]) to authenticated;
 
 -- 4b. Feedback (bug reports + suggestions) -----------------------------------
 -- Anyone (even anonymous visitors) can submit; only logged-in users can read

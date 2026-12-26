@@ -21,6 +21,8 @@ export interface Location {
   category: CategoryId
   /** Anything else it is; missing until setup.sql has added the column. */
   other_types?: CategoryId[] | null
+  /** See data/facts; missing until setup.sql has added the column. */
+  facts?: FactId[] | null
   latitude: number
   longitude: number
   /** Street address as typed; missing until setup.sql has added the column. */
@@ -187,6 +189,21 @@ export type CategoryId =
   | 'shop'
   | 'activity'
   | 'other'
+
+/** Something to know before going, as named in data/facts. */
+export type FactId =
+  | 'calm'
+  | 'waves'
+  | 'bathrooms'
+  | 'no-bathrooms'
+  | 'parking'
+  | 'no-parking'
+  | 'food'
+  | 'no-food'
+  | 'early'
+  | 'sunset'
+  | 'night'
+  | 'weekday'
 
 export type SortKey =
   'region' | 'rating_desc' | 'rating_asc'
