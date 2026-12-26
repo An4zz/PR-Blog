@@ -1,5 +1,6 @@
 import { currentUserId, supabase, isSupabaseConfigured } from '../lib/supabase'
 import type {
+  FactId,
   Location,
   LocationWithStats,
   NewLocation,
@@ -73,6 +74,12 @@ export async function updateLocation(
     .single()
   if (error) throw error
   return data as Location
+}
+
+/** Replaces a place's facts. Unlike the rest of a place, anyone logged in can. */
+export async function saveFacts(id: string, facts: FactId[]): Promise<void> {
+  const { error } = await supabase.rpc('set_place_facts', { place: id, new_facts: facts })
+  if (error) throw error
 }
 
 export async function deleteLocation(id: string): Promise<void> {

@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import FactsPicker from './FactsPicker'
 import GoogleLinkFill from './GoogleLinkFill'
 import Icon from './Icon'
 import LocationPicker from './LocationPicker'
@@ -19,7 +20,7 @@ import { findDuplicates } from '../lib/geo'
 import { friendlyError } from '../lib/errors'
 import { mapsLink } from '../lib/mapsLink'
 import { plain } from '../lib/names'
-import type { CategoryId, Location, NewLocation } from '../lib/types'
+import type { CategoryId, FactId, Location, NewLocation } from '../lib/types'
 
 /** Whether a saved Google Maps link was made from the pin or address. */
 function isAutomatic(link: string, place: Location): boolean {
@@ -35,6 +36,7 @@ export default function LocationForm({ existing }: { existing?: Location }) {
   const [name, setName] = useState(existing?.name ?? '')
   const [nickname, setNickname] = useState(existing?.nickname ?? '')
   const [types, setTypes] = useState<CategoryId[]>(existing ? typesOf(existing) : [])
+  const [facts, setFacts] = useState<FactId[]>(existing?.facts ?? [])
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(
     existing ? { lat: existing.latitude, lng: existing.longitude } : null
   )
@@ -117,6 +119,7 @@ export default function LocationForm({ existing }: { existing?: Location }) {
         ...((types.length > 1 || existing?.other_types) && {
           other_types: types.slice(1),
         }),
+        ...((facts.length > 0 || existing?.facts) && { facts }),
         ...((address.trim() || existing?.address) && {
           address: address.trim() || null,
         }),
@@ -252,6 +255,12 @@ export default function LocationForm({ existing }: { existing?: Location }) {
               className={field}
             />
           </label>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h2 className={sectionTitle}>Good to know</h2>
+          <p>Optional. Pick what you know and leave the rest blank.</p>
+          <FactsPicker types={types} value={facts} onChange={setFacts} />
         </div>
 
         {/* First review (create mode only) */}

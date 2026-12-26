@@ -3,6 +3,7 @@ import Icon from './Icon'
 import Price from './Price'
 import Score from './Score'
 import { textButton } from './tripStyles'
+import { factsFrom } from '../data/facts'
 import { placeKind, type MappedPlace } from '../lib/places'
 
 /** A place in the list: a row on phones, a tile on bigger screens. */
@@ -19,6 +20,7 @@ export default function PlaceCard({
   const point = () => onPoint(place)
   const leave = () => onPoint(null)
   const quote = place.posts.find((p) => p.notes)?.notes
+  const facts = factsFrom(place.facts)
   return (
     <article
       onMouseEnter={point}
@@ -47,6 +49,13 @@ export default function PlaceCard({
           <Score average={place.avgRating} reviews={place.postCount} />
           <Price place={place} />
         </span>
+        {facts.length > 0 && (
+          <span className="text-[0.95rem] font-semibold">
+            {facts
+              .map((f, i) => (i === 0 ? f.label : f.label.toLowerCase()))
+              .join(', ')}
+          </span>
+        )}
         {quote && <span className="line-clamp-2 sm:line-clamp-3">“{quote}”</span>}
         <button
           type="button"
