@@ -1,4 +1,5 @@
 import Icon from './Icon'
+import SmallPhoto from './SmallPhoto'
 import { useLocations } from '../hooks/useLocations'
 import { itemIcon, locationOf } from '../lib/trips'
 import type { TripItem } from '../lib/types'
@@ -9,10 +10,8 @@ export default function ItemThumb({ item }: { item: TripItem }) {
   const photo = locationOf(item, locations)?.photos[0]
   if (photo) {
     return (
-      <img
-        src={photo}
-        alt=""
-        loading="lazy"
+      <SmallPhoto
+        url={photo}
         className="h-13 w-13 shrink-0 rounded-md object-cover"
       />
     )

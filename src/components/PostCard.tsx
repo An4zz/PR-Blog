@@ -5,6 +5,7 @@ import RatingStars from './RatingStars'
 import CommentThread from './CommentThread'
 import Lightbox from './Lightbox'
 import Avatar from './Avatar'
+import SmallPhoto from './SmallPhoto'
 import { textButton } from './tripStyles'
 import { deletePost } from '../data/posts'
 import { useAuth } from '../context/AuthContext'
@@ -82,10 +83,8 @@ export default function PostCard({ post, onEdit, onChanged, showPhotos }: Props)
               className="cursor-zoom-in"
               aria-label={`Expand photo ${i + 1} of ${post.photo_urls.length} from ${post.author_name}’s review`}
             >
-              <img
-                src={url}
-                alt=""
-                loading="lazy"
+              <SmallPhoto
+                url={url}
                 className="h-24 w-24 rounded-md object-cover transition-opacity hover:opacity-90"
               />
             </button>

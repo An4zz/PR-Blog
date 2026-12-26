@@ -3,8 +3,9 @@
 const MAX_DIMENSION = 1920
 const JPEG_QUALITY = 0.8
 
-/** Formats every browser can display, so the original is safe to store as is. */
-const WEB_FORMATS = ['image/jpeg', 'image/png', 'image/webp']
+/** Shortest side of the small copy, because lists crop photos to fill a tile. */
+const SMALL_SIDE = 480
+const SMALL_QUALITY = 0.7
 
 /** Decode via <img>, which applies EXIF rotation and lets Safari open HEIC. */
 async function decode(file: File): Promise<HTMLImageElement> {
@@ -39,22 +40,20 @@ export async function loadForCrop(file: File): Promise<HTMLCanvasElement> {
   return canvas
 }
 
-/** Shrink a photo to a web-sized JPEG. Re-encoding also drops metadata such as
- *  GPS coordinates. GIFs are returned untouched to keep their animation. */
-export async function shrinkPhoto(file: File): Promise<File> {
-  if (file.type === 'image/gif') return file
-
-  const img = await decode(file)
-  const scale = Math.min(
-    1,
-    MAX_DIMENSION / Math.max(img.naturalWidth, img.naturalHeight)
-  )
+/** Draw a photo as a JPEG at `scale`. Only the pixels are copied, so hidden
+ *  details such as GPS coordinates are left behind. */
+async function toJpeg(
+  img: HTMLImageElement,
+  scale: number,
+  quality: number,
+  name: string
+): Promise<Blob> {
   const canvas = document.createElement('canvas')
   canvas.width = Math.max(1, Math.round(img.naturalWidth * scale))
   canvas.height = Math.max(1, Math.round(img.naturalHeight * scale))
 
   const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error(`Couldn’t resize “${file.name}”. Please try again.`)
+  if (!ctx) throw new Error(`Couldn’t resize “${name}”. Please try again.`)
   // JPEG has no transparency; without this, clear areas would turn black.
   ctx.fillStyle = '#fff'
   ctx.fillRect(0, 0, canvas.width, canvas.height)
@@ -62,16 +61,41 @@ export async function shrinkPhoto(file: File): Promise<File> {
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
 
   const blob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY)
+    canvas.toBlob(resolve, 'image/jpeg', quality)
   )
   // Free the pixels now; iOS Safari limits total canvas memory.
   canvas.width = canvas.height = 0
-  if (!blob) throw new Error(`Couldn’t resize “${file.name}”. Please try again.`)
+  if (!blob) throw new Error(`Couldn’t resize “${name}”. Please try again.`)
+  return blob
+}
 
-  // Already small and well compressed: re-encoding would only make it bigger.
-  if (scale === 1 && blob.size >= file.size && WEB_FORMATS.includes(file.type)) {
-    return file
+export interface ShrunkPhoto {
+  /** For the full-screen viewer and big covers. */
+  full: Blob
+  /** For lists, thumbnails and map pins. */
+  small: Blob
+}
+
+/** Shrink a photo to web-sized JPEGs without its hidden details. A GIF keeps its
+ *  original as the full size, so it stays animated. */
+export async function shrinkPhoto(file: File): Promise<ShrunkPhoto> {
+  const img = await decode(file)
+  const { naturalWidth: width, naturalHeight: height } = img
+  return {
+    full:
+      file.type === 'image/gif'
+        ? file
+        : await toJpeg(
+            img,
+            Math.min(1, MAX_DIMENSION / Math.max(width, height)),
+            JPEG_QUALITY,
+            file.name
+          ),
+    small: await toJpeg(
+      img,
+      Math.min(1, SMALL_SIDE / Math.min(width, height)),
+      SMALL_QUALITY,
+      file.name
+    ),
   }
-  const name = file.name.replace(/\.[^.]*$/, '') + '.jpg'
-  return new File([blob], name, { type: 'image/jpeg' })
 }
