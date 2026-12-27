@@ -83,7 +83,7 @@ places. In **Authentication → Providers → Email**:
 only reaches the project's own team, so two settings are needed. Both are free.
 
 1. **Authentication → URL Configuration**: set the Site URL to
-   `https://an4zz.github.io/PR-Blog/` and add the same address under Redirect URLs.
+   `https://ven-conmigo.com/` and add the same address under Redirect URLs.
    (Add `http://localhost:5173/` too for local development.) Links go to the Site
    URL whenever the address asked for isn't listed.
 2. **Authentication → Emails → SMTP Settings**: turn on custom SMTP. With a Gmail
@@ -143,7 +143,7 @@ Push to the `main` branch (or run the **Deploy to GitHub Pages** workflow
 manually). The site goes live at:
 
 ```
-https://an4zz.github.io/PR-Blog/
+https://ven-conmigo.com/
 ```
 
 > The Vite `base` is set to `'./'` (relative) in `vite.config.ts`, so assets
