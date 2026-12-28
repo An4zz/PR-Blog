@@ -26,13 +26,20 @@ function isAutomatic(link: string, place: Location): boolean {
   return link === mapsLink(place) || link === mapsLink({ ...place, address: null })
 }
 
-export default function LocationForm({ existing }: { existing?: Location }) {
+export default function LocationForm({
+  existing,
+  startingName = '',
+}: {
+  existing?: Location
+  /** What to call a new place to begin with, such as what was searched for. */
+  startingName?: string
+}) {
   const navigate = useNavigate()
   const { locations, reload } = useLocations()
   const { displayName } = useAuth()
   const isEdit = Boolean(existing)
 
-  const [name, setName] = useState(existing?.name ?? '')
+  const [name, setName] = useState(existing?.name ?? startingName)
   const [nickname, setNickname] = useState(existing?.nickname ?? '')
   const [types, setTypes] = useState<CategoryId[]>(existing ? typesOf(existing) : [])
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(
@@ -71,7 +78,13 @@ export default function LocationForm({ existing }: { existing?: Location }) {
     if (place.name) {
       // A name typed before pasting is the family's own, so keep it as well.
       const typed = name.trim()
-      const isOwn = typed && name !== filledName.current && plain(typed) !== plain(place.name)
+      // A search for part of the real name isn't a name of their own.
+      const isSearch = name === startingName && plain(place.name).includes(plain(typed))
+      const isOwn =
+        typed &&
+        !isSearch &&
+        name !== filledName.current &&
+        plain(typed) !== plain(place.name)
       if (isOwn && !nickname.trim()) setNickname(typed)
       // With both names typed in already, leave them alone.
       if (!isOwn || !nickname.trim()) {

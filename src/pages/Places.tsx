@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import ErrorNote from '../components/ErrorNote'
 import Icon from '../components/Icon'
 import IslandMap from '../components/IslandMap'
@@ -12,6 +12,7 @@ import { applyFilters, useFilters } from '../hooks/useFilters'
 import { useLocations } from '../hooks/useLocations'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { count, withTown, type MappedPlace } from '../lib/places'
+import { isCalled } from '../lib/names'
 import {
   getRegion,
   getTown,
@@ -35,6 +36,7 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
 
 /** The home page: the island on top, and the places on it below. */
 export default function Places() {
+  const navigate = useNavigate()
   usePageTitle('Places')
   const { locations, loading, error } = useLocations()
   const { filters, update } = useFilters()
@@ -76,6 +78,15 @@ export default function Places() {
       (!town || p.town?.name === town.name) &&
       (!hood || p.hood?.name === hood.name)
   )
+
+  // Offer to add what was searched for when no place goes by that name.
+  const searched = q.trim()
+  const isMissing =
+    !loading &&
+    !error &&
+    searched.length >= 2 &&
+    !locations.some((l) => isCalled(l, searched))
+  const addPath = isMissing ? `/add?name=${encodeURIComponent(searched)}` : '/add'
 
   const picked = street ? shown.find((p) => p.id === filters.place) : undefined
 
@@ -148,21 +159,47 @@ export default function Places() {
     <>
       <div className="overflow-hidden bg-guava">
         <div className="mx-auto w-full max-w-[77.5rem] px-4 pb-5 pt-1 md:px-6 md:pb-6">
-          <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center md:gap-10">
+          <div className="flex flex-col justify-between gap-3 md:flex-row md:items-start md:gap-10">
             <h1 className="animate-rise font-sans text-xl font-extrabold md:font-display md:text-[3.25rem]">
               Where should we go?
             </h1>
-            <label className="flex min-h-13 items-center gap-2.5 rounded-lg border-2 border-ink bg-white px-4 has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-ink md:w-[26rem]">
-              <Icon name="search" />
-              <input
-                type="search"
-                value={q}
-                onChange={(e) => update({ q: e.target.value })}
-                placeholder="Search places by name"
-                aria-label="Search places by name"
-                className="min-h-11 min-w-0 flex-1 bg-transparent shadow-none! outline-none!"
-              />
-            </label>
+            <form
+              role="search"
+              onSubmit={(e) => {
+                e.preventDefault()
+                // With reviews that mention it to read, stay on the list.
+                if (isMissing && shown.length === 0) navigate(addPath)
+              }}
+              className="md:mt-0.5 md:w-[26rem] md:shrink-0"
+            >
+              <label className="flex min-h-13 items-center gap-2.5 rounded-lg border-2 border-ink bg-white px-4 has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-ink">
+                <Icon name="search" />
+                <input
+                  type="search"
+                  value={q}
+                  onChange={(e) => update({ q: e.target.value })}
+                  placeholder="Search places by name"
+                  aria-label="Search places by name"
+                  className="min-h-11 min-w-0 flex-1 bg-transparent shadow-none! outline-none!"
+                />
+              </label>
+              <div role="status">
+                {isMissing && (
+                  <Link
+                    to={addPath}
+                    className="mt-3 flex animate-pop items-center gap-3 rounded-lg border-2 border-ink bg-sun px-4 py-2.5 hover:bg-white"
+                  >
+                    <Icon name="plus" />
+                    <span className="min-w-0 wrap-anywhere">
+                      “{searched}” isn’t on the site yet.{' '}
+                      <span className="block font-bold underline underline-offset-4">
+                        Do you want to add it?
+                      </span>
+                    </span>
+                  </Link>
+                )}
+              </div>
+            </form>
           </div>
 
           <div
@@ -395,7 +432,7 @@ export default function Places() {
             {shown.length === 0 && !error && (
               <div className="flex flex-col items-start gap-3 py-6">
                 <p className="text-lg">Nothing here yet. Know a good one?</p>
-                <Link to="/add" className={primaryButton}>
+                <Link to={addPath} className={primaryButton}>
                   Add a place
                 </Link>
               </div>
