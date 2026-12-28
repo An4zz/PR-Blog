@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import SmallPhoto from './SmallPhoto'
 import { usePhotoDrop } from '../hooks/usePhotoDrop'
 
 interface Props {
@@ -51,7 +52,7 @@ export default function PhotosUpload({
       <div className="flex flex-wrap gap-2">
         {existingUrls.map((url, i) => (
           <div key={url} className="relative">
-            <img src={url} alt="" className="h-20 w-20 rounded-md object-cover" />
+            <SmallPhoto url={url} className="h-20 w-20 rounded-md object-cover" />
             {onExistingChange && (
               <button
                 type="button"

@@ -21,6 +21,8 @@ export interface Location {
   category: CategoryId
   /** Anything else it is; missing until setup.sql has added the column. */
   other_types?: CategoryId[] | null
+  /** See data/facts; missing until setup.sql has added the column. */
+  facts?: FactId[] | null
   latitude: number
   longitude: number
   /** Street address as typed; missing until setup.sql has added the column. */
@@ -40,7 +42,7 @@ export interface Location {
 export interface Post {
   id: string
   location_id: string
-  rating: number // 1-5
+  rating: number // 1-5 in half steps
   /** 1-5, see lib/price. Missing until setup.sql has added the column. */
   price?: number | null
   notes: string | null
@@ -188,9 +190,24 @@ export type CategoryId =
   | 'activity'
   | 'other'
 
+/** Something to know before going, as named in data/facts. */
+export type FactId =
+  | 'calm'
+  | 'waves'
+  | 'bathrooms'
+  | 'no-bathrooms'
+  | 'parking'
+  | 'no-parking'
+  | 'food'
+  | 'no-food'
+  | 'early'
+  | 'sunset'
+  | 'night'
+  | 'weekday'
+
 export type SortKey =
   'region' | 'rating_desc' | 'rating_asc'
-  | 'price_asc' | 'newest' | 'oldest' | 'name'
+  | 'price_asc' | 'price_desc' | 'newest' | 'oldest' | 'name'
 
 export type FeedbackType = 'bug' | 'suggestion'
 export type FeedbackStatus = 'open' | 'resolved'

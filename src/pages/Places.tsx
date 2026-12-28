@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import ErrorNote from '../components/ErrorNote'
+import FactToggle from '../components/FactToggle'
 import Icon from '../components/Icon'
 import IslandMap from '../components/IslandMap'
 import PlaceCard from '../components/PlaceCard'
@@ -8,10 +9,13 @@ import StreetMap from '../components/StreetMap'
 import TileStrip from '../components/TileStrip'
 import { primaryButton, secondaryButton, textButton } from '../components/tripStyles'
 import { CATEGORIES } from '../data/categories'
+import { FACTS, toggleFact } from '../data/facts'
 import { applyFilters, useFilters } from '../hooks/useFilters'
 import { useLocations } from '../hooks/useLocations'
+import { useSavedPlaces } from '../hooks/useSavedPlaces'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { count, withTown, type MappedPlace } from '../lib/places'
+import { isCalled } from '../lib/names'
 import {
   getRegion,
   getTown,
@@ -28,16 +32,23 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: 'rating_desc', label: 'Highest rated' },
   { value: 'rating_asc', label: 'Lowest rated' },
   { value: 'price_asc', label: 'Lowest price' },
+  { value: 'price_desc', label: 'Highest price' },
+  { value: 'name', label: 'A to Z' },
   { value: 'newest', label: 'Newest' },
   { value: 'oldest', label: 'Oldest' },
-  { value: 'name', label: 'Name' },
 ]
 
 /** The home page: the island on top, and the places on it below. */
 export default function Places() {
+  const navigate = useNavigate()
   usePageTitle('Places')
-  const { locations, loading, error } = useLocations()
+  const { locations, loading: placesLoading, error } = useLocations()
+  const saved = useSavedPlaces()
+  const { isSaved } = saved
   const { filters, update } = useFilters()
+  // A link to the list opens all places for someone who doesn't have one.
+  const want = filters.want && saved.ready
+  const loading = placesLoading || (filters.want && saved.loading)
   const [hover, setHover] = useState<MappedPlace | null>(null)
   const mapButton = useRef<HTMLButtonElement>(null)
   const regionBar = useRef<HTMLDivElement>(null)
@@ -59,7 +70,7 @@ export default function Places() {
     map.current?.scrollIntoView({ behavior: scrollBehavior() })
   }, [visits])
 
-  const { category, minRating, maxPrice, sort, q, street } = filters
+  const { category, facts, minRating, maxPrice, sort, q, street } = filters
   const region = getRegion(filters.region)
   const town = getTown(filters.town)
   const hoods = getTownMap(town?.name)?.hoods
@@ -67,8 +78,16 @@ export default function Places() {
 
   const mapped = useMemo(() => locations.map(withTown), [locations])
   const matching = useMemo(
-    () => applyFilters(mapped, { category, minRating, maxPrice, sort, q }),
-    [mapped, category, minRating, maxPrice, sort, q]
+    () =>
+      applyFilters(want ? mapped.filter((p) => isSaved(p.id)) : mapped, {
+        category,
+        facts,
+        minRating,
+        maxPrice,
+        sort,
+        q,
+      }),
+    [mapped, want, isSaved, category, facts, minRating, maxPrice, sort, q]
   )
   const shown = matching.filter(
     (p) =>
@@ -76,6 +95,15 @@ export default function Places() {
       (!town || p.town?.name === town.name) &&
       (!hood || p.hood?.name === hood.name)
   )
+
+  // Offer to add what was searched for when no place goes by that name.
+  const searched = q.trim()
+  const isMissing =
+    !loading &&
+    !error &&
+    searched.length >= 2 &&
+    !locations.some((l) => isCalled(l, searched))
+  const addPath = isMissing ? `/add?name=${encodeURIComponent(searched)}` : '/add'
 
   const picked = street ? shown.find((p) => p.id === filters.place) : undefined
 
@@ -86,6 +114,11 @@ export default function Places() {
       ...(town ? [town.name] : []),
     ]),
   ].sort((a, b) => a.localeCompare(b))
+
+  // Only facts that would find something, wherever it is.
+  const askable = FACTS.filter(
+    (f) => facts.includes(f.id) || (!f.not && mapped.some((p) => p.facts?.includes(f.id)))
+  )
 
   const area = hood?.name ?? town?.name ?? region?.name
   const groups: { name: string | null; places: MappedPlace[] }[] =
@@ -148,21 +181,47 @@ export default function Places() {
     <>
       <div className="overflow-hidden bg-guava">
         <div className="mx-auto w-full max-w-[77.5rem] px-4 pb-5 pt-1 md:px-6 md:pb-6">
-          <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center md:gap-10">
+          <div className="flex flex-col justify-between gap-3 md:flex-row md:items-start md:gap-10">
             <h1 className="animate-rise font-sans text-xl font-extrabold md:font-display md:text-[3.25rem]">
               Where should we go?
             </h1>
-            <label className="flex min-h-13 items-center gap-2.5 rounded-lg border-2 border-ink bg-white px-4 has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-ink md:w-[26rem]">
-              <Icon name="search" />
-              <input
-                type="search"
-                value={q}
-                onChange={(e) => update({ q: e.target.value })}
-                placeholder="Search places by name"
-                aria-label="Search places by name"
-                className="min-h-11 min-w-0 flex-1 bg-transparent shadow-none! outline-none!"
-              />
-            </label>
+            <form
+              role="search"
+              onSubmit={(e) => {
+                e.preventDefault()
+                // With reviews that mention it to read, stay on the list.
+                if (isMissing && shown.length === 0) navigate(addPath)
+              }}
+              className="md:mt-0.5 md:w-[26rem] md:shrink-0"
+            >
+              <label className="flex min-h-13 items-center gap-2.5 rounded-lg border-2 border-ink bg-white px-4 has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-ink">
+                <Icon name="search" />
+                <input
+                  type="search"
+                  value={q}
+                  onChange={(e) => update({ q: e.target.value })}
+                  placeholder="Search places by name"
+                  aria-label="Search places by name"
+                  className="min-h-11 min-w-0 flex-1 bg-transparent shadow-none! outline-none!"
+                />
+              </label>
+              <div role="status">
+                {isMissing && (
+                  <Link
+                    to={addPath}
+                    className="mt-3 flex animate-pop items-center gap-3 rounded-lg border-2 border-ink bg-sun px-4 py-2.5 hover:bg-white"
+                  >
+                    <Icon name="plus" />
+                    <span className="min-w-0 wrap-anywhere">
+                      “{searched}” isn’t on the site yet.{' '}
+                      <span className="block font-bold underline underline-offset-4">
+                        Do you want to add it?
+                      </span>
+                    </span>
+                  </Link>
+                )}
+              </div>
+            </form>
           </div>
 
           <div
@@ -280,8 +339,8 @@ export default function Places() {
         <div
           className={`grid grid-cols-2 gap-x-3 gap-y-2.5 ${
             hoods
-              ? 'md:grid-cols-6'
-              : '*:first:col-span-2 md:grid-cols-5 md:*:first:col-span-1'
+              ? '*:first:col-span-2 md:grid-cols-5 md:*:first:col-span-1'
+              : 'md:grid-cols-4'
           }`}
         >
           <Menu
@@ -326,17 +385,6 @@ export default function Places() {
             ))}
           </Menu>
           <Menu
-            label="Sort by"
-            value={sort}
-            onChange={(v) => update({ sort: v as SortKey })}
-          >
-            {SORT_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </Menu>
-          <Menu
             label="Rating"
             value={String(minRating)}
             onChange={(v) => update({ minRating: Number(v) })}
@@ -359,19 +407,56 @@ export default function Places() {
           </Menu>
         </div>
 
-        <ErrorNote message={error} />
+        {askable.length > 0 && (
+          <div role="group" aria-labelledby="must-have" className="mt-3 md:mt-4">
+            <span id="must-have" className="text-sm font-bold">
+              Must have
+            </span>
+            <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
+              {askable.map((fact) => (
+                <FactToggle
+                  key={fact.id}
+                  fact={fact}
+                  on={facts.includes(fact.id)}
+                  onToggle={() => update({ facts: toggleFact(facts, fact) })}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
+        <ErrorNote message={error ?? (filters.want ? saved.error : null)} />
         {loading ? (
           <p role="status" className="py-10 text-soft">
             Loading…
           </p>
         ) : (
           <>
-            <div className="mt-4 flex min-h-11 flex-wrap items-center gap-x-5 md:mt-7">
+            <div className="mt-4 flex min-h-11 flex-wrap items-center gap-x-5 gap-y-2 md:mt-7">
               <h2 className="font-display text-[1.65rem] leading-tight md:text-4xl">
                 {count(shown.length, 'place')}
+                {want && ' you want to go'}
                 {area && ` in ${area}`}
               </h2>
-              {(area || category || minRating > 0 || maxPrice > 0 || q.trim()) && (
+              {saved.ready && (
+                <button
+                  type="button"
+                  aria-pressed={want}
+                  onClick={() => update({ want: !want, place: null })}
+                  className="flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-white px-4 font-bold hover:bg-mist aria-pressed:bg-sun"
+                >
+                  <Icon name="bookmark" size={19} filled={want} />
+                  Want to go
+                  <span className="font-semibold">{saved.savedPlaces.length}</span>
+                </button>
+              )}
+              {(area ||
+                want ||
+                category ||
+                facts.length > 0 ||
+                minRating > 0 ||
+                maxPrice > 0 ||
+                q.trim()) && (
                 <button
                   type="button"
                   onClick={() =>
@@ -380,9 +465,11 @@ export default function Places() {
                       town: null,
                       street: false,
                       category: null,
+                      facts: [],
                       minRating: 0,
                       maxPrice: 0,
                       q: '',
+                      want: false,
                     })
                   }
                   className={textButton}
@@ -390,12 +477,34 @@ export default function Places() {
                   Show all
                 </button>
               )}
+              {shown.length > 1 && (
+                <label className="ml-auto flex items-center gap-2.5">
+                  <span className="text-sm font-bold">Sort by</span>
+                  <select
+                    value={sort}
+                    onChange={(e) => update({ sort: e.target.value as SortKey })}
+                    className="min-h-11 rounded-md border-2 border-ink bg-white px-2.5 font-semibold"
+                  >
+                    {SORT_OPTIONS.map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
             </div>
 
-            {shown.length === 0 && !error && (
+            {want && saved.savedPlaces.length === 0 && (
+              <p className="py-6 text-lg">
+                Your list is empty. Tap the bookmark on any place to save it here. Only
+                you can see your list.
+              </p>
+            )}
+            {shown.length === 0 && !error && !want && (
               <div className="flex flex-col items-start gap-3 py-6">
                 <p className="text-lg">Nothing here yet. Know a good one?</p>
-                <Link to="/add" className={primaryButton}>
+                <Link to={addPath} className={primaryButton}>
                   Add a place
                 </Link>
               </div>

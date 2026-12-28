@@ -8,6 +8,7 @@
 --                A location's overall rating is the average of its posts' stars.
 --   comments   — attached to EITHER a location or a post (a discussion thread).
 --   profiles   — each account's name and picture; see section 4e.
+--   saved_places — each person's "Want to go" list; see section 4f.
 --   trips      — shared itineraries; see section 4c.
 
 -- 1. Locations ---------------------------------------------------------------
@@ -33,18 +34,28 @@ alter table public.locations add column if not exists price_guide smallint
 create index if not exists locations_category_idx on public.locations (category);
 -- What else a place is besides its main type (category), such as a hotel's restaurant.
 alter table public.locations add column if not exists other_types text[];
+-- Quick facts about a place, such as calm water or bathrooms. The names are in
+-- src/data/facts.ts.
+alter table public.locations add column if not exists facts text[]
+  check (cardinality(facts) <= 20);
 
 -- 2. Posts (a visit/review of a location) ------------------------------------
 create table if not exists public.posts (
   id          uuid primary key default gen_random_uuid(),
   location_id uuid not null references public.locations on delete cascade,
-  rating      smallint not null check (rating between 1 and 5),
+  rating      numeric(2, 1) not null,
   notes       text,
   photo_urls  text[] not null default '{}',
   user_id     uuid references auth.users on delete set null,
   author_name text not null,
   created_at  timestamptz not null default now()
 );
+-- 1 to 5 stars in half steps. Ratings were whole numbers at first, so this also
+-- changes the column in databases from then.
+alter table public.posts drop constraint if exists posts_rating_check;
+alter table public.posts alter column rating type numeric(2, 1);
+alter table public.posts add constraint posts_rating_check
+  check (rating between 1 and 5 and rating * 2 = floor(rating * 2));
 -- What it cost, from 1 ($, free or under $10 a person) to 5 ($$$$$, over $100).
 alter table public.posts add column if not exists price smallint
   check (price between 1 and 5);
@@ -121,6 +132,14 @@ create policy "own delete" on public.locations for delete to authenticated using
     )
   )
 );
+
+-- Anyone logged in can keep a place's facts right, not just whoever added it. The
+-- policies above still guard everything else about a place.
+create or replace function public.set_place_facts(place uuid, new_facts text[]) returns void
+language sql security definer set search_path = ''
+as $$ update public.locations set facts = new_facts where id = place $$;
+revoke execute on function public.set_place_facts(uuid, text[]) from public, anon;
+grant execute on function public.set_place_facts(uuid, text[]) to authenticated;
 
 -- 4b. Feedback (bug reports + suggestions) -----------------------------------
 -- Anyone (even anonymous visitors) can submit; only logged-in users can read
@@ -491,6 +510,21 @@ create trigger copy_name after update on public.profiles
   for each row when (new.name <> old.name) execute function public.copy_name();
 
 revoke execute on function public.add_profile(), public.copy_name() from public, anon, authenticated;
+
+-- 4f. "Want to go" list -------------------------------------------------------
+-- The places each person has saved for a future trip. Only they can see their list.
+create table if not exists public.saved_places (
+  user_id     uuid not null default auth.uid() references auth.users on delete cascade,
+  location_id uuid not null references public.locations on delete cascade,
+  created_at  timestamptz not null default now(),
+  primary key (user_id, location_id)
+);
+
+alter table public.saved_places enable row level security;
+drop policy if exists "own list" on public.saved_places;
+create policy "own list" on public.saved_places for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+grant select, insert, update, delete on public.saved_places to authenticated;
 
 -- 5. Storage policies for the `photos` bucket --------------------------------
 -- First create a PUBLIC bucket named `photos` in Dashboard → Storage, then run:

@@ -4,7 +4,7 @@ import InfoPage from '../components/InfoPage'
 // third-party service, analytics, or anything new that is stored about people.
 export default function Privacy() {
   return (
-    <InfoPage title="Privacy and site notes" updated="December 25, 2026">
+    <InfoPage title="Privacy and site notes" updated="December 26, 2026">
       <p>
         This is a non-commercial travel guide that one family runs for its own
         use. It has no ads, analytics or tracking, and we don’t sell anyone’s
@@ -29,8 +29,9 @@ export default function Privacy() {
       </p>
       <ul>
         <li>
-          Photos can carry hidden details, such as where and when they were
-          taken. Remove those first if you don’t want to share them.
+          Photos often carry hidden details, such as where and when they were
+          taken. The site removes those when you add a photo, but anything you
+          can see in the picture stays.
         </li>
         <li>
           Please ask before posting photos of other people, and check with a
@@ -43,7 +44,8 @@ export default function Privacy() {
         <li>
           <strong>If you create an account:</strong> your email address, display
           name and a scrambled (hashed) password. Your email is used for your
-          account and isn’t shown on the site. If you set a profile picture, we
+          account and isn’t shown on the site. If you ask to reset your password, an
+          email service (Gmail) delivers the link to you. If you set a profile picture, we
           store that photo or icon too.
         </li>
         <li>
@@ -61,6 +63,10 @@ export default function Privacy() {
           size, booking link and confirmation code, which only people on that trip
           can see, even once it is finished. The restaurant and time are part of the
           trip. The confirmation you paste is read on your device and isn’t saved.
+        </li>
+        <li>
+          <strong>If you save places to “Want to go”:</strong> which places are on
+          your list. Only you can see it.
         </li>
         <li>
           <strong>If you send feedback:</strong> your message, the page you were

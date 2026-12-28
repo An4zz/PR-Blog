@@ -16,11 +16,22 @@ function extractMessage(err: unknown): string {
 export function friendlyError(err: unknown): string {
   const msg = extractMessage(err)
 
+  // Supabase's built-in email only reaches the project's own team.
+  if (/email address .*not authorized|error sending .*email/i.test(msg)) {
+    return 'The site couldn’t send the email. Ask whoever runs it to check its email settings.'
+  }
+  if (/email rate limit/i.test(msg)) {
+    return 'Too many emails have been sent. Please try again in an hour.'
+  }
   if (/bucket not found/i.test(msg)) {
     return 'Photo storage isn’t set up: create a public bucket named “photos” in Supabase → Storage (or remove the photos and try again).'
   }
   if (/could not find the ('.*' column|function)/i.test(msg)) {
     return 'The database needs an update for this to work. Run supabase/setup.sql again in the Supabase SQL editor.'
+  }
+  // A half star, before half-stars.sql has let the rating column hold one.
+  if (/type smallint: "\d\.5"/i.test(msg)) {
+    return 'Half stars need a database update first. Run supabase/half-stars.sql in the Supabase SQL editor, or pick a whole star for now.'
   }
   if (/relation .* does not exist|could not find the table|schema cache/i.test(msg)) {
     return 'The database tables aren’t set up yet — run supabase/setup.sql in the Supabase SQL editor.'

@@ -1,7 +1,11 @@
+import { memo } from 'react'
 import { iconSvg, type IconName } from '../lib/icons'
 
-/** A decorative icon; always pair it with text or a label. */
-export default function Icon({
+/**
+ * A decorative icon; always pair it with text or a label. Memoized because drawing
+ * it again replaces the svg, and a tap is lost if that happens under the finger.
+ */
+export default memo(function Icon({
   name,
   size,
   filled,
@@ -20,4 +24,4 @@ export default function Icon({
       dangerouslySetInnerHTML={{ __html: iconSvg(name, size, filled) }}
     />
   )
-}
+})

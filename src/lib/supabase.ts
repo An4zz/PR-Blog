@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import './resetLink' // side-effect: takes a reset link before the client reads the address
 
 const url = import.meta.env.VITE_SUPABASE_URL
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY

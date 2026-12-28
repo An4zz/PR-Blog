@@ -185,6 +185,18 @@ export async function addItem(
   if (error) throw error
 }
 
+/** Add several things at once: either all of them are added or none. */
+export async function addItems(
+  tripId: string,
+  items: NewTripItem[],
+  authorName: string
+): Promise<void> {
+  const { error } = await supabase
+    .from('trip_items')
+    .insert(items.map((i) => ({ ...i, trip_id: tripId, author_name: authorName })))
+  if (error) throw error
+}
+
 export async function updateItem(
   id: string,
   patch: Partial<

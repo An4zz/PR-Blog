@@ -17,6 +17,7 @@ import Score from './Score'
 import { typeLabel } from '../data/categories'
 import { iconSvg } from '../lib/icons'
 import { PR_CENTER, PR_ZOOM } from '../lib/leaflet'
+import { showFullPhoto, smallUrl } from '../lib/photos'
 import { directionsUrl, type MappedPlace } from '../lib/places'
 import { hoodOutline, type Hood } from '../lib/regions'
 
@@ -269,11 +270,11 @@ function Pins({
   )
 }
 
-const LEASH = { color: '#0b3a42', weight: 2.5, interactive: false }
+const LEASH = { color: 'var(--color-ink)', weight: 2.5, interactive: false }
 const SPOT = {
-  color: '#ffffff',
+  color: 'var(--color-white)',
   weight: 2,
-  fillColor: '#0b3a42',
+  fillColor: 'var(--color-ink)',
   fillOpacity: 1,
   interactive: false,
 }
@@ -295,7 +296,8 @@ function placeIcon(place: MappedPlace, current: boolean): L.DivIcon {
   const photo = place.photos[0]
   if (photo) {
     const img = document.createElement('img')
-    img.src = photo
+    img.onerror = () => showFullPhoto(img, photo)
+    img.src = smallUrl(photo)
     img.alt = ''
     img.className = 'h-full w-full object-cover'
     pin.append(img)

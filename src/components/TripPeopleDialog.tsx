@@ -87,7 +87,7 @@ export default function TripPeopleDialog({
     <Modal
       label="People on this trip"
       onClose={onClose}
-      className="items-start overflow-y-auto bg-ink/60"
+      className="items-start overflow-y-auto bg-scrim"
     >
       <div className="flex w-full max-w-lg flex-col gap-5 rounded-2xl bg-white p-4 md:mt-12">
         <div className="flex items-center justify-between gap-3">

@@ -15,12 +15,15 @@ tips, and a map of the island. (Currently centered on Puerto Rico.)
   tick off and rate what you did. Ratings become reviews, and finished trips go in
   the trip log. Plans are private to the people on them. Any trip can be seen on a map,
   and a finished one can be copied to start a new one.
+- **Want to go**: bookmark places before there's a trip, see them all on the map, and
+  start a trip from them or add them to one. Each person's list is private.
 - **Reservations** on trips: paste a Resy, OpenTable or other confirmation to fill in
   the place, day, time and party size. The link and code stay private to the trip.
 - **Island map** split into nine regions: pick a region or town to zoom in, then
   open a street map with a photo pin for each place. "Show on map" in the list
   below jumps to a place's pin. The list sorts by
-  region, rating, date or name, and filters by town, type and rating.
+  region, rating, date or name, and filters by town, type,
+  rating, price and quick facts.
 - **San Juan map** drawn by neighborhood, from Old San Juan to Isla Verde: pick one
   for its streets, or use the Neighborhood menu.
 - **Add form** with current-location / address-search / click-on-map pin,
@@ -78,6 +81,23 @@ places. In **Authentication → Providers → Email**:
   then shows a "check your email" message after sign-up. Note Supabase's
   built-in email is rate-limited, so configure custom SMTP for real volume.)
 
+#### Turn on password reset emails
+"Forgot password?" on the log in page emails a link. Supabase's built-in email
+only reaches the project's own team, so two settings are needed. Both are free.
+
+1. **Authentication → URL Configuration**: set the Site URL to
+   `https://ven-conmigo.com/` and add the same address under Redirect URLs.
+   (Add `http://localhost:5173/` too for local development.) Links go to the Site
+   URL whenever the address asked for isn't listed.
+2. **Authentication → Emails → SMTP Settings**: turn on custom SMTP. With a Gmail
+   account that has 2-Step Verification, use host `smtp.gmail.com`, port `465`, your
+   Gmail address as both the username and sender email, and an
+   [app password](https://myaccount.google.com/apppasswords) as the password. Family
+   members will see that address as the sender.
+
+The link comes back as `#access_token=…`, which `src/lib/resetLink.ts` takes out of
+the address before the router reads it.
+
 People can edit and delete only what they posted themselves.
 
 #### Make yourself an admin
@@ -126,7 +146,7 @@ Push to the `main` branch (or run the **Deploy to GitHub Pages** workflow
 manually). The site goes live at:
 
 ```
-https://an4zz.github.io/PR-Blog/
+https://ven-conmigo.com/
 ```
 
 > The Vite `base` is set to `'./'` (relative) in `vite.config.ts`, so assets
@@ -137,7 +157,8 @@ https://an4zz.github.io/PR-Blog/
 
 - **Data model**: `locations` → many `posts` (reviews) → `comments`; comments
   can also attach directly to a location. A location's rating is the average of
-  its posts' stars (computed client-side).
+  its posts' stars (computed client-side). Stars go from 1 to 5 in half steps; a
+  database from before half stars needs `supabase/half-stars.sql` run once.
 - **Prices**: 1 to 5 dollar signs for what one person spends (`src/lib/price.ts`).
   A place shows the average from its reviews in `posts.price`. Until there is one,
   it shows the looked-up `locations.price_guide`, marked "looked up".
@@ -147,6 +168,8 @@ https://an4zz.github.io/PR-Blog/
   creates a post linked by `posts.trip_item_id`; a new pin becomes a location
   first. People join with the secret code in `trip_invites`. Plans can be read
   only by members; finishing a trip makes it public.
+- **Want to go**: `saved_places` holds each account's bookmarked places, readable only
+  by that account. Until `supabase/want-to-go.sql` has been run the site hides it.
 - **Reservations**: `trip_reservations` holds an item's booking. It is a separate
   table because `trip_items` become public with a finished trip and bookings never
   do. `src/lib/reservation.ts` reads pasted confirmations in the browser.
@@ -162,6 +185,7 @@ https://an4zz.github.io/PR-Blog/
   (`src/data/googlePlace.ts`). No Google API key is used.
 - **Names**: a place has its real `name` and an optional `nickname`, which is what
   the family calls it. Search, trips and duplicate checks look at both.
+  Searching for a name that neither has offers to add it (`/add?name=…`).
 - **Addresses**: suggestions come from Photon. An address it doesn't know can be
   used as typed; `src/data/typedAddress.ts` then finds the building or street
   on Nominatim. The address is saved in `locations.address`.
@@ -169,9 +193,15 @@ https://an4zz.github.io/PR-Blog/
   it's shared between the Map and List views and is shareable/bookmarkable.
 - **Types**: a place has a main type in `category`, which sets its icon, and can
   have more in `other_types`. The type filter matches any of them.
-- **Photos** are shrunk in the browser (`src/lib/image.ts`: longest side 1920px,
-  JPEG) to conserve the free tier's 1 GB, then uploaded to the public `photos`
-  Supabase Storage bucket; each post stores an array of public photo URLs.
+- **Quick facts**: `locations.facts` lists things like `calm` or `bathrooms`, named
+  in `src/data/facts.ts`. A place shows only what someone picked, so anything missing
+  is unknown rather than a no. Anyone logged in can change them, through
+  `set_place_facts`. `supabase/quick-facts.sql` adds them and fills in 9 places.
+- **Photos** are redrawn in the browser (`src/lib/image.ts`), which also drops hidden
+  details like GPS, then uploaded to the public `photos` Supabase Storage bucket in two
+  sizes: a full JPEG (longest side 1920px) and a small one under `small/` for lists and
+  map pins. Each post stores the full photos' public URLs, and `src/lib/photos.ts` works
+  out the small ones. Admins can bring older photos in line at `#/clean-photos`.
 - **Security**: the anon key in the bundle is public by design — all writes are
   gated by Row Level Security: you must be logged in to post, and can only
   change what you posted yourself (admins can change anything).

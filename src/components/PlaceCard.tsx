@@ -2,7 +2,10 @@ import { Link } from 'react-router-dom'
 import Icon from './Icon'
 import Price from './Price'
 import Score from './Score'
+import SmallPhoto from './SmallPhoto'
+import WantToGoButton from './WantToGoButton'
 import { textButton } from './tripStyles'
+import { factsFrom } from '../data/facts'
 import { placeKind, type MappedPlace } from '../lib/places'
 
 /** A place in the list: a row on phones, a tile on bigger screens. */
@@ -19,6 +22,7 @@ export default function PlaceCard({
   const point = () => onPoint(place)
   const leave = () => onPoint(null)
   const quote = place.posts.find((p) => p.notes)?.notes
+  const facts = factsFrom(place.facts)
   return (
     <article
       onMouseEnter={point}
@@ -27,12 +31,15 @@ export default function PlaceCard({
       onBlur={leave}
       className="group relative flex h-full gap-3.5 border-b-2 border-mist py-3.5 sm:flex-col sm:gap-3 sm:border-0 sm:py-0"
     >
-      <PlacePhoto
-        place={place}
-        className="h-32 w-28 sm:aspect-4/3 sm:h-auto sm:w-full"
-      />
+      <div className="relative shrink-0 self-start sm:w-full">
+        <PlacePhoto
+          place={place}
+          className="h-32 w-28 sm:aspect-4/3 sm:h-auto sm:w-full"
+        />
+        <WantToGoButton place={place} compact />
+      </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        {/* Stretched, so that tapping anywhere but the button opens the place. */}
+        {/* Stretched, so that tapping anywhere but the buttons opens the place. */}
         <Link
           to={`/location/${place.id}`}
           className="break-words text-xl font-extrabold leading-tight after:absolute after:inset-0 group-hover:underline"
@@ -47,6 +54,13 @@ export default function PlaceCard({
           <Score average={place.avgRating} reviews={place.postCount} />
           <Price place={place} />
         </span>
+        {facts.length > 0 && (
+          <span className="text-[0.95rem] font-semibold">
+            {facts
+              .map((f, i) => (i === 0 ? f.label : f.label.toLowerCase()))
+              .join(', ')}
+          </span>
+        )}
         {quote && <span className="line-clamp-2 sm:line-clamp-3">“{quote}”</span>}
         <button
           type="button"
@@ -77,10 +91,8 @@ export function PlacePhoto({
       className={`flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-mist ${className}`}
     >
       {photo ? (
-        <img
-          src={photo}
-          alt=""
-          loading="lazy"
+        <SmallPhoto
+          url={photo}
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
       ) : (

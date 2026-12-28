@@ -272,7 +272,7 @@ export default function IslandMap({
           />
         ) : (
           <>
-            {!region && <circle cx="905" cy="48" r="74" className="fill-sun" />}
+            {!region && <SunOrMoon />}
             <g className="pointer-events-none" strokeLinejoin="round">
               <path
                 d={ISLAND.land}
@@ -282,7 +282,7 @@ export default function IslandMap({
               />
               <path
                 d={ISLAND.land}
-                className="fill-ink stroke-ink"
+                className="fill-coast stroke-coast"
                 strokeWidth="2"
                 transform="translate(3 6)"
               />
@@ -292,7 +292,11 @@ export default function IslandMap({
                 key={r.id}
                 d={r.d}
                 fill={
-                  r.id === hotRegion?.id ? '#ffe9a3' : region ? '#fff3ef' : '#ffffff'
+                  r.id === hotRegion?.id
+                    ? 'var(--color-land-hot)'
+                    : region
+                      ? 'var(--color-land-near)'
+                      : 'var(--color-land)'
                 }
                 className="cursor-pointer transition-[fill]"
                 onClick={() => onRegion(r.id)}
@@ -318,7 +322,7 @@ export default function IslandMap({
             >
               <path
                 d={ISLAND.townLines}
-                stroke="#7fa3a7"
+                className="stroke-town-line"
                 strokeWidth="1"
                 vectorEffect="non-scaling-stroke"
               />
@@ -358,7 +362,7 @@ export default function IslandMap({
                   <span
                     key={t.name}
                     className="absolute -translate-1/2 whitespace-nowrap text-[13px] font-semibold leading-none sm:text-[15px]"
-                    style={{ ...at(x, y), textShadow: HALO }}
+                    style={{ ...at(x, y), textShadow: halo(townMap ? 'land' : 'land-glow') }}
                   >
                     {text}
                   </span>
@@ -375,7 +379,7 @@ export default function IslandMap({
                   }`}
                   style={{
                     ...at((phone && PHONE_LABEL_X[r.id]) || r.x, r.y),
-                    textShadow: HALO,
+                    textShadow: halo('land'),
                     fontSize: phone
                       ? small
                         ? 13
@@ -408,7 +412,7 @@ export default function IslandMap({
           >
             <span
               className={`flex h-7 min-w-7 items-center justify-center rounded-full border-2 border-ink px-1 text-sm font-extrabold sm:h-[34px] sm:min-w-[34px] sm:text-base ${
-                hot ? 'bg-white text-ink' : 'bg-ink text-white'
+                hot ? 'bg-white text-ink' : 'bg-ink text-white dark:border-white'
               }`}
             >
               {p.n}
@@ -432,7 +436,18 @@ export default function IslandMap({
 /** Names moved clear of the screen's edge and of San Juan's pin. */
 const PHONE_LABEL_X: Partial<Record<RegionId, number>> = { culebra: 905, sanjuan: 702 }
 
-const HALO = '0 0 3px #fff, 0 0 3px #fff, 0 0 5px #fff'
+const halo = (color: 'land' | 'land-glow') =>
+  ['3px', '3px', '5px'].map((blur) => `0 0 ${blur} var(--color-${color})`).join()
+
+/** The sun over the sea by day, and a crescent moon in dark mode. */
+function SunOrMoon() {
+  return (
+    <>
+      <circle cx="905" cy="48" r="74" className="fill-orb" />
+      <circle cx="876" cy="32" r="62" className="hidden fill-guava dark:block" />
+    </>
+  )
+}
 
 /** The island towns' names go beside their shapes, which are too small for them. */
 function labelOf(town: Town | Hood): { text: string; x: number; y: number } {
@@ -467,13 +482,12 @@ function Hoods({
         <path d={land} fill="none" className="stroke-shoal" strokeWidth={width / 28} />
         <path
           d={land}
-          className="fill-ink"
+          className="fill-coast"
           transform={`translate(${width / 360} ${width / 180})`}
         />
         <path
           d={map.around}
-          fill="#ffe1d8"
-          stroke="#7fa3a7"
+          className="fill-land-around stroke-town-line"
           vectorEffect="non-scaling-stroke"
         />
       </g>
@@ -484,7 +498,7 @@ function Hoods({
           strokeWidth="2"
           vectorEffect="non-scaling-stroke"
           className={`cursor-pointer stroke-ink transition-[fill] ${
-            h === hotHood ? 'fill-flame' : busy.has(h.name) ? 'fill-sun' : 'fill-white'
+            h === hotHood ? 'fill-flame' : busy.has(h.name) ? 'fill-sun' : 'fill-land'
           }`}
           onClick={() => onPick(h.name)}
           onMouseEnter={() => onPoint(h.name)}
@@ -512,7 +526,7 @@ export function IslandLocator({ town }: { town: Town }) {
       viewBox="-60 -26 1080 400"
       className="block w-full overflow-visible"
     >
-      <circle cx="905" cy="48" r="74" className="fill-sun" />
+      <SunOrMoon />
       <path
         d={ISLAND.land}
         fill="none"
@@ -520,9 +534,9 @@ export function IslandLocator({ town }: { town: Town }) {
         strokeWidth="46"
         strokeLinejoin="round"
       />
-      <path d={ISLAND.land} className="fill-ink" transform="translate(3 6)" />
-      <path d={ISLAND.land} fill="#fff" />
-      <path d={region?.d} fill="#ffefb8" />
+      <path d={ISLAND.land} className="fill-coast" transform="translate(3 6)" />
+      <path d={ISLAND.land} className="fill-land" />
+      <path d={region?.d} className="fill-land-hot" />
       <path d={town.d} className="fill-flame" />
       <g fill="none" className="stroke-ink" strokeWidth="1.4" strokeLinejoin="round">
         <path d={ISLAND.regionLines} vectorEffect="non-scaling-stroke" />

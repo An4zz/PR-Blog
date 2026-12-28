@@ -35,7 +35,7 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
     <Modal
       label="Photo viewer"
       onClose={onClose}
-      className="items-center bg-black/80"
+      className="items-center bg-black/80 scheme-only-light"
     >
       <button
         type="button"

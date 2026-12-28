@@ -27,7 +27,7 @@ export default class ErrorBoundary extends Component<Props, State> {
           style={{
             padding: 16,
             font: '13px/1.5 monospace',
-            color: '#b91c1c',
+            color: 'var(--color-red-700, #b91c1c)',
             whiteSpace: 'pre-wrap',
           }}
         >

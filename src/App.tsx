@@ -14,12 +14,14 @@ import Places from './pages/Places'
 import AddLocation from './pages/AddLocation'
 import LocationDetail from './pages/LocationDetail'
 import Login from './pages/Login'
+import ResetPassword from './pages/ResetPassword'
 import ProfilePage from './pages/Profile'
 import Trips from './pages/Trips'
 import TripPage from './pages/TripPage'
 import TripFormPage from './pages/TripForm'
 import TripWrapUpPage from './pages/TripWrapUp'
 import JoinTrip from './pages/JoinTrip'
+import CleanPhotos from './pages/CleanPhotos'
 import FeedbackPage from './pages/Feedback'
 import Privacy from './pages/Privacy'
 import Accessibility from './pages/Accessibility'
@@ -67,6 +69,7 @@ export default function App() {
             element={<Navigate to={{ pathname: '/', search }} replace />}
           />
           <Route path="/login" element={<Login />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/location/:id" element={<LocationDetail />} />
           <Route
             path="/add"
@@ -97,6 +100,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <ProfilePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/clean-photos"
+            element={
+              <ProtectedRoute>
+                <CleanPhotos />
               </ProtectedRoute>
             }
           />
