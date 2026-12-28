@@ -45,7 +45,7 @@ export default function AddToTrip({ item }: { item: NewTripItem }) {
         <Modal
           label="Add to a trip"
           onClose={() => setOpen(false)}
-          className="items-center bg-ink/60"
+          className="items-center bg-scrim"
         >
           <div className="flex max-h-full w-full max-w-sm flex-col gap-3 overflow-y-auto rounded-xl bg-white p-5">
             <h2 className="font-display text-2xl leading-tight">Add to which trip?</h2>

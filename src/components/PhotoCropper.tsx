@@ -65,7 +65,7 @@ export default function PhotoCropper({
     <Modal
       label="Position your photo"
       onClose={onClose}
-      className="items-start overflow-y-auto bg-ink/60"
+      className="items-start overflow-y-auto bg-scrim"
     >
       <div className="flex w-full max-w-sm flex-col items-center gap-5 rounded-2xl bg-white p-5 md:mt-12">
         <h2 className="self-start font-display text-2xl leading-tight">

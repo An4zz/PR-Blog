@@ -5,32 +5,62 @@
 
 /* The palette: a guava sky, ink-teal lines, lagoon links and a yellow sun.
    Text pairs that meet 4.5:1: ink on guava, sun, mist or white; soft and lagoon
-   on white or mist. Never put white text on guava or sun. */
-@theme {
-  --color-guava: #ff9e8a;
-  --color-shoal: #ffb8a8;
-  --color-ink: #0b3a42;
-  --color-lagoon: #0a6a70;
+   on white or mist. Never put white text on guava or sun.
+
+   Each color's second value is for dark mode, the island after sunset: the sky
+   and sea go deep teal, lines turn to warm lamplight, and the towns with places
+   stay lit. Ink and white trade places there, so a pair that works by day works
+   by night. Anything that keeps its day colors, such as whatever sits on sun,
+   gets `scheme-only-light`. For that to work the theme has to be `inline`, so
+   that each element picks its own color, not the page. */
+@theme inline static {
+  --color-guava: light-dark(#ff9e8a, #0d4350);
+  --color-shoal: light-dark(#ffb8a8, #175a66);
+  --color-ink: light-dark(#0b3a42, #ffeadf);
+  --color-lagoon: light-dark(#0a6a70, #86dcd6);
   --color-sun: #ffd23f;
   --color-flame: #e8412f;
-  --color-soft: #48666b;
-  --color-mist: #eef6f5;
+  --color-soft: light-dark(#48666b, #a9c6c8);
+  --color-mist: light-dark(#eef6f5, #174853);
+
+  /* Surfaces, and the page behind them. */
+  --color-white: light-dark(#ffffff, #0a303a);
+  --color-page: light-dark(#ffffff, #06232b);
+  /* Dims the page behind a dialog. */
+  --color-scrim: light-dark(#0b3a4299, #01090ccc);
+
+  /* The drawn map. */
+  --color-orb: light-dark(#ffd23f, #fff0c9);
+  --color-land: light-dark(#ffffff, #21636d);
+  --color-land-near: light-dark(#fff3ef, #1c5862);
+  --color-land-around: light-dark(#ffe1d8, #154b56);
+  --color-land-hot: light-dark(#ffe9a3, #8c4a45);
+  /* The glow behind town names, which sit on the chosen region. */
+  --color-land-glow: light-dark(#ffffff, #8c4a45);
+  --color-coast: light-dark(#0b3a42, #041a20);
+  --color-town-line: light-dark(#7fa3a7, #4c8d95);
+
+  /* Warnings and mistakes. */
+  --color-red-50: light-dark(oklch(97.1% 0.013 17.38), #4a1f1f);
+  --color-red-700: light-dark(oklch(50.5% 0.213 27.518), #ffab9d);
+  --color-amber-50: light-dark(oklch(98.7% 0.022 95.277), #46360f);
+  --color-amber-800: light-dark(oklch(47.3% 0.137 46.201), #ffdc8a);
 
   /* Tailwind's neutral and blue, retinted to match. */
-  --color-slate-50: #f4f9f8;
-  --color-slate-100: #eef6f5;
-  --color-slate-200: #c9d6d6;
-  --color-slate-300: #7f9fa3;
-  --color-slate-400: #64868b;
-  --color-slate-500: #48666b;
-  --color-slate-600: #3f5d62;
-  --color-slate-700: #234b53;
-  --color-slate-800: #14414a;
-  --color-slate-900: #0b3a42;
-  --color-sky-50: #eef6f5;
-  --color-sky-100: #dcefed;
-  --color-sky-700: #0a6a70;
-  --color-sky-800: #0b3a42;
+  --color-slate-50: light-dark(#f4f9f8, #0f3b46);
+  --color-slate-100: light-dark(#eef6f5, #174853);
+  --color-slate-200: light-dark(#c9d6d6, #2d626c);
+  --color-slate-300: light-dark(#7f9fa3, #54878e);
+  --color-slate-400: light-dark(#64868b, #7fa9ad);
+  --color-slate-500: light-dark(#48666b, #a9c6c8);
+  --color-slate-600: light-dark(#3f5d62, #b5cfd0);
+  --color-slate-700: light-dark(#234b53, #cbdedd);
+  --color-slate-800: light-dark(#14414a, #e6efec);
+  --color-slate-900: light-dark(#0b3a42, #ffeadf);
+  --color-sky-50: light-dark(#eef6f5, #174853);
+  --color-sky-100: light-dark(#dcefed, #1c5561);
+  --color-sky-700: light-dark(#0a6a70, #86dcd6);
+  --color-sky-800: light-dark(#0b3a42, #ffeadf);
 
   --font-sans: 'Figtree Variable', 'Trebuchet MS', sans-serif;
   --font-display: 'Shrikhand', 'Cooper Black', serif;
@@ -65,6 +95,7 @@
 
 @layer base {
   html {
+    color-scheme: light dark;
     /* Keeps keyboard focus from landing behind the phone tab bar. */
     scroll-padding-bottom: 6rem;
   }
@@ -72,7 +103,13 @@
   body {
     font-family: var(--font-sans);
     color: var(--color-ink);
-    background: #fff;
+    background: var(--color-page);
+  }
+
+  /* Dialogs opened from somewhere that keeps its day colors still follow the
+     phone. */
+  dialog {
+    color-scheme: light dark;
   }
 
   h1 {
@@ -84,7 +121,7 @@
   }
 
   ::placeholder {
-    color: var(--color-soft);
+    color: --theme(--color-soft inline);
     opacity: 1;
   }
 
@@ -94,9 +131,9 @@
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-ink);
+    outline: 3px solid --theme(--color-ink inline);
     outline-offset: 3px;
-    box-shadow: 0 0 0 3px #fff;
+    box-shadow: 0 0 0 3px --theme(--color-page inline);
   }
 
   main:focus-visible {
@@ -111,10 +148,20 @@
   font-synthesis: none;
 }
 
+/* Sun yellow is as bright by night as by day, so what's on it keeps its day colors. */
+@utility bg-sun {
+  background-color: var(--color-sun);
+  color-scheme: only light;
+  color: --theme(--color-ink inline);
+}
+
 /* Losa criolla: the patterned cement floor tiles found all over the island. */
 @utility losa {
   background-image: url('./assets/tile.svg');
   background-size: auto 100%;
+  @media (prefers-color-scheme: dark) {
+    background-image: url('./assets/tile-night.svg');
+  }
 }
 
 @utility no-scrollbar {
@@ -131,7 +178,37 @@
   width: 100%;
   isolation: isolate;
   font: inherit;
-  background: #a6dde2;
+  background: light-dark(#a6dde2, #0a303a);
+}
+
+/* OpenStreetMap only draws a day map, so turn its lightness over. */
+@media (prefers-color-scheme: dark) {
+  .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.85) saturate(0.8);
+  }
+
+  .leaflet-container .leaflet-control-attribution {
+    color: var(--color-soft);
+    background: var(--color-white);
+  }
+
+  .leaflet-container .leaflet-bar a {
+    background-color: var(--color-white);
+    border-color: var(--color-slate-200);
+  }
+
+  .leaflet-container .leaflet-bar a:hover {
+    background-color: var(--color-mist);
+  }
+
+  .leaflet-container .leaflet-bar a.leaflet-disabled {
+    color: var(--color-slate-300);
+  }
+
+  .leaflet-popup-content-wrapper,
+  .leaflet-popup-tip {
+    background: var(--color-white);
+  }
 }
 
 .leaflet-container a {

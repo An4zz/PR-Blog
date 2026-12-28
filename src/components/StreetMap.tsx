@@ -269,11 +269,11 @@ function Pins({
   )
 }
 
-const LEASH = { color: '#0b3a42', weight: 2.5, interactive: false }
+const LEASH = { color: 'var(--color-ink)', weight: 2.5, interactive: false }
 const SPOT = {
-  color: '#ffffff',
+  color: 'var(--color-white)',
   weight: 2,
-  fillColor: '#0b3a42',
+  fillColor: 'var(--color-ink)',
   fillOpacity: 1,
   interactive: false,
 }
