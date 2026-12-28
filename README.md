@@ -157,7 +157,8 @@ https://ven-conmigo.com/
 
 - **Data model**: `locations` → many `posts` (reviews) → `comments`; comments
   can also attach directly to a location. A location's rating is the average of
-  its posts' stars (computed client-side).
+  its posts' stars (computed client-side). Stars go from 1 to 5 in half steps; a
+  database from before half stars needs `supabase/half-stars.sql` run once.
 - **Prices**: 1 to 5 dollar signs for what one person spends (`src/lib/price.ts`).
   A place shows the average from its reviews in `posts.price`. Until there is one,
   it shows the looked-up `locations.price_guide`, marked "looked up".

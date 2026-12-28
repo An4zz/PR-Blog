@@ -67,7 +67,7 @@ export const SAMPLE_POSTS: Post[] = [
   {
     id: 'post-2',
     location_id: 'loc-1',
-    rating: 4,
+    rating: 4.5,
     notes: 'Loved it but it was packed by noon. The kiosk empanadillas are great.',
     photo_urls: [],
     trip_item_id: 'item-1',
