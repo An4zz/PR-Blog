@@ -207,7 +207,7 @@ export type FactId =
 
 export type SortKey =
   'region' | 'rating_desc' | 'rating_asc'
-  | 'price_asc' | 'newest' | 'oldest' | 'name'
+  | 'price_asc' | 'price_desc' | 'newest' | 'oldest' | 'name'
 
 export type FeedbackType = 'bug' | 'suggestion'
 export type FeedbackStatus = 'open' | 'resolved'
