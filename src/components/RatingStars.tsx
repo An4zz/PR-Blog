@@ -44,7 +44,7 @@ export default function RatingStars({
   label = 'Rating',
 }: Props) {
   const name = useId()
-  const className = `inline-flex flex-wrap items-center ${SIZES[size]} leading-none`
+  const className = `inline-flex items-center ${SIZES[size]} leading-none`
 
   if (!onChange) {
     return (
@@ -59,7 +59,7 @@ export default function RatingStars({
   // Native radio buttons, so arrow keys and screen readers work as expected. Each
   // half of a star is its own button, except the first star: 1 is the lowest rating.
   return (
-    <div className={className} role="radiogroup" aria-label={label}>
+    <div className={`${className} flex-wrap`} role="radiogroup" aria-label={label}>
       {STARS.map((n) => (
         <span
           key={n}
