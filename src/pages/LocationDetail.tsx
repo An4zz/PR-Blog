@@ -13,6 +13,7 @@ import QuickFacts from '../components/QuickFacts'
 import Score from '../components/Score'
 import StreetMap from '../components/StreetMap'
 import TileStrip from '../components/TileStrip'
+import WantToGoButton from '../components/WantToGoButton'
 import {
   dangerButton,
   primaryButton,
@@ -135,7 +136,7 @@ export default function LocationDetail() {
               </p>
               {place.address && <p className="mt-1 break-words">{place.address}</p>}
             </div>
-            <div className="flex w-full flex-wrap gap-2.5 *:flex-1 md:w-auto md:*:flex-none">
+            <div className="flex w-full flex-wrap gap-2.5 *:flex-1 *:whitespace-nowrap md:w-auto md:*:flex-none">
               <a
                 href={directionsUrl(place)}
                 target="_blank"
@@ -145,6 +146,7 @@ export default function LocationDetail() {
                 <Icon name="go" size={20} />
                 Directions
               </a>
+              <WantToGoButton place={place} />
               <AddToTrip item={{ name: place.name, location_id: place.id }} />
               {place.website_url && (
                 <a

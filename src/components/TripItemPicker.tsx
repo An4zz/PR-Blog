@@ -6,15 +6,21 @@ import TimeField from './TimeField'
 import TypePicker from './TypePicker'
 import { field, primaryButton, secondaryButton } from './tripStyles'
 import { useAuth } from '../context/AuthContext'
-import { addItem } from '../data/trips'
+import { addItems } from '../data/trips'
 import { useAction } from '../hooks/useAction'
 import { useLocations } from '../hooks/useLocations'
 import { usePlaceSearch, type PlaceResult } from '../hooks/usePlaceSearch'
+import { useSavedPlaces } from '../hooks/useSavedPlaces'
 import { useTrips } from '../hooks/useTrips'
 import { isMember, itemIcon } from '../lib/trips'
 import type { IconName } from '../lib/icons'
 import { isCalled } from '../lib/names'
-import type { CategoryId, NewTripItem, TripWithDetails } from '../lib/types'
+import type {
+  CategoryId,
+  LocationWithStats,
+  NewTripItem,
+  TripWithDetails,
+} from '../lib/types'
 
 const MAX_PLACES = 6
 
@@ -28,7 +34,7 @@ interface Props {
   onClose: () => void
 }
 
-/** Add to a trip from the blog, a past trip's leftovers, the map, or a note. */
+/** Add to a trip from the viewer's list, the blog, a past trip's leftovers, the map, or a note. */
 export default function TripItemPicker({
   trip,
   dayId,
@@ -38,6 +44,7 @@ export default function TripItemPicker({
 }: Props) {
   const { locations } = useLocations()
   const { trips, reload } = useTrips()
+  const { savedPlaces } = useSavedPlaces()
   const { viewer, displayName } = useAuth()
   const { busy, error, run } = useAction()
   const [query, setQuery] = useState('')
@@ -51,8 +58,9 @@ export default function TripItemPicker({
     [trip.items]
   )
 
+  const wanted = savedPlaces.filter((l) => !onTrip.has(l.id) && isCalled(l, needle))
   const places = locations
-    .filter((l) => isCalled(l, needle))
+    .filter((l) => isCalled(l, needle) && !wanted.includes(l))
     .sort((a, b) => b.avgRating - a.avgRating)
     .slice(0, MAX_PLACES)
 
@@ -68,17 +76,29 @@ export default function TripItemPicker({
     )
     .slice(0, MAX_PLACES)
 
-  async function add(item: NewTripItem) {
+  async function add(...items: NewTripItem[]) {
     const ok = await run(async () => {
-      await addItem(
+      await addItems(
         trip.id,
-        { ...item, day_id: dayId, done, ...(time && { time_of_day: time }) },
+        items.map((item) => ({
+          ...item,
+          day_id: dayId,
+          done,
+          ...(time && { time_of_day: time }),
+        })),
         displayName
       )
       await reload()
     })
     if (ok) onClose()
   }
+
+  const placeDetail = (l: LocationWithStats) =>
+    (l.nickname ? `“${l.nickname}”, ` : '') +
+    (l.postCount > 0
+      ? `★ ${l.avgRating} from ${l.postCount} ${l.postCount === 1 ? 'review' : 'reviews'}`
+      : 'No reviews yet') +
+    (onTrip.has(l.id) ? ', already on this trip' : '')
 
   return (
     <Modal
@@ -119,6 +139,37 @@ export default function TripItemPicker({
               />
             </label>
 
+            {wanted.length > 0 && (
+              <Group title="You want to go">
+                {wanted.map((l) => (
+                  <Choice
+                    key={l.id}
+                    disabled={busy}
+                    onClick={() => add({ name: l.name, location_id: l.id })}
+                    icon={l.category}
+                    name={l.name}
+                    detail={placeDetail(l)}
+                  />
+                ))}
+                {/* A whole list only makes sense as ideas, to sort into days later. */}
+                {dayId === null && !done && wanted.length > 1 && (
+                  <li>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        add(...wanted.map((l) => ({ name: l.name, location_id: l.id })))
+                      }
+                      className={secondaryButton}
+                    >
+                      <Icon name="plus" size={20} />
+                      Add all {wanted.length}
+                    </button>
+                  </li>
+                )}
+              </Group>
+            )}
+
             {places.length > 0 && (
               <Group title="On the blog">
                 {places.map((l) => (
@@ -128,13 +179,7 @@ export default function TripItemPicker({
                     onClick={() => add({ name: l.name, location_id: l.id })}
                     icon={l.category}
                     name={l.name}
-                    detail={
-                      (l.nickname ? `“${l.nickname}”, ` : '') +
-                      (l.postCount > 0
-                        ? `★ ${l.avgRating} from ${l.postCount} ${l.postCount === 1 ? 'review' : 'reviews'}`
-                        : 'No reviews yet') +
-                      (onTrip.has(l.id) ? ', already on this trip' : '')
-                    }
+                    detail={placeDetail(l)}
                   />
                 ))}
               </Group>

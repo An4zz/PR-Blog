@@ -21,6 +21,7 @@ const PATHS = {
     '<path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM14 6v2M14 11v2M14 16v2"/>',
   map: '<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>',
   trip: '<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V4h6v4M9 8v12M15 8v12"/>',
+  bookmark: '<path d="M6 3h12v18l-6-4.5L6 21z"/>',
   plus: '<path d="M12 4v16M4 12h16"/>',
   close: '<path d="M5 5l14 14M19 5 5 19"/>',
   more: '<path d="M4 7h16M4 12h16M4 17h16"/>',

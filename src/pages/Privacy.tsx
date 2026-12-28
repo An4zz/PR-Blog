@@ -65,6 +65,10 @@ export default function Privacy() {
           trip. The confirmation you paste is read on your device and isn’t saved.
         </li>
         <li>
+          <strong>If you save places to “Want to go”:</strong> which places are on
+          your list. Only you can see it.
+        </li>
+        <li>
           <strong>If you send feedback:</strong> your message, the page you were
           on and your name if you give it. Anyone with an account here can read
           feedback, so leave out anything private.
