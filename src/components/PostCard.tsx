@@ -46,24 +46,26 @@ export default function PostCard({ post, onEdit, onChanged, showPhotos }: Props)
           className="h-12 w-12 text-lg"
         />
         <div className="min-w-0 flex-1">
-          <h3 className="text-lg font-extrabold leading-tight">{post.author_name}</h3>
+          <h3 className="break-words text-lg font-extrabold leading-tight">
+            {post.author_name}
+          </h3>
           <div className="flex flex-wrap items-center gap-x-3">
             <RatingStars value={post.rating} size="sm" />
             {post.price && <PriceSigns value={post.price} />}
           </div>
-        </div>
-        <span className="self-start text-right text-[0.95rem] text-soft">
-          {new Date(post.created_at).toLocaleDateString('en-US', {
-            dateStyle: 'medium',
-          })}
           {trip && (
-            <>
-              {', from '}
+            <p className="text-[0.95rem] text-soft">
+              From{' '}
               <Link to={`/trips/${trip.id}`} className="text-lagoon underline">
                 {trip.title}
               </Link>
-            </>
+            </p>
           )}
+        </div>
+        <span className="shrink-0 self-start text-right text-[0.95rem] text-soft">
+          {new Date(post.created_at).toLocaleDateString('en-US', {
+            dateStyle: 'medium',
+          })}
         </span>
       </div>
 
