@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import ErrorNote from '../components/ErrorNote'
 import PageHeader from '../components/PageHeader'
+import SmallPhoto from '../components/SmallPhoto'
 import TileStrip from '../components/TileStrip'
 import {
   dangerButton,
@@ -264,7 +265,7 @@ function TripForm({
                     aria-label={`Photo ${i + 1} of ${photos.length}`}
                     className="sr-only"
                   />
-                  <img src={url} alt="" className="h-20 w-20 rounded-md object-cover" />
+                  <SmallPhoto url={url} className="h-20 w-20 rounded-md object-cover" />
                 </label>
               ))}
             </div>

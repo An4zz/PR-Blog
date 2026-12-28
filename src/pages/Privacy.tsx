@@ -29,8 +29,9 @@ export default function Privacy() {
       </p>
       <ul>
         <li>
-          Photos can carry hidden details, such as where and when they were
-          taken. Remove those first if you don’t want to share them.
+          Photos often carry hidden details, such as where and when they were
+          taken. The site removes those when you add a photo, but anything you
+          can see in the picture stays.
         </li>
         <li>
           Please ask before posting photos of other people, and check with a

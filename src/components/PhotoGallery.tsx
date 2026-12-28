@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Icon from './Icon'
 import Lightbox from './Lightbox'
+import SmallPhoto from './SmallPhoto'
 
 interface Props {
   photos: string[]
@@ -28,13 +29,20 @@ export default function PhotoGallery({ photos, name, layout }: Props) {
       aria-label={`Expand photo ${i + 1} of ${photos.length} of ${name}`}
       className={`relative cursor-zoom-in overflow-hidden ${className}`}
     >
-      <img
-        src={photos[i]}
-        alt=""
-        // Lazy, so the layout that's hidden never downloads its photos.
-        loading="lazy"
-        className="absolute inset-0 h-full w-full object-cover"
-      />
+      {i === 0 ? (
+        <img
+          src={photos[i]}
+          alt=""
+          // Lazy, so the layout that's hidden never downloads its photos.
+          loading="lazy"
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+      ) : (
+        <SmallPhoto
+          url={photos[i]}
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+      )}
       {i === SHOWN - 1 && photos.length > SHOWN && (
         <span className="absolute inset-0 flex items-center justify-center bg-ink/60 text-2xl font-extrabold text-white">
           +{photos.length - SHOWN}

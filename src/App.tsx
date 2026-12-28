@@ -21,6 +21,7 @@ import TripPage from './pages/TripPage'
 import TripFormPage from './pages/TripForm'
 import TripWrapUpPage from './pages/TripWrapUp'
 import JoinTrip from './pages/JoinTrip'
+import CleanPhotos from './pages/CleanPhotos'
 import FeedbackPage from './pages/Feedback'
 import Privacy from './pages/Privacy'
 import Accessibility from './pages/Accessibility'
@@ -99,6 +100,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <ProfilePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/clean-photos"
+            element={
+              <ProtectedRoute>
+                <CleanPhotos />
               </ProtectedRoute>
             }
           />
