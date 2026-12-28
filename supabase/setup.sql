@@ -38,13 +38,19 @@ alter table public.locations add column if not exists other_types text[];
 create table if not exists public.posts (
   id          uuid primary key default gen_random_uuid(),
   location_id uuid not null references public.locations on delete cascade,
-  rating      smallint not null check (rating between 1 and 5),
+  rating      numeric(2, 1) not null,
   notes       text,
   photo_urls  text[] not null default '{}',
   user_id     uuid references auth.users on delete set null,
   author_name text not null,
   created_at  timestamptz not null default now()
 );
+-- 1 to 5 stars in half steps. Ratings were whole numbers at first, so this also
+-- changes the column in databases from then.
+alter table public.posts drop constraint if exists posts_rating_check;
+alter table public.posts alter column rating type numeric(2, 1);
+alter table public.posts add constraint posts_rating_check
+  check (rating between 1 and 5 and rating * 2 = floor(rating * 2));
 -- What it cost, from 1 ($, free or under $10 a person) to 5 ($$$$$, over $100).
 alter table public.posts add column if not exists price smallint
   check (price between 1 and 5);

@@ -22,6 +22,10 @@ export function friendlyError(err: unknown): string {
   if (/could not find the ('.*' column|function)/i.test(msg)) {
     return 'The database needs an update for this to work. Run supabase/setup.sql again in the Supabase SQL editor.'
   }
+  // A half star, before half-stars.sql has let the rating column hold one.
+  if (/type smallint: "\d\.5"/i.test(msg)) {
+    return 'Half stars need a database update first. Run supabase/half-stars.sql in the Supabase SQL editor, or pick a whole star for now.'
+  }
   if (/relation .* does not exist|could not find the table|schema cache/i.test(msg)) {
     return 'The database tables aren’t set up yet — run supabase/setup.sql in the Supabase SQL editor.'
   }

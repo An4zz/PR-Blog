@@ -40,7 +40,7 @@ export interface Location {
 export interface Post {
   id: string
   location_id: string
-  rating: number // 1-5
+  rating: number // 1-5 in half steps
   /** 1-5, see lib/price. Missing until setup.sql has added the column. */
   price?: number | null
   notes: string | null
