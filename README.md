@@ -20,7 +20,7 @@ tips, and a map of the island. (Currently centered on Puerto Rico.)
 - **Island map** split into nine regions: pick a region or town to zoom in, then
   open a street map with a photo pin for each place. "Show on map" in the list
   below jumps to a place's pin. The list sorts by
-  region, rating, price, name or date, and filters by town, type, rating and price.
+  region, rating, date or name, and filters by town, type and rating.
 - **San Juan map** drawn by neighborhood, from Old San Juan to Isla Verde: pick one
   for its streets, or use the Neighborhood menu.
 - **Add form** with current-location / address-search / click-on-map pin,
