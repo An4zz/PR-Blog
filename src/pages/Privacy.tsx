@@ -4,7 +4,7 @@ import InfoPage from '../components/InfoPage'
 // third-party service, analytics, or anything new that is stored about people.
 export default function Privacy() {
   return (
-    <InfoPage title="Privacy and site notes" updated="December 25, 2026">
+    <InfoPage title="Privacy and site notes" updated="December 26, 2026">
       <p>
         This is a non-commercial travel guide that one family runs for its own
         use. It has no ads, analytics or tracking, and we don’t sell anyone’s
@@ -43,7 +43,8 @@ export default function Privacy() {
         <li>
           <strong>If you create an account:</strong> your email address, display
           name and a scrambled (hashed) password. Your email is used for your
-          account and isn’t shown on the site. If you set a profile picture, we
+          account and isn’t shown on the site. If you ask to reset your password, an
+          email service (Gmail) delivers the link to you. If you set a profile picture, we
           store that photo or icon too.
         </li>
         <li>

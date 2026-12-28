@@ -8,6 +8,7 @@ import {
 import type { Session, User } from '@supabase/supabase-js'
 import type { Viewer } from '../lib/permissions'
 import { useProfiles } from '../hooks/useProfiles'
+import { resetLink } from '../lib/resetLink'
 import { supabase, isSupabaseConfigured } from '../lib/supabase'
 
 interface AuthState {
@@ -23,6 +24,12 @@ interface AuthState {
   /** Returns true if a session was created immediately (email confirmation off). */
   signUp: (email: string, password: string, name: string) => Promise<boolean>
   signOut: () => Promise<void>
+  /** Emails a link for choosing a new password. */
+  sendPasswordReset: (email: string) => Promise<void>
+  /** Changes the logged-in account's password. */
+  updatePassword: (password: string) => Promise<void>
+  /** This visit came from a reset link that was used, expired or broken. */
+  resetLinkFailed: boolean
 }
 
 const AuthContext = createContext<AuthState | undefined>(undefined)
@@ -33,13 +40,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Only start in a loading state if there's a session to restore.
   const [loading, setLoading] = useState(isSupabaseConfigured)
 
+  const [resetLinkFailed, setResetLinkFailed] = useState(
+    resetLink !== null && resetLink.tokens === null
+  )
+
   useEffect(() => {
     if (!isSupabaseConfigured) return
 
     let active = true
-    supabase.auth.getSession().then(({ data }) => {
+    const tokens = resetLink?.tokens
+    const restoring = tokens
+      ? supabase.auth.setSession(tokens)
+      : supabase.auth.getSession()
+    restoring.then(({ data, error }) => {
       if (!active) return
-      setSession(data.session)
+      // If a reset link fails, whoever was already logged in stays logged in.
+      if (tokens && error) setResetLinkFailed(true)
+      else setSession(data.session)
       setLoading(false)
     })
 
@@ -90,6 +107,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut()
   }
 
+  async function sendPasswordReset(email: string) {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      // The site's own address, which Supabase must list under Redirect URLs.
+      redirectTo: window.location.origin + window.location.pathname,
+    })
+    if (error) throw error
+  }
+
+  async function updatePassword(password: string) {
+    const { error } = await supabase.auth.updateUser({ password })
+    if (error) throw error
+  }
+
   return (
     <AuthContext.Provider
       value={{
@@ -106,6 +136,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signIn,
         signUp,
         signOut,
+        sendPasswordReset,
+        updatePassword,
+        resetLinkFailed,
       }}
     >
       {children}
