@@ -16,7 +16,7 @@ export default function TabBar() {
     <>
       <nav
         aria-label="Main"
-        className="sticky bottom-0 z-20 flex gap-1 bg-ink px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 text-white md:hidden"
+        className="sticky bottom-0 z-20 flex gap-1 scheme-only-light bg-ink px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 text-white md:hidden"
       >
         <Tab to="/" icon="other" also="/location">
           Places
@@ -70,7 +70,7 @@ function MoreMenu({ onClose }: { onClose: () => void }) {
   const { session, viewer, displayName, signOut, configured } = useAuth()
   const { pathname } = useLocation()
   return (
-    <Modal label="More" onClose={onClose} className="items-end bg-ink/60 p-0!">
+    <Modal label="More" onClose={onClose} className="items-end bg-scrim p-0!">
       <div className="flex w-full flex-col rounded-t-2xl bg-white px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4">
         <div className="flex items-center justify-between">
           <h2 className="font-display text-2xl">More</h2>

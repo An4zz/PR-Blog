@@ -3,7 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="theme-color" content="#ff9e8a" />
+    <!-- The site has its own dark colors, so browsers shouldn't make some up. -->
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ff9e8a" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d4350" media="(prefers-color-scheme: dark)" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <!-- Public, but meant for family: ask search engines not to list it. -->
     <meta name="robots" content="noindex" />
@@ -25,7 +28,7 @@
             var r = document.getElementById('root');
             if (r)
               r.innerHTML =
-                '<div style="padding:16px;font:13px/1.4 monospace;color:#b91c1c;white-space:pre-wrap">' +
+                '<div style="padding:16px;font:13px/1.4 monospace;color:#b91c1c;color:light-dark(#b91c1c,#ffab9d);white-space:pre-wrap">' +
                 'Failed to load the app:\n' +
                 (e.target.src || e.target.href) +
                 '</div>';
@@ -37,7 +40,7 @@
   </head>
   <body>
     <div id="root">
-      <div style="padding: 16px; font: 14px sans-serif; color: #48666b">
+      <div style="padding: 16px; font: 14px sans-serif; color: #48666b; color: light-dark(#48666b, #a9c6c8)">
         Loading…
       </div>
     </div>

@@ -44,7 +44,7 @@ export default function PhotoGallery({ photos, name, layout }: Props) {
         />
       )}
       {i === SHOWN - 1 && photos.length > SHOWN && (
-        <span className="absolute inset-0 flex items-center justify-center bg-ink/60 text-2xl font-extrabold text-white">
+        <span className="absolute inset-0 flex items-center justify-center bg-scrim scheme-only-light text-2xl font-extrabold text-white">
           +{photos.length - SHOWN}
         </span>
       )}

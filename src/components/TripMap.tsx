@@ -25,7 +25,7 @@ export default function TripMap({ trip }: { trip: TripWithDetails }) {
         <Modal
           label="Trip map"
           onClose={() => setOpen(false)}
-          className="items-center bg-ink/60"
+          className="items-center bg-scrim"
         >
           <div className="flex h-full max-h-[44rem] w-full max-w-4xl flex-col gap-3 rounded-2xl bg-white p-4">
             <div className="flex items-center justify-between gap-3">

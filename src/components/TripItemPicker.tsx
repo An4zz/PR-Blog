@@ -84,7 +84,7 @@ export default function TripItemPicker({
     <Modal
       label={title}
       onClose={onClose}
-      className="items-start overflow-y-auto bg-ink/60"
+      className="items-start overflow-y-auto bg-scrim"
     >
       <div className="flex w-full max-w-xl flex-col gap-3 rounded-2xl bg-white p-4 md:mt-12">
         <div className="flex items-center justify-between gap-3">

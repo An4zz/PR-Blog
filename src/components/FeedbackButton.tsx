@@ -62,7 +62,7 @@ export default function FeedbackButton() {
         <Modal
           label="Send feedback"
           onClose={close}
-          className="items-end bg-ink/60 sm:items-center"
+          className="items-end bg-scrim sm:items-center"
         >
           <div className="w-full max-w-md rounded-2xl bg-white p-5">
             {done ? (

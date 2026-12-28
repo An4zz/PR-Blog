@@ -167,7 +167,7 @@ export default function ReservationDialog({ trip, item, onClose }: Props) {
     <Modal
       label={title}
       onClose={onClose}
-      className="items-start overflow-y-auto bg-ink/60"
+      className="items-start overflow-y-auto bg-scrim"
     >
       <form
         onSubmit={submit}
