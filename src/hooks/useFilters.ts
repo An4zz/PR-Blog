@@ -109,12 +109,17 @@ export function applyFilters<T extends LocationWithStats>(
   )
 
   switch (sort) {
+    // Places without a review have no rating, so they go last.
     case 'rating_asc':
-      return matching.sort((a, b) => a.avgRating - b.avgRating)
+      return matching.sort((a, b) => (a.avgRating || 6) - (b.avgRating || 6))
     // Places without a price go last, and the best come first within a price.
     case 'price_asc':
       return matching.sort(
         (a, b) => (a.price ?? 6) - (b.price ?? 6) || b.avgRating - a.avgRating
+      )
+    case 'price_desc':
+      return matching.sort(
+        (a, b) => (b.price ?? 0) - (a.price ?? 0) || b.avgRating - a.avgRating
       )
     case 'newest':
       return matching.sort((a, b) => b.created_at.localeCompare(a.created_at))

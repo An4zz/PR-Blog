@@ -28,9 +28,10 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: 'rating_desc', label: 'Highest rated' },
   { value: 'rating_asc', label: 'Lowest rated' },
   { value: 'price_asc', label: 'Lowest price' },
+  { value: 'price_desc', label: 'Highest price' },
+  { value: 'name', label: 'A to Z' },
   { value: 'newest', label: 'Newest' },
   { value: 'oldest', label: 'Oldest' },
-  { value: 'name', label: 'Name' },
 ]
 
 /** The home page: the island on top, and the places on it below. */
@@ -280,8 +281,8 @@ export default function Places() {
         <div
           className={`grid grid-cols-2 gap-x-3 gap-y-2.5 ${
             hoods
-              ? 'md:grid-cols-6'
-              : '*:first:col-span-2 md:grid-cols-5 md:*:first:col-span-1'
+              ? '*:first:col-span-2 md:grid-cols-5 md:*:first:col-span-1'
+              : 'md:grid-cols-4'
           }`}
         >
           <Menu
@@ -326,17 +327,6 @@ export default function Places() {
             ))}
           </Menu>
           <Menu
-            label="Sort by"
-            value={sort}
-            onChange={(v) => update({ sort: v as SortKey })}
-          >
-            {SORT_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </Menu>
-          <Menu
             label="Rating"
             value={String(minRating)}
             onChange={(v) => update({ minRating: Number(v) })}
@@ -366,7 +356,7 @@ export default function Places() {
           </p>
         ) : (
           <>
-            <div className="mt-4 flex min-h-11 flex-wrap items-center gap-x-5 md:mt-7">
+            <div className="mt-4 flex min-h-11 flex-wrap items-center gap-x-5 gap-y-2 md:mt-7">
               <h2 className="font-display text-[1.65rem] leading-tight md:text-4xl">
                 {count(shown.length, 'place')}
                 {area && ` in ${area}`}
@@ -389,6 +379,22 @@ export default function Places() {
                 >
                   Show all
                 </button>
+              )}
+              {shown.length > 1 && (
+                <label className="ml-auto flex items-center gap-2.5">
+                  <span className="text-sm font-bold">Sort by</span>
+                  <select
+                    value={sort}
+                    onChange={(e) => update({ sort: e.target.value as SortKey })}
+                    className="min-h-11 rounded-md border-2 border-ink bg-white px-2.5 font-semibold"
+                  >
+                    {SORT_OPTIONS.map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               )}
             </div>
 
