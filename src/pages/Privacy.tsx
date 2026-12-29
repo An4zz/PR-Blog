@@ -4,7 +4,7 @@ import InfoPage from '../components/InfoPage'
 // third-party service, analytics, or anything new that is stored about people.
 export default function Privacy() {
   return (
-    <InfoPage title="Privacy and site notes" updated="December 26, 2026">
+    <InfoPage title="Privacy and site notes" updated="December 29, 2026">
       <p>
         This is a non-commercial travel guide that one family runs for its own
         use. It has no ads, analytics or tracking, and we don’t sell anyone’s
@@ -79,6 +79,11 @@ export default function Privacy() {
         “Use my current location” only runs when you tap it and your browser
         asks you first. Your position sets the pin, and is saved only if you
         save the place.
+      </p>
+      <p>
+        “Near me” and the quick buttons, such as Coffee, also ask your browser where
+        you are, to list the closest places first. That is worked out on your device,
+        and your position isn’t sent to us or saved.
       </p>
 
       <h2>Cookies</h2>

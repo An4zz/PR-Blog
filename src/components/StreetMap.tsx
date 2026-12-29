@@ -14,8 +14,10 @@ import {
 import L from 'leaflet'
 import Price from './Price'
 import Score from './Score'
-import { typeLabel } from '../data/categories'
+import { getCategory, typeLabel } from '../data/categories'
+import type { IslandPlace } from '../data/islandPlaces'
 import { iconSvg } from '../lib/icons'
+import { islandAddPath, islandGoogleUrl } from '../lib/islandLinks'
 import { PR_CENTER, PR_ZOOM } from '../lib/leaflet'
 import { showFullPhoto, smallUrl } from '../lib/photos'
 import { directionsUrl, type MappedPlace } from '../lib/places'
@@ -42,6 +44,10 @@ interface Props {
   current?: string
   /** The place to pick out, with its details open. */
   selected?: string
+  /** Places that aren't on the site, shown as dots. */
+  extras?: IslandPlace[]
+  /** Where the viewer is. */
+  me?: { lat: number; lng: number } | null
 }
 
 /** A zoomable street map with a photo pin for each place. */
@@ -52,6 +58,8 @@ export default function StreetMap({
   hood,
   current,
   selected,
+  extras = [],
+  me,
 }: Props) {
   const [outlines, setOutlines] = useState<Record<string, Outline[]> | null>(null)
 
@@ -96,9 +104,50 @@ export default function StreetMap({
         </>
       )}
       <Focus points={focus} area={hood?.name ?? town} />
+      {me && <CircleMarker center={me} radius={9} pathOptions={ME} />}
+      {extras.map((place) => (
+        <CircleMarker
+          key={`${place.name} ${place.lat} ${place.lng}`}
+          center={place}
+          radius={11}
+          pathOptions={EXTRA}
+        >
+          <Popup>
+            <div className="flex flex-col gap-0.5 text-base leading-snug">
+              <strong className="text-lg font-extrabold leading-tight">{place.name}</strong>
+              <span>{getCategory(place.category).label}, not on the site yet</span>
+              <span className="flex flex-wrap gap-x-4 font-bold">
+                <a
+                  href={islandGoogleUrl(place)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-11 items-center underline"
+                >
+                  See on Google
+                </a>
+                <Link
+                  to={islandAddPath(place)}
+                  className="inline-flex min-h-11 items-center underline"
+                >
+                  Add to the site
+                </Link>
+              </span>
+            </div>
+          </Popup>
+        </CircleMarker>
+      ))}
       <Pins places={places} current={current} selected={selected} />
     </MapContainer>
   )
+}
+
+const EXTRA = { color: '#0b3a42', weight: 2.5, fillColor: '#ffd23f', fillOpacity: 1 }
+const ME = {
+  color: '#ffffff',
+  weight: 3,
+  fillColor: '#e8412f',
+  fillOpacity: 1,
+  interactive: false,
 }
 
 const FIT: L.FitBoundsOptions = { padding: [60, 60], maxZoom: 15 }

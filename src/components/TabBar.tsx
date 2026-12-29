@@ -18,7 +18,7 @@ export default function TabBar() {
         aria-label="Main"
         className="sticky bottom-0 z-20 flex gap-1 scheme-only-light bg-ink px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 text-white md:hidden"
       >
-        <Tab to="/" icon="other" also="/location">
+        <Tab to="/" icon="other" also={['/location', '/find']}>
           Places
         </Tab>
         <Tab to="/trips" icon="trip">
@@ -45,12 +45,12 @@ function Tab({
 }: {
   to: string
   icon: IconName
-  /** Another part of the site that belongs to this tab. */
-  also?: string
+  /** Other parts of the site that belong to this tab. */
+  also?: string[]
   children: ReactNode
 }) {
   const { pathname } = useLocation()
-  const on = also !== undefined && pathname.startsWith(also)
+  const on = also?.some((path) => pathname.startsWith(path))
   return (
     <NavLink
       to={to}

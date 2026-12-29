@@ -6,6 +6,7 @@ import FactToggle from '../components/FactToggle'
 import Icon from '../components/Icon'
 import IslandMap from '../components/IslandMap'
 import PlaceCard from '../components/PlaceCard'
+import QuickPicks, { SearchShortcut } from '../components/QuickPicks'
 import StreetMap from '../components/StreetMap'
 import TileStrip from '../components/TileStrip'
 import { primaryButton, secondaryButton, textButton } from '../components/tripStyles'
@@ -16,6 +17,7 @@ import { addPlacePath, useMissingPlace } from '../hooks/useMissingPlace'
 import { useLocations } from '../hooks/useLocations'
 import { useSavedPlaces } from '../hooks/useSavedPlaces'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { findPath, readSearch } from '../lib/find'
 import { count, withTown, type MappedPlace } from '../lib/places'
 import {
   getRegion,
@@ -61,7 +63,8 @@ export default function Places() {
   useEffect(() => {
     const bar = regionBar.current
     const chosen = bar?.querySelector<HTMLElement>('[aria-pressed="true"]')
-    if (bar && chosen)
+    if (bar && filters.region === null) bar.scrollLeft = 0
+    else if (bar && chosen)
       bar.scrollLeft = chosen.offsetLeft - (bar.clientWidth - chosen.offsetWidth) / 2
   }, [filters.region])
 
@@ -98,7 +101,9 @@ export default function Places() {
   )
 
   // Offer to add what was searched for when no place goes by that name.
-  const missing = useMissingPlace(q)
+  const unknown = useMissingPlace(q)
+  const search = readSearch(q)
+  const missing = search ? null : unknown
 
   const picked = street ? shown.find((p) => p.id === filters.place) : undefined
 
@@ -189,8 +194,9 @@ export default function Places() {
               role="search"
               onSubmit={(e) => {
                 e.preventDefault()
+                if (search) navigate(findPath(search.pick, search.area))
                 // With reviews that mention it to read, stay on the list.
-                if (missing && shown.length === 0) navigate(addPlacePath(missing))
+                else if (missing && shown.length === 0) navigate(addPlacePath(missing))
               }}
               className="md:mt-0.5 md:w-[26rem] md:shrink-0"
             >
@@ -200,21 +206,31 @@ export default function Places() {
                   type="search"
                   value={q}
                   onChange={(e) => update({ q: e.target.value })}
-                  placeholder="Search places by name"
-                  aria-label="Search places by name"
+                  placeholder="Try “coffee in Rincón”"
+                  aria-label="Search by name, or by what and where"
                   className="min-h-11 min-w-0 flex-1 bg-transparent shadow-none! outline-none!"
                 />
               </label>
+              <SearchShortcut typed={q} />
               <AddMissingPlace name={missing} />
             </form>
           </div>
+
+          <QuickPicks />
 
           <div
             ref={regionBar}
             role="group"
             aria-label="Region"
-            className="no-scrollbar relative z-10 -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 py-1 md:mx-0 md:mt-4 md:gap-1.5 md:flex-wrap md:overflow-visible md:px-0"
+            className="no-scrollbar relative z-10 -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 py-1 md:mx-0 md:mt-3 md:gap-1.5 md:flex-wrap md:overflow-visible md:px-0"
           >
+            <Link
+              to={findPath(null, null)}
+              className="flex min-h-11 shrink-0 items-center gap-2 rounded-full border-2 border-ink bg-white px-4 font-bold md:px-3"
+            >
+              <Icon name="go" size={18} />
+              Near me
+            </Link>
             {[{ id: null, name: 'Whole island' }, ...REGIONS].map(({ id, name }) => (
               <button
                 key={name}
