@@ -31,7 +31,9 @@ tips, and a map of the island. (Currently centered on Puerto Rico.)
   Typing "coffee in Rincón" works too.
 - **Add form** with current-location / address-search / click-on-map pin,
   multiple photo uploads (drag them in on a computer), and optional Google Maps / website links. Pasting a
-  Google share link fills in the name, type, pin and website where it can.
+  Google share link fills in the name, type, pin and website where it can. Hours
+  come from OpenStreetMap when it has them, for someone to check, and phone numbers from
+  the island list.
 - **Profiles**: change your name and pick a picture, either a photo or an
   island icon and color. It shows on reviews, comments and trips.
 - **Public to browse**; anyone with an account can add/review/comment.

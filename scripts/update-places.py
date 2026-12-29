@@ -88,7 +88,7 @@ def latest_places():
     box = lambda side: pc.field("bbox", side)
     return ds.dataset(f"{release}/theme=places/type=place", filesystem=s3).to_table(
         columns=["id", "names", "confidence", "basic_category", "taxonomy", "operating_status",
-                 "addresses", "websites", "bbox"],
+                 "addresses", "websites", "phones", "bbox"],
         filter=(box("xmin") > WEST) & (box("xmax") < EAST)
         & (box("ymin") > SOUTH) & (box("ymax") < NORTH)
         & (pc.field("confidence") >= MIN_CONFIDENCE),
@@ -112,6 +112,13 @@ def website_of(place):
     return site if re.match(r"https?://", site, re.I) else ""
 
 
+def phone_of(place):
+    """The number as "787-555-0100", if it's one from here or the mainland."""
+    digits = re.sub(r"\D", "", next(iter(place["phones"] or []), ""))
+    match = re.fullmatch(r"1?(\d{3})(\d{3})(\d{4})", digits)
+    return "-".join(match.groups()) if match else ""
+
+
 def row_for(place):
     address = next(iter(place["addresses"] or []), {})
     name, town = tidy(place["names"]["primary"]), tidy(address.get("locality"))
@@ -121,6 +128,9 @@ def row_for(place):
     lat, lng = (round(place["bbox"][side], 5) for side in ("ymin", "xmin"))
     row = [name, TYPE_OF[place["basic_category"]], street, town, lat, lng, website_of(place)]
     known_for = KNOWN_FOR.get((place["taxonomy"] or {}).get("primary"))
+    phone = phone_of(place)
+    if phone:
+        return [*row, known_for or "", phone]
     return [*row, known_for] if known_for else row
 
 
@@ -169,8 +179,12 @@ def main():
         twin = next((t for t in twins if meters(t, row) < reach), None)
         if twin:
             twin[6] = twin[6] or row[6]
-            if len(twin) < len(row) and twin[1] == row[1]:
-                twin.append(row[7])
+            # The last two are left off when there's nothing to put in them.
+            twin += [""] * (len(row) - len(twin))
+            if row[7:] and twin[1] == row[1]:
+                twin[7] = twin[7] or row[7]
+            if row[8:]:
+                twin[8] = twin[8] or row[8]
             continue
         twins.append(row)
         rows.append(row)

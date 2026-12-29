@@ -93,12 +93,15 @@ function Summary({ place }: { place: GooglePlace }) {
     place.category && `type (${getCategory(place.category).label})`,
     place.coords && !place.approximate && 'location',
     place.website && 'website',
+    place.hours && 'hours',
+    place.phone && 'phone',
   ].filter(Boolean)
   const missing = [
     !place.name && 'name',
     !place.category && 'type',
     !place.coords && 'location',
     !place.website && 'website',
+    !place.hours && 'hours',
   ].filter(Boolean)
 
   return (

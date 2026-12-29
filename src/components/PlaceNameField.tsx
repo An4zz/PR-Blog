@@ -90,7 +90,7 @@ export default function PlaceNameField({
     onChange(name)
   }
 
-  function pickFromIsland({ name, category, address, lat, lng, website }: IslandPlace) {
+  function pickFromIsland({ name, category, address, lat, lng, website, phone }: IslandPlace) {
     setOpen(false)
     setActive(-1)
     onChange(name)
@@ -102,6 +102,8 @@ export default function PlaceNameField({
       coords: { lat, lng },
       approximate: false,
       website,
+      hours: null,
+      phone,
       incomplete: false,
     })
     setNote(
