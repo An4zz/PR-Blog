@@ -179,6 +179,17 @@ export type NewTripItem = Pick<TripItem, 'name'> &
     >
   >
 
+/** Where on a trip to put a place that is still being added to the blog. */
+export interface TripSpot {
+  trip_id: string
+  /** No day means it's an idea. */
+  day_id: string | null
+  time_of_day: string | null
+  /** For something that already happened. */
+  done: boolean
+  reservation?: ReservationDetails
+}
+
 export type CategoryId =
   | 'beach'
   | 'restaurant'

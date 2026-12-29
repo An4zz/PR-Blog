@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import AddMissingPlace from '../components/AddMissingPlace'
 import ErrorNote from '../components/ErrorNote'
 import FactToggle from '../components/FactToggle'
 import Icon from '../components/Icon'
@@ -11,11 +12,11 @@ import { primaryButton, secondaryButton, textButton } from '../components/tripSt
 import { CATEGORIES } from '../data/categories'
 import { FACTS, toggleFact } from '../data/facts'
 import { applyFilters, useFilters } from '../hooks/useFilters'
+import { addPlacePath, useMissingPlace } from '../hooks/useMissingPlace'
 import { useLocations } from '../hooks/useLocations'
 import { useSavedPlaces } from '../hooks/useSavedPlaces'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { count, withTown, type MappedPlace } from '../lib/places'
-import { isCalled } from '../lib/names'
 import {
   getRegion,
   getTown,
@@ -97,13 +98,7 @@ export default function Places() {
   )
 
   // Offer to add what was searched for when no place goes by that name.
-  const searched = q.trim()
-  const isMissing =
-    !loading &&
-    !error &&
-    searched.length >= 2 &&
-    !locations.some((l) => isCalled(l, searched))
-  const addPath = isMissing ? `/add?name=${encodeURIComponent(searched)}` : '/add'
+  const missing = useMissingPlace(q)
 
   const picked = street ? shown.find((p) => p.id === filters.place) : undefined
 
@@ -190,7 +185,7 @@ export default function Places() {
               onSubmit={(e) => {
                 e.preventDefault()
                 // With reviews that mention it to read, stay on the list.
-                if (isMissing && shown.length === 0) navigate(addPath)
+                if (missing && shown.length === 0) navigate(addPlacePath(missing))
               }}
               className="md:mt-0.5 md:w-[26rem] md:shrink-0"
             >
@@ -205,22 +200,7 @@ export default function Places() {
                   className="min-h-11 min-w-0 flex-1 bg-transparent shadow-none! outline-none!"
                 />
               </label>
-              <div role="status">
-                {isMissing && (
-                  <Link
-                    to={addPath}
-                    className="mt-3 flex animate-pop items-center gap-3 rounded-lg border-2 border-ink bg-sun px-4 py-2.5 hover:bg-white"
-                  >
-                    <Icon name="plus" />
-                    <span className="min-w-0 wrap-anywhere">
-                      “{searched}” isn’t on the site yet.{' '}
-                      <span className="block font-bold underline underline-offset-4">
-                        Do you want to add it?
-                      </span>
-                    </span>
-                  </Link>
-                )}
-              </div>
+              <AddMissingPlace name={missing} />
             </form>
           </div>
 
@@ -504,7 +484,7 @@ export default function Places() {
             {shown.length === 0 && !error && !want && (
               <div className="flex flex-col items-start gap-3 py-6">
                 <p className="text-lg">Nothing here yet. Know a good one?</p>
-                <Link to={addPath} className={primaryButton}>
+                <Link to={missing ? addPlacePath(missing) : '/add'} className={primaryButton}>
                   Add a place
                 </Link>
               </div>

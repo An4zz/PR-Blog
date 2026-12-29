@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
+import AddMissingPlace from './AddMissingPlace'
 import ErrorNote from './ErrorNote'
 import Icon from './Icon'
 import Modal from './Modal'
@@ -13,6 +14,7 @@ import {
 } from '../data/trips'
 import { useAction } from '../hooks/useAction'
 import { useLocations } from '../hooks/useLocations'
+import { useMissingPlace } from '../hooks/useMissingPlace'
 import { usePlaceSearch } from '../hooks/usePlaceSearch'
 import { useTrips } from '../hooks/useTrips'
 import type { IconName } from '../lib/icons'
@@ -99,6 +101,25 @@ export default function ReservationDialog({ trip, item, onClose }: Props) {
         (i.reservation ? i.reservation.date === (date || null) : i.day_id === null || i.day_id === dayId)
     )
 
+  // "Santaella San Juan" is on the blog as Santaella, so ask about that instead.
+  const unknown = useMissingPlace(item ? '' : name)
+  const missing = onBlog.length === 0 && !target ? unknown : null
+
+  const url = webLink(link)
+  const details = {
+    date: date || null,
+    party_size: size ? Number(size) : null,
+    code: code.trim() || null,
+    url,
+  }
+
+  /** Whether the link can be saved, pointing it out if not. */
+  function checkLink(): boolean {
+    const bad = link.trim() !== '' && !url
+    setBadLink(bad)
+    return !bad
+  }
+
   function fill(text: string) {
     const read = parseReservation(text, dates, [
       ...locations.map((l) => l.name),
@@ -122,15 +143,7 @@ export default function ReservationDialog({ trip, item, onClose }: Props) {
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    const url = webLink(link)
-    setBadLink(link.trim() !== '' && !url)
-    if (link.trim() && !url) return
-    const details = {
-      date: date || null,
-      party_size: size ? Number(size) : null,
-      code: code.trim() || null,
-      url,
-    }
+    if (!checkLink()) return
     const ok = await run(async () => {
       if (target) {
         await saveReservation(target, details)
@@ -211,19 +224,36 @@ export default function ReservationDialog({ trip, item, onClose }: Props) {
 
         {!item && (
           <div className="flex flex-col gap-2">
-            <label className="flex flex-col gap-1">
-              <span className={label}>Restaurant or activity</span>
-              <input
-                required
-                value={name}
-                onChange={(e) => {
-                  setName(e.target.value)
-                  setPicked(null)
+            <div>
+              <label className="flex flex-col gap-1">
+                <span className={label}>Restaurant or activity</span>
+                <input
+                  required
+                  value={name}
+                  onChange={(e) => {
+                    setName(e.target.value)
+                    setPicked(null)
+                  }}
+                  autoComplete="off"
+                  className={field}
+                />
+              </label>
+              <AddMissingPlace
+                name={missing}
+                spot={{
+                  trip_id: trip.id,
+                  day_id: dayId,
+                  time_of_day: time,
+                  done: false,
+                  reservation: details,
                 }}
-                autoComplete="off"
-                className={field}
+                onClick={(e) => {
+                  // The booking goes along, so it has to be right before leaving.
+                  const form = e.currentTarget.closest('form')
+                  if (!checkLink() || !form?.reportValidity()) e.preventDefault()
+                }}
               />
-            </label>
+            </div>
             {choices.length > 0 && (
               <fieldset>
                 <legend className={`mb-1.5 ${label}`}>Is it one of these?</legend>
