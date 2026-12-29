@@ -178,6 +178,7 @@ create policy "auth delete feedback" on public.feedback
 --   trip_days        ordered days. The date is trips.start_date + position.
 --   trip_items       a blog place, a new pin or a plain note. No day = an idea.
 --   trip_item_likes  who likes which item.
+--   trip_item_votes  who is going to an item, and who dislikes it. Members only, always.
 --   trip_invites     the secret code in a trip's invite link.
 --   trip_reservations  an item's booking link, code and party size. Members only, always.
 create table if not exists public.trips (
@@ -264,6 +265,18 @@ create table if not exists public.trip_reservations (
 );
 create index if not exists trip_reservations_trip_idx on public.trip_reservations (trip_id);
 
+-- Who is going to something on a trip, and who would rather skip it. Likes stay
+-- in trip_item_likes, which become public when the trip is finished; these don't.
+create table if not exists public.trip_item_votes (
+  trip_id uuid not null,
+  item_id uuid not null,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  vote    text not null check (vote in ('going', 'dislike')),
+  primary key (item_id, user_id, vote),
+  foreign key (trip_id, item_id) references public.trip_items (trip_id, id) on delete cascade
+);
+create index if not exists trip_item_votes_trip_idx on public.trip_item_votes (trip_id);
+
 -- The trip item a review came from. One review per person per item.
 alter table public.posts add column if not exists trip_item_id uuid
   references public.trip_items on delete set null;
@@ -346,6 +359,19 @@ drop policy if exists "members only" on public.trip_reservations;
 create policy "members only" on public.trip_reservations for all to authenticated
   using (public.is_trip_member(trip_id)) with check (public.is_trip_member(trip_id));
 grant select, insert, update, delete on public.trip_reservations to authenticated;
+
+-- People on the trip see everyone's votes, and each person casts only their own.
+alter table public.trip_item_votes enable row level security;
+drop policy if exists "members read" on public.trip_item_votes;
+drop policy if exists "own vote" on public.trip_item_votes;
+drop policy if exists "own unvote" on public.trip_item_votes;
+create policy "members read" on public.trip_item_votes for select to authenticated
+  using (public.is_trip_member(trip_id));
+create policy "own vote" on public.trip_item_votes for insert to authenticated
+  with check (user_id = auth.uid() and public.is_trip_member(trip_id));
+create policy "own unvote" on public.trip_item_votes for delete to authenticated
+  using (user_id = auth.uid());
+grant select, insert, delete on public.trip_item_votes to authenticated;
 
 create policy "owner manages" on public.trip_invites for all to authenticated
   using (public.is_trip_owner(trip_id)) with check (public.is_trip_owner(trip_id));

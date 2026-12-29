@@ -138,6 +138,10 @@ export interface TripItem {
   created_at: string
   /** Accounts that like this. */
   likes: string[]
+  /** Accounts that are going, and that dislike it. Only people on the trip get to
+   *  see these. Missing until supabase/trip-votes.sql has been run. */
+  going?: string[]
+  dislikes?: string[]
   /** Its booking, which only people on the trip ever get to see. */
   reservation?: Reservation | null
 }

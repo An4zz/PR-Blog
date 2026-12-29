@@ -29,15 +29,20 @@ type TripRow = Trip & {
 export async function fetchTrips(): Promise<TripWithDetails[]> {
   if (!isSupabaseConfigured) return SAMPLE_TRIPS
 
-  const [{ data, error }, reservations] = await Promise.all([
+  const [{ data, error }, reservations, votes] = await Promise.all([
     supabase
       .from('trips')
       .select(
         '*, trip_members(*), trip_days(*), trip_items(*, trip_item_likes(user_id))'
       ),
     fetchReservations(),
+    fetchVotes(),
   ])
   if (error) throw error
+  const votersOf = (itemId: string, vote: VoteRow['vote']) =>
+    votes
+      ?.filter((v) => v.item_id === itemId && v.vote === vote)
+      .map((v) => v.user_id)
   return (data as TripRow[]).map(
     ({ trip_members, trip_days, trip_items, ...trip }) => ({
       ...trip,
@@ -51,6 +56,8 @@ export async function fetchTrips(): Promise<TripWithDetails[]> {
           ...item,
           time_of_day: item.time_of_day ?? null,
           likes: trip_item_likes.map((l) => l.user_id),
+          going: votersOf(item.id, 'going'),
+          dislikes: votersOf(item.id, 'dislike'),
           reservation: reservations.get(item.id) ?? null,
         }))
         .sort(
@@ -60,6 +67,24 @@ export async function fetchTrips(): Promise<TripWithDetails[]> {
         ),
     })
   )
+}
+
+interface VoteRow {
+  item_id: string
+  user_id: string
+  vote: 'going' | 'dislike'
+}
+
+/** Votes on the viewer's own trips, or undefined when the site can't store them. */
+async function fetchVotes(): Promise<VoteRow[] | undefined> {
+  if (!(await currentUserId())) return []
+  const { data, error } = await supabase
+    .from('trip_item_votes')
+    .select('item_id, user_id, vote')
+  // Trips keep working until supabase/trip-votes.sql has been run.
+  if (error?.code === 'PGRST205' || error?.code === '42P01') return undefined
+  if (error) throw error
+  return data as VoteRow[]
 }
 
 /** Bookings on the viewer's own trips, by item. The database hides all others. */
@@ -252,20 +277,39 @@ export async function deleteReservation(itemId: string): Promise<void> {
   if (error) throw error
 }
 
-export async function setLike(item: TripItem, liked: boolean): Promise<void> {
+export type Vote = 'going' | 'like' | 'dislike'
+
+/** Cast or take back the viewer's vote. Liking takes back a dislike, and vice versa. */
+export async function setVote(item: TripItem, vote: Vote, on: boolean): Promise<void> {
   const userId = await currentUserId()
-  const { error } = liked
-    ? await supabase
-        .from('trip_item_likes')
-        .upsert(
-          { trip_id: item.trip_id, item_id: item.id, user_id: userId },
-          { ignoreDuplicates: true }
-        )
-    : await supabase
-        .from('trip_item_likes')
-        .delete()
-        .eq('item_id', item.id)
-        .eq('user_id', userId)
+  if (on && vote === 'like' && item.dislikes?.includes(userId ?? '')) {
+    await removeVote(item, 'dislike', userId)
+  }
+  if (on && vote === 'dislike') await removeVote(item, 'like', userId)
+  if (!on) return removeVote(item, vote, userId)
+
+  const row = { trip_id: item.trip_id, item_id: item.id, user_id: userId }
+  const { error } =
+    vote === 'like'
+      ? await supabase
+          .from('trip_item_likes')
+          .upsert(row, { ignoreDuplicates: true })
+      : await supabase
+          .from('trip_item_votes')
+          .upsert({ ...row, vote }, { ignoreDuplicates: true })
+  if (error) throw error
+}
+
+async function removeVote(
+  item: TripItem,
+  vote: Vote,
+  userId: string | null
+): Promise<void> {
+  const mine = { item_id: item.id, user_id: userId }
+  const { error } =
+    vote === 'like'
+      ? await supabase.from('trip_item_likes').delete().match(mine)
+      : await supabase.from('trip_item_votes').delete().match({ ...mine, vote })
   if (error) throw error
 }
 
