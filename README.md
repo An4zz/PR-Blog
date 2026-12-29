@@ -190,6 +190,12 @@ https://ven-conmigo.com/
   the family calls it. Search, trips and duplicate checks look at both.
   Searching for a name that neither has offers to add it (`/add?name=…`). From a
   trip or a reservation, the new place then goes straight on that trip.
+- **Name suggestions**: typing a new place's name suggests ones on the site and
+  ones around the island (`src/components/PlaceNameField.tsx`). The island list is
+  `public/island-places.json`, about 37,000 places from Overture Maps, loaded only
+  when someone starts typing a name. Run `python3 scripts/update-places.py` now and
+  then to refresh it. Google's own place search isn't used: it needs a billing
+  account, and its terms don't allow saving the results.
 - **Addresses**: suggestions come from Photon. An address it doesn't know can be
   used as typed; `src/data/typedAddress.ts` then finds the building or street
   on Nominatim. The address is saved in `locations.address`.

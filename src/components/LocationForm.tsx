@@ -5,6 +5,7 @@ import GoogleLinkFill from './GoogleLinkFill'
 import Icon from './Icon'
 import LocationPicker from './LocationPicker'
 import PageHeader from './PageHeader'
+import PlaceNameField from './PlaceNameField'
 import PhotosUpload from './PhotosUpload'
 import { PriceInput } from './Price'
 import RatingStars from './RatingStars'
@@ -87,8 +88,9 @@ export default function LocationForm({
     [isEdit, locations, coords, name, nickname]
   )
 
-  function fillFromGoogle(place: GooglePlace) {
-    if (place.name) {
+  function fillFrom(place: GooglePlace, isPicked = false) {
+    if (isPicked) filledName.current = place.name ?? ''
+    else if (place.name) {
       // A name typed before pasting is the family's own, so keep it as well.
       const typed = name.trim()
       // A search for part of the real name isn't a name of their own.
@@ -246,17 +248,33 @@ export default function LocationForm({
         onSubmit={handleSubmit}
         className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 pb-12 pt-6"
       >
-        <GoogleLinkFill knownAs={name} onFill={fillFromGoogle} />
+        <GoogleLinkFill knownAs={name} onFill={fillFrom} />
 
-        <label className="flex flex-col gap-1">
-          <span className="text-sm font-medium text-slate-700">Name *</span>
-          <input
+        {isEdit ? (
+          <label className="flex flex-col gap-1">
+            <span className="text-sm font-medium text-slate-700">Name *</span>
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className={field}
+            />
+          </label>
+        ) : (
+          <PlaceNameField
             value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. Flamenco Beach"
-            className={field}
+            onChange={setName}
+            startOpen={startingName !== ''}
+            onSiteHint={
+              spot ? 'On the site already: put it on your trip' : 'On the site already: open it'
+            }
+            onPickExisting={(place) => {
+              if (busy) return
+              if (spot) void pickExisting(spot, place)
+              else navigate(`/location/${place.id}`)
+            }}
+            onFill={(place) => fillFrom(place, true)}
           />
-        </label>
+        )}
 
         <label className="flex flex-col gap-1">
           <span className="text-sm font-medium text-slate-700">What we call it</span>
