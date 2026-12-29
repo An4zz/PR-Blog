@@ -5,6 +5,7 @@ import { field, primaryButton, textButton } from '../components/tripStyles'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { useAuth } from '../context/AuthContext'
 import { friendlyError } from '../lib/errors'
+import { MAX } from '../lib/limits'
 
 type Mode = 'signin' | 'signup' | 'forgot'
 
@@ -124,6 +125,7 @@ export default function Login() {
                 type="text"
                 autoComplete="name"
                 value={name}
+                maxLength={MAX.account}
                 onChange={(e) => setName(e.target.value)}
                 className={field}
                 placeholder="Shown as the author of your posts"

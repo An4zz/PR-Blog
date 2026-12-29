@@ -14,6 +14,7 @@ import {
 import { useAction } from '../hooks/useAction'
 import { useTrips } from '../hooks/useTrips'
 import type { TripMember, TripWithDetails } from '../lib/types'
+import { MAX } from '../lib/limits'
 
 /** For the organizer: who's on the trip, and the link that lets people join. */
 export default function TripPeopleDialog({
@@ -184,6 +185,7 @@ export default function TripPeopleDialog({
               aria-label="Add a name"
               placeholder="Add a name"
               value={name}
+              maxLength={MAX.person}
               onChange={(e) => setName(e.target.value)}
               className={field}
             />

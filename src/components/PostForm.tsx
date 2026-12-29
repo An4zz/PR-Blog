@@ -7,6 +7,7 @@ import { insertPost, updatePost, uploadPhotos } from '../data/posts'
 import { useAuth } from '../context/AuthContext'
 import { friendlyError } from '../lib/errors'
 import type { NewPost, Post } from '../lib/types'
+import { MAX } from '../lib/limits'
 
 interface Props {
   locationId: string
@@ -65,6 +66,7 @@ export default function PostForm({ locationId, existing, onSaved, onCancel }: Pr
         <span className="text-sm font-medium text-slate-700">Notes &amp; tips</span>
         <textarea
           value={notes}
+          maxLength={MAX.text}
           onChange={(e) => setNotes(e.target.value)}
           rows={4}
           placeholder="What did you think? Best time to go, what to order, parking tips…"

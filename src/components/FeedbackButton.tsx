@@ -6,6 +6,7 @@ import { submitFeedback } from '../data/feedback'
 import { useAuth } from '../context/AuthContext'
 import { friendlyError } from '../lib/errors'
 import type { FeedbackType } from '../lib/types'
+import { MAX } from '../lib/limits'
 
 /** A button on every page (in the footer) that opens a quick bug/suggestion form. */
 export default function FeedbackButton() {
@@ -110,6 +111,7 @@ export default function FeedbackButton() {
                   </span>
                   <textarea
                     value={message}
+                    maxLength={MAX.text}
                     onChange={(e) => setMessage(e.target.value)}
                     rows={4}
                     data-autofocus
@@ -128,6 +130,7 @@ export default function FeedbackButton() {
                   </span>
                   <input
                     value={name}
+                    maxLength={MAX.person}
                     onChange={(e) => setName(e.target.value)}
                     className={field}
                   />

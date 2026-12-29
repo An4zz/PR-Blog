@@ -6,6 +6,7 @@ import { useProfiles } from '../hooks/useProfiles'
 import { useAuth } from '../context/AuthContext'
 import { canEdit } from '../lib/permissions'
 import type { Comment } from '../lib/types'
+import { MAX } from '../lib/limits'
 
 type Target = { locationId: string } | { postId: string }
 
@@ -118,6 +119,7 @@ export default function CommentThread({
         <form onSubmit={add} className="flex flex-col gap-2">
           <textarea
             value={body}
+            maxLength={MAX.text}
             onChange={(e) => setBody(e.target.value)}
             rows={2}
             placeholder="Add a comment…"

@@ -9,6 +9,7 @@ import { useLocations } from '../hooks/useLocations'
 import type { IconName } from '../lib/icons'
 import { isCalled, plain } from '../lib/names'
 import type { Location } from '../lib/types'
+import { MAX } from '../lib/limits'
 
 const MAX_ON_SITE = 4
 /** Pixels wanted below the field for the list, before scrolling to make room. */
@@ -142,6 +143,7 @@ export default function PlaceNameField({
           aria-autocomplete="list"
           aria-activedescendant={active >= 0 ? `${id}-${active}` : undefined}
           value={value}
+          maxLength={MAX.name}
           onChange={(e) => type(e.target.value)}
           onKeyDown={handleKey}
           onBlur={(e) => {

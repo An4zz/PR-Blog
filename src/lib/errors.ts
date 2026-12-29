@@ -43,6 +43,10 @@ export function friendlyError(err: unknown): string {
   if (/row-level security|not authorized|permission denied/i.test(msg)) {
     return 'You don’t have permission to do that — make sure you’re logged in.'
   }
+  // The limits at the end of the tables in setup.sql.
+  if (/violates check constraint "\w+_safe"/i.test(msg)) {
+    return 'That couldn’t be saved. Something is too long, or a link isn’t a normal web link.'
+  }
   if (/failed to fetch|networkerror|load failed|fetch failed/i.test(msg)) {
     return 'Couldn’t reach the database. Your Supabase project may be paused (free tier auto-pauses after inactivity) — open the Supabase dashboard and restore it, then reload.'
   }

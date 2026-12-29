@@ -30,6 +30,9 @@ import { mapsLink } from '../lib/mapsLink'
 import { plain } from '../lib/names'
 import { dayLabel } from '../lib/trips'
 import type { CategoryId, FactId, Location, NewLocation, PlaceHours, TripSpot } from '../lib/types'
+import { MAX } from '../lib/limits'
+import { findUrl } from '../lib/googleLink'
+import { webLink } from '../lib/webLink'
 
 /** Whether a saved Google Maps link was made from the pin or address. */
 function isAutomatic(link: string, place: Location): boolean {
@@ -229,6 +232,15 @@ export default function LocationForm({
     if (!name.trim()) return setError('Please enter a name.')
     if (types.length === 0) return setError('Please pick at least one type.')
     if (!coords) return setError('Please set the location on the map.')
+    const websiteLink = webLink(website)
+    if (website.trim() && !websiteLink) {
+      return setError('That website doesn’t look like a web link. Copy it again, or leave it empty.')
+    }
+    // Sharing from Google can put the place's name around the link.
+    const gmapsLink = webLink(findUrl(gmaps) ?? gmaps)
+    if (gmaps.trim() && !gmapsLink) {
+      return setError('That Google Maps link doesn’t look like a web link. Copy it again, or leave it empty.')
+    }
     const problem = hoursProblem(hours?.times ?? [])
     if (problem) return setError(problem)
     const openHours = readHours(hours && { ...hours, note: hours.note?.trim() || null })
@@ -242,7 +254,7 @@ export default function LocationForm({
         category: types[0],
         latitude: coords.lat,
         longitude: coords.lng,
-        website_url: website.trim() || null,
+        website_url: websiteLink,
         // Left out when there is none, so saving works before the columns exist.
         ...((nickname.trim() || existing?.nickname) && {
           nickname: nickname.trim() || null,
@@ -263,7 +275,7 @@ export default function LocationForm({
           address: address.trim() || null,
         }),
         gmaps_url:
-          gmaps.trim() ||
+          gmapsLink ??
           mapsLink({
             latitude: coords.lat,
             longitude: coords.lng,
@@ -343,6 +355,7 @@ export default function LocationForm({
             <span className="text-sm font-medium text-slate-700">Name *</span>
             <input
               value={name}
+              maxLength={MAX.name}
               onChange={(e) => setName(e.target.value)}
               className={field}
             />
@@ -368,6 +381,7 @@ export default function LocationForm({
           <span className="text-sm font-medium text-slate-700">What we call it</span>
           <input
             value={nickname}
+            maxLength={MAX.name}
             onChange={(e) => setNickname(e.target.value)}
             placeholder="Optional, e.g. The chicken place"
             className={field}
@@ -433,6 +447,7 @@ export default function LocationForm({
           <span className="text-sm font-medium text-slate-700">Address</span>
           <input
             value={address}
+            maxLength={MAX.address}
             onChange={(e) => setAddress(e.target.value)}
             placeholder="Filled in from the search, or type your own"
             className={field}
@@ -543,6 +558,7 @@ export default function LocationForm({
               </span>
               <textarea
                 value={notes}
+                maxLength={MAX.text}
                 onChange={(e) => setNotes(e.target.value)}
                 rows={3}
                 placeholder="What did you love or hate? Local tips…"

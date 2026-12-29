@@ -2,7 +2,7 @@ import { useState } from 'react'
 import Icon from './Icon'
 import { primaryButton, secondaryButton } from './tripStyles'
 import { addDays, shortDate } from '../lib/trips'
-import { webLink } from '../lib/reservation'
+import { webLink } from '../lib/webLink'
 import type { Reservation } from '../lib/types'
 
 /** The booking for something on a trip, like a ticket stub on its card. */

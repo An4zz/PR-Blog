@@ -32,6 +32,7 @@ import { deleteLocation } from '../data/locations'
 import { canDeleteLocation, canEdit } from '../lib/permissions'
 import { directionsUrl, nearby, placeKind, withTown } from '../lib/places'
 import type { Post } from '../lib/types'
+import { webLink } from '../lib/webLink'
 
 export default function LocationDetail() {
   const { id } = useParams()
@@ -72,6 +73,7 @@ export default function LocationDetail() {
   }
 
   const { town } = place
+  const website = webLink(place.website_url ?? '')
   const closest = nearby(place, places, 3)
 
   async function handleDeleteLocation() {
@@ -149,9 +151,9 @@ export default function LocationDetail() {
               </a>
               <WantToGoButton place={place} />
               <AddToTrip item={{ name: place.name, location_id: place.id }} />
-              {place.website_url && (
+              {website && (
                 <a
-                  href={place.website_url}
+                  href={website}
                   target="_blank"
                   rel="noopener noreferrer"
                   className={secondaryButton}
