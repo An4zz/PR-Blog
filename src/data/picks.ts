@@ -13,7 +13,7 @@ export interface Pick {
   /** Whether a place on the blog is one. */
   has: (place: LocationWithStats) => boolean
   /** Whether a place from the island list is one. */
-  hasIsland: (place: Omit<IslandPlace, 'address'>) => boolean
+  hasIsland: (place: Omit<IslandPlace, 'address' | 'phone'>) => boolean
 }
 
 const hasFact = (fact: FactId) => (place: LocationWithStats) =>

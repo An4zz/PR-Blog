@@ -117,7 +117,7 @@ export default function Privacy() {
             OpenStreetMap
           </a>{' '}
           supplies the map images, so it can tell which area you are viewing. If
-          you add a place from a Google link, or use an address you typed, it
+          you add a place from a Google link or our suggestions, or use an address you typed, it
           also receives that name and address to look up the details.
         </li>
         <li>

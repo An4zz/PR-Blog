@@ -1,6 +1,7 @@
-import { useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import FactsPicker from './FactsPicker'
+import HoursFinder, { type HoursSearch } from './HoursFinder'
 import HoursPicker from './HoursPicker'
 import GoogleLinkFill from './GoogleLinkFill'
 import Icon from './Icon'
@@ -14,7 +15,7 @@ import TypePicker from './TypePicker'
 import { field, primaryButton, secondaryButton, sectionTitle } from './tripStyles'
 import { typeLabel, typesOf } from '../data/categories'
 import { deleteLocation, insertLocation, updateLocation } from '../data/locations'
-import type { GooglePlace } from '../data/googlePlace'
+import { lookUpContact, type GooglePlace } from '../data/googlePlace'
 import type { IslandPlace } from '../data/islandPlaces'
 import { insertPost, uploadPhotos } from '../data/posts'
 import { addItem, addReservedItem, deleteItem } from '../data/trips'
@@ -34,6 +35,9 @@ import type { CategoryId, FactId, Location, NewLocation, PlaceHours, TripSpot } 
 function isAutomatic(link: string, place: Location): boolean {
   return link === mapsLink(place) || link === mapsLink({ ...place, address: null })
 }
+
+const sameTimes = (a: PlaceHours | null, b: PlaceHours | null) =>
+  JSON.stringify(a?.times) === JSON.stringify(b?.times)
 
 export default function LocationForm({
   existing,
@@ -69,7 +73,7 @@ export default function LocationForm({
         : [])
   )
   const [hours, setHours] = useState<PlaceHours | null>(() => readHours(existing?.hours))
-  const [phone, setPhone] = useState(existing?.phone ?? '')
+  const [phone, setPhone] = useState(existing?.phone ?? startingPlace?.phone ?? '')
   // Without the columns there is nowhere to save these to yet.
   const canSaveHours = (existing ? [existing] : locations).some((l) => l.hours !== undefined)
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(
@@ -91,6 +95,13 @@ export default function LocationForm({
   const filledName = useRef('')
   const filledType = useRef<CategoryId | null>(null)
   const filledWebsite = useRef('')
+  const filledPhone = useRef(startingPlace?.phone ?? '')
+  /** Hours from OpenStreetMap, which can be out of date. */
+  const [foundHours, setFoundHours] = useState<PlaceHours | null>(null)
+  const [hoursChecked, setHoursChecked] = useState(false)
+  const [hoursSearch, setHoursSearch] = useState<HoursSearch>(null)
+  const latestHoursSearch = useRef(0)
+  const stillFound = foundHours !== null && sameTimes(hours, foundHours)
 
   // First review (create mode only).
   const [been, setBeen] = useState(!spot || spot.done)
@@ -109,7 +120,50 @@ export default function LocationForm({
     [isEdit, locations, coords, name, nickname]
   )
 
+  /** Fills in hours and a phone number, but never over ones that were typed in. */
+  function fillContact(found: Pick<GooglePlace, 'hours' | 'phone'>) {
+    // Clear the last place's, unless they've been changed since.
+    setHours((now) => (!now || sameTimes(now, foundHours) ? found.hours : now))
+    setFoundHours(found.hours)
+    setHoursChecked(false)
+    // Read now: by the time React runs the update below, it has the new one.
+    const last = filledPhone.current
+    setPhone((now) => (!now.trim() || now === last ? (found.phone ?? '') : now))
+    filledPhone.current = found.phone ?? ''
+  }
+
+  async function findHours(called: string, at: { lat: number; lng: number }, listed = '') {
+    const search = ++latestHoursSearch.current
+    setHoursSearch('looking')
+    try {
+      const found = await lookUpContact(called, at)
+      if (search !== latestHoursSearch.current) return
+      fillContact({ hours: found.hours, phone: listed || found.phone })
+      setHoursSearch(found.hours ? 'found' : 'none')
+    } catch {
+      if (search === latestHoursSearch.current) setHoursSearch('failed')
+    }
+  }
+
+  // A place from the Find page arrives picked already.
+  useEffect(() => {
+    if (!startingPlace) return
+    const { name, lat, lng, phone } = startingPlace
+    // Waits a moment, so that a page that's opened and closed doesn't ask twice.
+    const timer = setTimeout(() => void findHours(name, { lat, lng }, phone ?? ''))
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   function fillFrom(place: GooglePlace, isPicked = false) {
+    if (canSaveHours) {
+      latestHoursSearch.current++
+      setHoursSearch(null)
+      if (!isEdit || place.hours || place.phone) fillContact(place)
+      if (isPicked && place.name && place.coords)
+        void findHours(place.name, place.coords, place.phone ?? '')
+      else if (place.hours) setHoursSearch('found')
+    }
     if (isPicked) filledName.current = place.name ?? ''
     else if (place.name) {
       // A name typed before pasting is the family's own, so keep it as well.
@@ -200,7 +254,9 @@ export default function LocationForm({
         ...(canSaveHours && {
           // Left alone, they were last checked when they were before.
           hours:
-            openHours && !sameHours ? { ...openHours, checked: islandToday() } : openHours,
+            openHours && (hoursChecked || (!sameHours && !stillFound))
+              ? { ...openHours, checked: islandToday() }
+              : openHours,
           phone: phone.trim() || null,
         }),
         ...((address.trim() || existing?.address) && {
@@ -407,6 +463,19 @@ export default function LocationForm({
         {canSaveHours && (
           <div className="flex flex-col gap-3">
             <h2 className={sectionTitle}>Hours and phone</h2>
+            <HoursFinder
+              search={hoursSearch}
+              unchecked={stillFound}
+              checked={hoursChecked}
+              onChecked={setHoursChecked}
+              name={name.trim()}
+              address={address.trim()}
+              onFind={
+                hours === null && name.trim() && coords
+                  ? () => void findHours(name.trim(), coords, phone.trim())
+                  : null
+              }
+            />
             <HoursPicker
               hours={hours}
               onHours={setHours}

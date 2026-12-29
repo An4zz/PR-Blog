@@ -12,6 +12,7 @@ export interface IslandPlace {
   lng: number
   website: string | null
   knownFor: KnownFor | null
+  phone: string | null
 }
 
 /** What some places to eat are known for. Coffee includes bakeries. */
@@ -25,7 +26,8 @@ type Row = [
   lat: number,
   lng: number,
   website: string,
-  knownFor?: KnownFor,
+  knownFor?: KnownFor | '',
+  phone?: string,
 ]
 
 /** The list, best-known places first, with names ready to compare. */
@@ -108,7 +110,7 @@ export function matchPlaces(
 }
 
 export function toPlace(row: Row): IslandPlace {
-  const [name, category, street, town, lat, lng, website, knownFor] = row
+  const [name, category, street, town, lat, lng, website, knownFor, phone] = row
   const inTown = town || townAt(lat, lng)?.name
   const hasTown = !inTown || plain(street).includes(plain(inTown))
   const hasState = hasTown && /\b(pr|puerto rico)$/i.test(street)
@@ -120,7 +122,8 @@ export function toPlace(row: Row): IslandPlace {
     lat,
     lng,
     website: website || null,
-    knownFor: knownFor ?? null,
+    knownFor: knownFor || null,
+    phone: phone || null,
   }
 }
 

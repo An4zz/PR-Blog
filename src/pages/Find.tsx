@@ -101,7 +101,8 @@ export default function Find() {
   function findNew(): { place: IslandPlace; miles: number }[] {
     const found: { place: IslandPlace; miles: number }[] = []
     const nearby = island!.flatMap(({ row }) => {
-      const [name, category, , , lat, lng, website, knownFor = null] = row
+      const [name, category, , , lat, lng, website, known] = row
+      const knownFor = known || null
       if (!pick!.hasIsland({ name, category, lat, lng, website, knownFor })) return []
       const miles = milesBetween(center!, { lat, lng })
       return miles < MAX_MILES ? [{ row, miles }] : []

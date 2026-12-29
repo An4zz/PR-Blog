@@ -2,8 +2,9 @@ import { distanceMeters } from '../lib/geo'
 import { findUrl, isShortLink, parseGoogleLink } from '../lib/googleLink'
 import { guessType } from '../lib/placeType'
 import { plain } from '../lib/names'
+import { readOsmHours, readPhone } from '../lib/osmHours'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
-import type { CategoryId } from '../lib/types'
+import type { CategoryId, PlaceHours } from '../lib/types'
 
 /** What could be worked out about a place from its Google link or a suggestion. */
 export interface GooglePlace {
@@ -16,6 +17,8 @@ export interface GooglePlace {
   /** The pin is a best guess, so it needs a look. */
   approximate: boolean
   website: string | null
+  hours: PlaceHours | null
+  phone: string | null
   /** OpenStreetMap couldn't be reached, so trying again may find more. */
   incomplete: boolean
 }
@@ -175,6 +178,22 @@ function websiteOf(place: OsmPlace | null): string | null {
   return site && /^https?:\/\//i.test(site) ? site : null
 }
 
+function contactOf(place: OsmPlace | null): Pick<GooglePlace, 'hours' | 'phone'> {
+  const tags = place?.extratags
+  return {
+    hours: readOsmHours(tags?.opening_hours),
+    phone: readPhone(tags?.phone ?? tags?.['contact:phone']),
+  }
+}
+
+/** The hours and phone number OpenStreetMap has for a place, if it has any. */
+export async function lookUpContact(
+  name: string,
+  at: Point
+): Promise<Pick<GooglePlace, 'hours' | 'phone'>> {
+  return contactOf(await findByName(name, at, 500, null))
+}
+
 function addressOf(place: OsmPlace | null): string | null {
   const a = place?.address
   if (!a) return null
@@ -254,6 +273,7 @@ export async function lookUpGooglePlace(
     coords: pin ?? (match ? pointOf(match) : street),
     approximate: !pin && (match ? guessed : street !== null),
     website: websiteOf(match),
+    ...contactOf(match),
     incomplete,
   }
 }
