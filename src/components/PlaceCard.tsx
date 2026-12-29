@@ -6,6 +6,7 @@ import SmallPhoto from './SmallPhoto'
 import WantToGoButton from './WantToGoButton'
 import { textButton } from './tripStyles'
 import { factsFrom } from '../data/facts'
+import { openStatus, readHours } from '../lib/hours'
 import { placeKind, type MappedPlace } from '../lib/places'
 
 /** A place in the list: a row on phones, a tile on bigger screens. */
@@ -23,6 +24,8 @@ export default function PlaceCard({
   const leave = () => onPoint(null)
   const quote = place.posts.find((p) => p.notes)?.notes
   const facts = factsFrom(place.facts)
+  const hours = readHours(place.hours)
+  const status = hours && openStatus(hours, new Date())
   return (
     <article
       onMouseEnter={point}
@@ -54,6 +57,11 @@ export default function PlaceCard({
           <Score average={place.avgRating} reviews={place.postCount} />
           <Price place={place} />
         </span>
+        {status && (
+          <span className={`text-[0.95rem] ${status.open ? 'font-bold' : 'text-soft'}`}>
+            {status.text}
+          </span>
+        )}
         {facts.length > 0 && (
           <span className="text-[0.95rem] font-semibold">
             {facts

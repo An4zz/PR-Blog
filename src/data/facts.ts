@@ -14,10 +14,23 @@ interface FactGroup {
   types?: CategoryId[]
 }
 
+/** What kind of restaurant it is. Has its own spot on the form and the Places page. */
+export const MEALS: FactGroup = {
+  label: 'Meals and coffee',
+  types: ['restaurant', 'bar', 'hotel', 'shop'],
+  facts: [
+    { id: 'breakfast', label: 'Breakfast' },
+    { id: 'lunch', label: 'Lunch' },
+    { id: 'dinner', label: 'Dinner' },
+    { id: 'coffee', label: 'Coffee shop / bakery' },
+  ],
+}
+
 const OUT_AND_ABOUT: CategoryId[] = ['beach', 'hike', 'landmark', 'shop', 'activity', 'other']
 
 /** Everything worth knowing before setting off, in the order it's shown. */
 export const FACT_GROUPS: FactGroup[] = [
+  MEALS,
   {
     label: 'Water',
     types: ['beach', 'hike', 'activity', 'other'],

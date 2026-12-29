@@ -10,7 +10,7 @@ import StreetMap from '../components/StreetMap'
 import TileStrip from '../components/TileStrip'
 import { primaryButton, secondaryButton, textButton } from '../components/tripStyles'
 import { CATEGORIES } from '../data/categories'
-import { FACTS, toggleFact } from '../data/facts'
+import { FACTS, MEALS, toggleFact } from '../data/facts'
 import { applyFilters, useFilters } from '../hooks/useFilters'
 import { addPlacePath, useMissingPlace } from '../hooks/useMissingPlace'
 import { useLocations } from '../hooks/useLocations'
@@ -114,6 +114,11 @@ export default function Places() {
   const askable = FACTS.filter(
     (f) => facts.includes(f.id) || (!f.not && mapped.some((p) => p.facts?.includes(f.id)))
   )
+
+  const factRows = [
+    { id: 'meals', label: MEALS.label, facts: askable.filter((f) => MEALS.facts.includes(f)) },
+    { id: 'must-have', label: 'Must have', facts: askable.filter((f) => !MEALS.facts.includes(f)) },
+  ].filter((row) => row.facts.length > 0)
 
   const area = hood?.name ?? town?.name ?? region?.name
   const groups: { name: string | null; places: MappedPlace[] }[] =
@@ -387,13 +392,13 @@ export default function Places() {
           </Menu>
         </div>
 
-        {askable.length > 0 && (
-          <div role="group" aria-labelledby="must-have" className="mt-3 md:mt-4">
-            <span id="must-have" className="text-sm font-bold">
-              Must have
+        {factRows.map((row) => (
+          <div key={row.id} role="group" aria-labelledby={row.id} className="mt-3 md:mt-4">
+            <span id={row.id} className="text-sm font-bold">
+              {row.label}
             </span>
             <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
-              {askable.map((fact) => (
+              {row.facts.map((fact) => (
                 <FactToggle
                   key={fact.id}
                   fact={fact}
@@ -403,7 +408,7 @@ export default function Places() {
               ))}
             </div>
           </div>
-        )}
+        ))}
 
         <ErrorNote message={error ?? (filters.want ? saved.error : null)} />
         {loading ? (

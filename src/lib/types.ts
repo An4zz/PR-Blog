@@ -23,6 +23,10 @@ export interface Location {
   other_types?: CategoryId[] | null
   /** See data/facts; missing until setup.sql has added the column. */
   facts?: FactId[] | null
+  /** Read with lib/hours. Missing until setup.sql has added the column. */
+  hours?: PlaceHours | null
+  /** As typed; missing until setup.sql has added the column. */
+  phone?: string | null
   latitude: number
   longitude: number
   /** Street address as typed; missing until setup.sql has added the column. */
@@ -36,6 +40,23 @@ export interface Location {
   user_id: string | null
   author_name: string
   created_at: string
+}
+
+/** One set of opening hours. Closing at or before the opening time means the next day. */
+export interface OpenTimes {
+  /** From Sunday's 0 to Saturday's 6. */
+  days: number[]
+  /** HH:MM in Puerto Rico. */
+  open: string
+  close: string
+}
+
+export interface PlaceHours {
+  /** Days that aren't in any of these are closed. Empty when only the note is known. */
+  times: OpenTimes[]
+  note: string | null
+  /** YYYY-MM-DD when someone last said these are right. */
+  checked: string | null
 }
 
 /** One person's visit/review of a location. Mirrors the `posts` table. */
@@ -207,6 +228,10 @@ export type CategoryId =
 
 /** Something to know before going, as named in data/facts. */
 export type FactId =
+  | 'breakfast'
+  | 'lunch'
+  | 'dinner'
+  | 'coffee'
   | 'calm'
   | 'waves'
   | 'bathrooms'

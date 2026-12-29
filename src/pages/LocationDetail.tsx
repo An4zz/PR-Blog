@@ -2,6 +2,7 @@ import { Fragment, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import AddToTrip from '../components/AddToTrip'
 import CommentThread from '../components/CommentThread'
+import Hours from '../components/Hours'
 import Icon from '../components/Icon'
 import { IslandLocator } from '../components/IslandMap'
 import PhotoGallery from '../components/PhotoGallery'
@@ -172,6 +173,12 @@ export default function LocationDetail() {
 
         <div className="flex flex-col gap-10 lg:flex-row lg:items-start lg:gap-16">
           <div className="min-w-0 flex-1">
+            <Hours
+              key={`hours ${place.id}`}
+              place={place}
+              canChange={session !== null}
+              onSaved={reload}
+            />
             <QuickFacts
               key={place.id}
               place={place}
