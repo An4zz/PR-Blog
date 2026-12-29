@@ -26,12 +26,15 @@ const PATHS = {
   close: '<path d="M5 5l14 14M19 5 5 19"/>',
   more: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   grip: '<path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01"/>',
+  like: '<path d="M7 10.5v10H3v-10zM7 11l4-8a2.5 2.5 0 0 1 2.5 2.5V9H19a2 2 0 0 1 2 2.4l-1.4 7.5a2 2 0 0 1-2 1.6H7"/>',
+  dislike:
+    '<path d="M17 13.5v-10h4v10zM17 13l-4 8a2.5 2.5 0 0 1-2.5-2.5V15H5a2 2 0 0 1-2-2.4l1.4-7.5a2 2 0 0 1 2-1.6H17"/>',
+  check: '<path d="m4 12.5 5.5 5.5L20 6.5"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/>',
   back: '<path d="M20 12H4M11 5l-7 7 7 7"/>',
   go: '<path d="M21 3 3 10.5l7.5 3L13.5 21z"/>',
   link: '<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>',
   ...PROFILE_PATHS,
-  heart: '<path d="M12 20S4 15 4 9a4 4 0 0 1 8-1.5A4 4 0 0 1 20 9c0 6-8 11-8 11z"/>',
 } as const
 
 export type IconName = CategoryId | keyof typeof PATHS

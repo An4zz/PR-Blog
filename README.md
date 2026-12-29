@@ -168,6 +168,9 @@ https://ven-conmigo.com/
   creates a post linked by `posts.trip_item_id`; a new pin becomes a location
   first. People join with the secret code in `trip_invites`. Plans can be read
   only by members; finishing a trip makes it public.
+- **Trip votes**: likes are in `trip_item_likes`; "I'm going" and dislikes are in
+  `trip_item_votes`, which only people on the trip can read, even once it is finished.
+  Until `supabase/trip-votes.sql` has been run the site shows only likes.
 - **Want to go**: `saved_places` holds each account's bookmarked places, readable only
   by that account. Until `supabase/want-to-go.sql` has been run the site hides it.
 - **Reservations**: `trip_reservations` holds an item's booking. It is a separate

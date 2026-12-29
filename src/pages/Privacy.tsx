@@ -55,7 +55,8 @@ export default function Privacy() {
         <li>
           <strong>If you plan or join a trip:</strong> the trip’s dates, places
           and notes, the names of the people on it, which accounts have joined,
-          and which ideas you like. The organizer can add someone’s name without
+          and which ideas you like, dislike or are going to. Only people on the trip
+          can see who is going and who disliked something. The organizer can add someone’s name without
           them having an account.
         </li>
         <li>

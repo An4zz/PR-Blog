@@ -14,6 +14,7 @@ import TripItemPicker from './TripItemPicker'
 import TripMap from './TripMap'
 import TripPeople from './TripPeople'
 import TripPeopleDialog from './TripPeopleDialog'
+import TripVotes from './TripVotes'
 import {
   card,
   dangerButton,
@@ -29,7 +30,6 @@ import {
   deleteDay,
   deleteItem,
   removeMember,
-  setLike,
   swapDays,
   updateDay,
   updateItem,
@@ -99,7 +99,7 @@ export default function TripPlan({ trip: saved }: { trip: TripWithDetails }) {
   const todayIndex = started && !isOver(trip) ? -until : null
   const ideas = trip.items
     .filter((i) => i.day_id === null)
-    .sort((a, b) => b.likes.length - a.likes.length)
+    .sort((a, b) => score(b) - score(a))
 
   // During the trip, open on today.
   const todayRef = useRef<HTMLElement>(null)
@@ -424,7 +424,6 @@ function Item({
   canTick?: boolean
 }) {
   const { locations } = useLocations()
-  const { viewer } = useAuth()
   const [editing, setEditing] = useState(false)
   const [note, setNote] = useState('')
   const [time, setTime] = useState<string | null>(null)
@@ -434,7 +433,6 @@ function Item({
   })
   const [reserving, setReserving] = useState(false)
   const place = locationOf(item, locations)
-  const liked = viewer.userId !== null && item.likes.includes(viewer.userId)
 
   return (
     <li
@@ -487,20 +485,9 @@ function Item({
             </p>
           )}
         </div>
-        <button
-          type="button"
-          aria-pressed={liked}
-          aria-label={`Like ${item.name}, ${item.likes.length} so far`}
-          disabled={busy}
-          onClick={() => save(() => setLike(item, !liked))}
-          className={`inline-flex min-h-11 min-w-14 shrink-0 items-center justify-center gap-1.5 rounded-full font-extrabold text-red-700 ${
-            item.day_id ? 'bg-white' : 'bg-mist'
-          }`}
-        >
-          <Icon name="heart" size={20} filled={liked} />
-          {item.likes.length}
-        </button>
       </div>
+
+      <TripVotes item={item} members={trip.members} busy={busy} save={save} />
 
       {item.reservation && (
         <ReservationStub
@@ -613,6 +600,11 @@ function Item({
       )}
     </li>
   )
+}
+
+/** Puts the ideas most people want first. */
+function score(item: TripItem): number {
+  return item.likes.length - (item.dislikes?.length ?? 0)
 }
 
 function describe(item: TripItem, place: LocationWithStats | undefined): string {
