@@ -199,15 +199,19 @@ export async function deleteDay(id: string): Promise<void> {
 
 // Items -----------------------------------------------------------------------
 
+/** Returns the new item's id. */
 export async function addItem(
   tripId: string,
   item: NewTripItem,
   authorName: string
-): Promise<void> {
-  const { error } = await supabase
+): Promise<string> {
+  const { data, error } = await supabase
     .from('trip_items')
     .insert({ ...item, trip_id: tripId, author_name: authorName })
+    .select('id')
+    .single()
   if (error) throw error
+  return data.id as string
 }
 
 /** Add several things at once: either all of them are added or none. */
@@ -237,26 +241,22 @@ export async function deleteItem(id: string): Promise<void> {
   if (error) throw error
 }
 
-/** Add something new to the trip together with its booking. */
+/** Add something new to the trip together with its booking. Returns the item's id. */
 export async function addReservedItem(
   tripId: string,
   item: NewTripItem,
   details: ReservationDetails,
   authorName: string
-): Promise<void> {
-  const { data, error } = await supabase
-    .from('trip_items')
-    .insert({ ...item, trip_id: tripId, author_name: authorName })
-    .select('id')
-    .single()
-  if (error) throw error
+): Promise<string> {
+  const id = await addItem(tripId, item, authorName)
   try {
-    await saveReservation({ id: data.id, trip_id: tripId }, details)
+    await saveReservation({ id, trip_id: tripId }, details)
   } catch (e) {
     // Don't leave it behind without its booking, or trying again adds a second one.
-    await deleteItem(data.id)
+    await deleteItem(id)
     throw e
   }
+  return id
 }
 
 export async function saveReservation(

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import ErrorNote from '../components/ErrorNote'
 import Icon from '../components/Icon'
@@ -43,6 +43,9 @@ interface Draft {
   files: File[]
 }
 
+/** Drafts by account and trip, so that leaving to add a new place doesn't lose them. */
+const keptDrafts = new Map<string, Record<string, Draft>>()
+
 export default function TripWrapUpPage() {
   usePageTitle('Wrap up a trip')
   const { id } = useParams()
@@ -67,10 +70,16 @@ export default function TripWrapUpPage() {
 function WrapUp({ trip }: { trip: TripWithDetails }) {
   const navigate = useNavigate()
   const { viewer, displayName } = useAuth()
+  const draftsKey = `${viewer.userId} ${trip.id}`
   const { reload: reloadTrips } = useTrips()
   const { reload: reloadLocations } = useLocations()
   const { busy, error, run } = useAction()
-  const [drafts, setDrafts] = useState<Record<string, Draft>>({})
+  const [drafts, setDrafts] = useState<Record<string, Draft>>(
+    () => keptDrafts.get(draftsKey) ?? {}
+  )
+  useEffect(() => {
+    keptDrafts.set(draftsKey, drafts)
+  }, [draftsKey, drafts])
   const [posted, setPosted] = useState(0)
   const [adding, setAdding] = useState(false)
 

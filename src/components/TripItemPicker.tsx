@@ -1,4 +1,6 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
+import AddMissingPlace from './AddMissingPlace'
 import ErrorNote from './ErrorNote'
 import Icon from './Icon'
 import Modal from './Modal'
@@ -9,6 +11,7 @@ import { useAuth } from '../context/AuthContext'
 import { addItems } from '../data/trips'
 import { useAction } from '../hooks/useAction'
 import { useLocations } from '../hooks/useLocations'
+import { addPlacePath, useMissingPlace } from '../hooks/useMissingPlace'
 import { usePlaceSearch, type PlaceResult } from '../hooks/usePlaceSearch'
 import { useSavedPlaces } from '../hooks/useSavedPlaces'
 import { useTrips } from '../hooks/useTrips'
@@ -19,6 +22,7 @@ import type {
   CategoryId,
   LocationWithStats,
   NewTripItem,
+  TripSpot,
   TripWithDetails,
 } from '../lib/types'
 
@@ -42,6 +46,7 @@ export default function TripItemPicker({
   done = false,
   onClose,
 }: Props) {
+  const navigate = useNavigate()
   const { locations } = useLocations()
   const { trips, reload } = useTrips()
   const { savedPlaces } = useSavedPlaces()
@@ -51,6 +56,8 @@ export default function TripItemPicker({
   const [time, setTime] = useState<string | null>(null)
   const [newPlace, setNewPlace] = useState<PlaceResult | null>(null)
   const search = usePlaceSearch(query)
+  const missing = useMissingPlace(query)
+  const spot: TripSpot = { trip_id: trip.id, day_id: dayId, time_of_day: time, done }
   const needle = query.trim().toLowerCase()
 
   const onTrip = useMemo(
@@ -125,19 +132,28 @@ export default function TripItemPicker({
           />
         ) : (
           <>
-            <label className="flex flex-col gap-1">
-              <span className="text-sm font-medium text-slate-700">
-                Search places or type a note
-              </span>
-              <input
-                data-autofocus
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Beach, restaurant, check in at 3…"
-                className={field}
-              />
-            </label>
+            <div>
+              <label className="flex flex-col gap-1">
+                <span className="text-sm font-medium text-slate-700">
+                  Search places or type a note
+                </span>
+                <input
+                  data-autofocus
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    // With something left over from another trip to pick, stay here.
+                    if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+                    if (missing && leftovers.length === 0)
+                      navigate(addPlacePath(missing), { state: { spot } })
+                  }}
+                  placeholder="Beach, restaurant, check in at 3…"
+                  className={field}
+                />
+              </label>
+              <AddMissingPlace name={missing} spot={spot} />
+            </div>
 
             {wanted.length > 0 && (
               <Group title="You want to go">
