@@ -5,9 +5,9 @@ import { plain } from '../lib/names'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import type { CategoryId } from '../lib/types'
 
-/** What could be worked out about a place from its Google link. */
+/** What could be worked out about a place from its Google link or a suggestion. */
 export interface GooglePlace {
-  /** The link itself, without anything that was pasted around it. */
+  /** The link itself, without anything that was pasted around it. Empty for a suggestion. */
   url: string
   name: string | null
   category: CategoryId | null
