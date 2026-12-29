@@ -67,6 +67,16 @@ KINDS = {
         arts_and_entertainment arts_and_crafts_space event_venue""",
     "other": "airport",
 }
+# What some places to eat are known for, from Overture's closer look at them, for
+# the quick buttons on the Places page.
+KNOWN_FOR = {
+    "coffee_shop": "coffee",
+    "coffee_roastery": "coffee",
+    "cafe": "coffee",
+    "bakery": "coffee",
+    "breakfast_and_brunch_restaurant": "breakfast",
+    "fast_food_restaurant": "fast food",
+}
 TYPE_OF = {kind: ours for ours, kinds in KINDS.items() for kind in kinds.split()}
 
 
@@ -77,7 +87,7 @@ def latest_places():
     print("Reading", release)
     box = lambda side: pc.field("bbox", side)
     return ds.dataset(f"{release}/theme=places/type=place", filesystem=s3).to_table(
-        columns=["id", "names", "confidence", "basic_category", "operating_status",
+        columns=["id", "names", "confidence", "basic_category", "taxonomy", "operating_status",
                  "addresses", "websites", "bbox"],
         filter=(box("xmin") > WEST) & (box("xmax") < EAST)
         & (box("ymin") > SOUTH) & (box("ymax") < NORTH)
@@ -109,7 +119,14 @@ def row_for(place):
     if plain(street) in (plain(name), plain(town)):
         street = ""
     lat, lng = (round(place["bbox"][side], 5) for side in ("ymin", "xmin"))
-    return [name, TYPE_OF[place["basic_category"]], street, town, lat, lng, website_of(place)]
+    row = [name, TYPE_OF[place["basic_category"]], street, town, lat, lng, website_of(place)]
+    known_for = KNOWN_FOR.get((place["taxonomy"] or {}).get("primary"))
+    return [*row, known_for] if known_for else row
+
+
+def is_closed(name):
+    """Whether the name says so, as in "Libanesa Bakery - CLOSED"."""
+    return bool(re.search(r"\b(closed|cerrado)\W*$", plain(name)))
 
 
 def is_misplaced(row, towns):
@@ -136,6 +153,7 @@ def main():
         if p["basic_category"] in TYPE_OF
         and p["operating_status"] != "permanently_closed"
         and p["names"] and tidy(p["names"]["primary"])
+        and not is_closed(tidy(p["names"]["primary"]))
     ]
     # Best known first, which is also the order they are suggested in.
     places.sort(key=lambda p: (-p["confidence"], p["id"]))
@@ -151,6 +169,8 @@ def main():
         twin = next((t for t in twins if meters(t, row) < reach), None)
         if twin:
             twin[6] = twin[6] or row[6]
+            if len(twin) < len(row) and twin[1] == row[1]:
+                twin.append(row[7])
             continue
         twins.append(row)
         rows.append(row)

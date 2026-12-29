@@ -15,6 +15,7 @@ import { field, primaryButton, secondaryButton, sectionTitle } from './tripStyle
 import { typeLabel, typesOf } from '../data/categories'
 import { deleteLocation, insertLocation, updateLocation } from '../data/locations'
 import type { GooglePlace } from '../data/googlePlace'
+import type { IslandPlace } from '../data/islandPlaces'
 import { insertPost, uploadPhotos } from '../data/posts'
 import { addItem, addReservedItem, deleteItem } from '../data/trips'
 import { useLocations } from '../hooks/useLocations'
@@ -37,11 +38,14 @@ function isAutomatic(link: string, place: Location): boolean {
 export default function LocationForm({
   existing,
   startingName = '',
+  startingPlace,
   spot,
 }: {
   existing?: Location
   /** What to call a new place to begin with, such as what was searched for. */
   startingName?: string
+  /** The one it is from the island list, to fill in what's known about it. */
+  startingPlace?: IslandPlace
   /** Where to put a new place on the trip it's being added from. */
   spot?: TripSpot
 }) {
@@ -55,23 +59,34 @@ export default function LocationForm({
 
   const [name, setName] = useState(existing?.name ?? startingName)
   const [nickname, setNickname] = useState(existing?.nickname ?? '')
-  const [types, setTypes] = useState<CategoryId[]>(existing ? typesOf(existing) : [])
-  const [facts, setFacts] = useState<FactId[]>(existing?.facts ?? [])
+  const [types, setTypes] = useState<CategoryId[]>(
+    existing ? typesOf(existing) : startingPlace ? [startingPlace.category] : []
+  )
+  const [facts, setFacts] = useState<FactId[]>(
+    existing?.facts ??
+      (startingPlace?.knownFor && startingPlace.knownFor !== 'fast food'
+        ? [startingPlace.knownFor]
+        : [])
+  )
   const [hours, setHours] = useState<PlaceHours | null>(() => readHours(existing?.hours))
   const [phone, setPhone] = useState(existing?.phone ?? '')
   // Without the columns there is nowhere to save these to yet.
   const canSaveHours = (existing ? [existing] : locations).some((l) => l.hours !== undefined)
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(
-    existing ? { lat: existing.latitude, lng: existing.longitude } : null
+    existing
+      ? { lat: existing.latitude, lng: existing.longitude }
+      : startingPlace
+        ? { lat: startingPlace.lat, lng: startingPlace.lng }
+        : null
   )
-  const [website, setWebsite] = useState(existing?.website_url ?? '')
+  const [website, setWebsite] = useState(existing?.website_url ?? startingPlace?.website ?? '')
   const [gmaps, setGmaps] = useState(() =>
     // An automatic link is made again on save, so that it follows the pin.
     existing?.gmaps_url && !isAutomatic(existing.gmaps_url, existing)
       ? existing.gmaps_url
       : ''
   )
-  const [address, setAddress] = useState(existing?.address ?? '')
+  const [address, setAddress] = useState(existing?.address ?? startingPlace?.address ?? '')
   // What the last Google link filled in.
   const filledName = useRef('')
   const filledType = useRef<CategoryId | null>(null)
@@ -280,7 +295,7 @@ export default function LocationForm({
           <PlaceNameField
             value={name}
             onChange={setName}
-            startOpen={startingName !== ''}
+            startOpen={startingName !== '' && !startingPlace}
             onSiteHint={
               spot ? 'On the site already: put it on your trip' : 'On the site already: open it'
             }

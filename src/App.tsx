@@ -11,6 +11,7 @@ import ProtectedRoute from './components/ProtectedRoute'
 import Footer from './components/Footer'
 import TabBar from './components/TabBar'
 import Places from './pages/Places'
+import Find from './pages/Find'
 import AddLocation from './pages/AddLocation'
 import LocationDetail from './pages/LocationDetail'
 import Login from './pages/Login'
@@ -63,6 +64,7 @@ export default function App() {
       <main ref={mainRef} tabIndex={-1} className="isolate flex-1">
         <Routes>
           <Route path="/" element={<Places />} />
+          <Route path="/find" element={<Find />} />
           {/* The list used to be its own page. */}
           <Route
             path="/list"

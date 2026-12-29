@@ -3,13 +3,12 @@ import Icon from './Icon'
 import { field } from './tripStyles'
 import { getCategory, typeLabel } from '../data/categories'
 import type { GooglePlace } from '../data/googlePlace'
-import { matchPlaces, wordTest, type IslandPlace } from '../data/islandPlaces'
+import { isSamePlace, matchPlaces, wordTest, type IslandPlace } from '../data/islandPlaces'
 import { useIslandPlaces } from '../hooks/useIslandPlaces'
 import { useLocations } from '../hooks/useLocations'
-import { distanceMeters } from '../lib/geo'
 import type { IconName } from '../lib/icons'
 import { isCalled, plain } from '../lib/names'
-import type { Location, LocationWithStats } from '../lib/types'
+import type { Location } from '../lib/types'
 
 const MAX_ON_SITE = 4
 /** Pixels wanted below the field for the list, before scrolling to make room. */
@@ -203,15 +202,6 @@ export default function PlaceNameField({
         {note}
       </p>
     </div>
-  )
-}
-
-/** Whether a place from the island list is one that's on the site already. */
-function isSamePlace(place: LocationWithStats, result: IslandPlace): boolean {
-  const [a, b] = [plain(place.name), plain(result.name)]
-  return (
-    (a.includes(b) || b.includes(a)) &&
-    distanceMeters({ lat: place.latitude, lng: place.longitude }, result) < 1000
   )
 }
 

@@ -1,6 +1,7 @@
+import { distanceMeters } from '../lib/geo'
 import { plain } from '../lib/names'
 import { townAt } from '../lib/regions'
-import type { CategoryId } from '../lib/types'
+import type { CategoryId, LocationWithStats } from '../lib/types'
 
 /** A place in public/island-places.json, which scripts/update-places.py makes. */
 export interface IslandPlace {
@@ -10,7 +11,11 @@ export interface IslandPlace {
   lat: number
   lng: number
   website: string | null
+  knownFor: KnownFor | null
 }
+
+/** What some places to eat are known for. Coffee includes bakeries. */
+type KnownFor = 'coffee' | 'breakfast' | 'fast food'
 
 type Row = [
   name: string,
@@ -20,6 +25,7 @@ type Row = [
   lat: number,
   lng: number,
   website: string,
+  knownFor?: KnownFor,
 ]
 
 /** The list, best-known places first, with names ready to compare. */
@@ -101,7 +107,8 @@ export function matchPlaces(
   return results
 }
 
-function toPlace([name, category, street, town, lat, lng, website]: Row): IslandPlace {
+export function toPlace(row: Row): IslandPlace {
+  const [name, category, street, town, lat, lng, website, knownFor] = row
   const inTown = town || townAt(lat, lng)?.name
   const hasTown = !inTown || plain(street).includes(plain(inTown))
   const hasState = hasTown && /\b(pr|puerto rico)$/i.test(street)
@@ -113,5 +120,15 @@ function toPlace([name, category, street, town, lat, lng, website]: Row): Island
     lat,
     lng,
     website: website || null,
+    knownFor: knownFor ?? null,
   }
+}
+
+/** Whether a place from the island list is one that's on the site already. */
+export function isSamePlace(place: LocationWithStats, result: IslandPlace): boolean {
+  const [a, b] = [plain(place.name), plain(result.name)]
+  return (
+    (a.includes(b) || b.includes(a)) &&
+    distanceMeters({ lat: place.latitude, lng: place.longitude }, result) < 1000
+  )
 }

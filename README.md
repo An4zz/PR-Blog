@@ -26,6 +26,9 @@ tips, and a map of the island. (Currently centered on Puerto Rico.)
   rating, price and quick facts.
 - **San Juan map** drawn by neighborhood, from Old San Juan to Isla Verde: pick one
   for its streets, or use the Neighborhood menu.
+- **Quick buttons** for coffee, breakfast, beaches and more: one tap lists the closest,
+  the family's first and then ones that aren't on the site yet, or pick another area.
+  Typing "coffee in Rincón" works too.
 - **Add form** with current-location / address-search / click-on-map pin,
   multiple photo uploads (drag them in on a computer), and optional Google Maps / website links. Pasting a
   Google share link fills in the name, type, pin and website where it can.
