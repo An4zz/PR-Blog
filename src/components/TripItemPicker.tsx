@@ -25,6 +25,7 @@ import type {
   TripSpot,
   TripWithDetails,
 } from '../lib/types'
+import { MAX } from '../lib/limits'
 
 const MAX_PLACES = 6
 
@@ -345,6 +346,7 @@ function NewPlaceForm({
         <input
           required
           value={name}
+          maxLength={MAX.name}
           onChange={(e) => setName(e.target.value)}
           className={field}
         />

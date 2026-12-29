@@ -18,8 +18,7 @@ const isTimes = (t: Partial<OpenTimes> | null): t is OpenTimes =>
   Array.isArray(t?.days) &&
   t.days.length > 0 &&
   t.days.every((d) => WEEK.includes(d)) &&
-  TIME.test(t.open ?? '') &&
-  TIME.test(t.close ?? '')
+  [t.open, t.close].every((time) => typeof time === 'string' && TIME.test(time))
 
 /** The hours as saved, without anything that doesn't make sense. */
 export function readHours(saved: PlaceHours | null | undefined): PlaceHours | null {

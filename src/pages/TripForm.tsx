@@ -26,6 +26,7 @@ import {
   tripPhotos,
 } from '../lib/trips'
 import type { TripWithDetails } from '../lib/types'
+import { MAX } from '../lib/limits'
 
 const MAX_DAYS = 60
 
@@ -192,6 +193,7 @@ function TripForm({
           <input
             required
             value={title}
+            maxLength={MAX.name}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="e.g. West coast week"
             className={field}
@@ -260,6 +262,7 @@ function TripForm({
           <textarea
             rows={2}
             value={summary}
+            maxLength={MAX.text}
             onChange={(e) => setSummary(e.target.value)}
             placeholder="One line about the trip, shown on its card"
             className={field}

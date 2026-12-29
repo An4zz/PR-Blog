@@ -3,6 +3,7 @@ import { distanceMeters } from './geo'
 import { mapsLink } from './mapsLink'
 import { hoodAt, townAt, type Hood, type Town } from './regions'
 import type { LocationWithStats } from './types'
+import { webLink } from './webLink'
 
 /** About half an hour's drive. */
 const MAX_NEARBY_MILES = 15
@@ -33,7 +34,7 @@ export function placeKind(place: MappedPlace): string {
 }
 
 export function directionsUrl(place: LocationWithStats): string {
-  return place.gmaps_url || mapsLink(place)
+  return webLink(place.gmaps_url ?? '') ?? mapsLink(place)
 }
 
 /** The closest other places, nearest first, with the distance in miles. */

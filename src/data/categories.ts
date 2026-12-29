@@ -5,6 +5,7 @@ export interface Category {
   label: string
 }
 
+/** A new one also has to be added to the lists in supabase/setup.sql. */
 export const CATEGORIES: Category[] = [
   { id: 'beach', label: 'Beach' },
   { id: 'restaurant', label: 'Restaurant' },
@@ -22,7 +23,7 @@ const CATEGORY_MAP: Record<CategoryId, Category> = Object.fromEntries(
 ) as Record<CategoryId, Category>
 
 export function getCategory(id: CategoryId): Category {
-  return CATEGORY_MAP[id] ?? CATEGORY_MAP.other
+  return Object.hasOwn(CATEGORY_MAP, id) ? CATEGORY_MAP[id] : CATEGORY_MAP.other
 }
 
 /** Everything a place is, main type first. */

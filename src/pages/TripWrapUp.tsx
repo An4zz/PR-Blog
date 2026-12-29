@@ -34,6 +34,7 @@ import {
   locationOf,
 } from '../lib/trips'
 import type { TripItem, TripWithDetails } from '../lib/types'
+import { MAX } from '../lib/limits'
 
 /** A review being written, before it's posted. */
 interface Draft {
@@ -384,6 +385,7 @@ function WrapUpItem({
                   aria-label={`Notes on ${item.name}`}
                   placeholder="Best time to go, what to order, parking tips…"
                   value={draft.notes}
+                  maxLength={MAX.text}
                   onChange={(e) => onDraft({ ...draft, notes: e.target.value })}
                   className={field}
                 />

@@ -227,6 +227,11 @@ https://ven-conmigo.com/
 - **Security**: the anon key in the bundle is public by design — all writes are
   gated by Row Level Security: you must be logged in to post, and can only
   change what you posted yourself (admins can change anything).
+- **Malicious text**: everything typed is stored and shown as plain text, never run, so
+  SQL or HTML in a review is just words. `src/lib/webLink.ts` only lets normal web links
+  through, limits in the database (`supabase/safe-text.sql`) cover anyone who skips the
+  forms, and `contentPolicy` in `vite.config.ts` tells browsers to run only the site's own
+  code and contact only the services it uses. A new outside service has to be added there.
 
 ## Project structure
 

@@ -41,9 +41,11 @@ export type IconName = CategoryId | keyof typeof PATHS
 
 /** The icon as markup, for places React doesn't render (Leaflet markers). */
 export function iconSvg(name: IconName, size = 22, filled = false): string {
+  // A place's type comes from the database, so it could be anything.
+  const path = Object.hasOwn(PATHS, name) ? PATHS[name] : PATHS.other
   return (
     `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" ` +
     `fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" ` +
-    `stroke-linecap="round" stroke-linejoin="round">${PATHS[name]}</svg>`
+    `stroke-linecap="round" stroke-linejoin="round">${path}</svg>`
   )
 }

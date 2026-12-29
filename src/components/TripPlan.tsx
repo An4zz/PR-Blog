@@ -54,6 +54,7 @@ import type {
   TripItem,
   TripWithDetails,
 } from '../lib/types'
+import { MAX } from '../lib/limits'
 
 /** Runs a change to the trip, then refreshes it. */
 type Save = (change: () => Promise<void>) => Promise<boolean>
@@ -343,6 +344,7 @@ function Day({
             </span>
             <input
               value={title}
+              maxLength={MAX.name}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Rincón beaches"
               className={field}
@@ -566,6 +568,7 @@ function Item({
             <textarea
               rows={2}
               value={note}
+              maxLength={MAX.text}
               onChange={(e) => setNote(e.target.value)}
               placeholder="What to bring, where to park…"
               className={field}

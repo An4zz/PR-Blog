@@ -23,16 +23,17 @@ import {
   linkFromHtml,
   parseReservation,
   tripDayDates,
-  webLink,
   type ParsedReservation,
 } from '../lib/reservation'
 import { dayLabel } from '../lib/trips'
+import { webLink } from '../lib/webLink'
 import type {
   LocationWithStats,
   NewTripItem,
   TripItem,
   TripWithDetails,
 } from '../lib/types'
+import { MAX } from '../lib/limits'
 
 const MAX_CHOICES = 3
 const label = 'text-sm font-medium text-slate-700'
@@ -230,6 +231,7 @@ export default function ReservationDialog({ trip, item, onClose }: Props) {
                 <input
                   required
                   value={name}
+                  maxLength={MAX.name}
                   onChange={(e) => {
                     setName(e.target.value)
                     setPicked(null)
