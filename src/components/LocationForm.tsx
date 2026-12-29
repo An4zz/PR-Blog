@@ -14,14 +14,17 @@ import { typeLabel, typesOf } from '../data/categories'
 import { deleteLocation, insertLocation, updateLocation } from '../data/locations'
 import type { GooglePlace } from '../data/googlePlace'
 import { insertPost, uploadPhotos } from '../data/posts'
+import { addItem, addReservedItem, deleteItem } from '../data/trips'
 import { useLocations } from '../hooks/useLocations'
 import { useSavedPlaces } from '../hooks/useSavedPlaces'
+import { useTrips } from '../hooks/useTrips'
 import { useAuth } from '../context/AuthContext'
 import { findDuplicates } from '../lib/geo'
 import { friendlyError } from '../lib/errors'
 import { mapsLink } from '../lib/mapsLink'
 import { plain } from '../lib/names'
-import type { CategoryId, FactId, Location, NewLocation } from '../lib/types'
+import { dayLabel } from '../lib/trips'
+import type { CategoryId, FactId, Location, NewLocation, TripSpot } from '../lib/types'
 
 /** Whether a saved Google Maps link was made from the pin or address. */
 function isAutomatic(link: string, place: Location): boolean {
@@ -31,15 +34,20 @@ function isAutomatic(link: string, place: Location): boolean {
 export default function LocationForm({
   existing,
   startingName = '',
+  spot,
 }: {
   existing?: Location
   /** What to call a new place to begin with, such as what was searched for. */
   startingName?: string
+  /** Where to put a new place on the trip it's being added from. */
+  spot?: TripSpot
 }) {
   const navigate = useNavigate()
   const { locations, reload } = useLocations()
   const { displayName } = useAuth()
   const { ready: canSave, setSaved } = useSavedPlaces()
+  const { trips, reload: reloadTrips } = useTrips()
+  const trip = spot && trips.find((t) => t.id === spot.trip_id)
   const isEdit = Boolean(existing)
 
   const [name, setName] = useState(existing?.name ?? startingName)
@@ -63,7 +71,7 @@ export default function LocationForm({
   const filledWebsite = useRef('')
 
   // First review (create mode only).
-  const [been, setBeen] = useState(true)
+  const [been, setBeen] = useState(!spot || spot.done)
   const [rating, setRating] = useState(5)
   const [price, setPrice] = useState<number | null>(null)
   const [notes, setNotes] = useState('')
@@ -113,6 +121,31 @@ export default function LocationForm({
     filledWebsite.current = place.website ?? ''
   }
 
+  /** Returns the id of the new thing on the trip. */
+  function putOnTrip(
+    { trip_id, reservation, ...where }: TripSpot,
+    place: Location
+  ): Promise<string> {
+    const item = { ...where, name: place.name, location_id: place.id }
+    return reservation
+      ? addReservedItem(trip_id, item, reservation, displayName)
+      : addItem(trip_id, item, displayName)
+  }
+
+  /** It was on the blog after all, so put that one on the trip. */
+  async function pickExisting(to: TripSpot, place: Location) {
+    setError(null)
+    setBusy(true)
+    try {
+      await putOnTrip(to, place)
+      await reloadTrips()
+      navigate(-1)
+    } catch (err) {
+      setError(friendlyError(err))
+      setBusy(false)
+    }
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     setError(null)
@@ -156,35 +189,35 @@ export default function LocationForm({
         return
       }
 
-      if (!been) {
-        const location = await insertLocation(payload)
-        try {
-          await setSaved(location.id, true)
-        } catch (err) {
-          // Don't leave it behind, or trying again adds a second one.
-          await deleteLocation(location.id)
-          throw err
-        }
-        await reload()
-        navigate(`/location/${location.id}`)
-        return
-      }
-
       // Upload photos FIRST so a storage error can't leave an orphan location
       // with no review.
-      const photo_urls = files.length ? await uploadPhotos(files) : []
+      const photo_urls = been && files.length ? await uploadPhotos(files) : []
       const location = await insertLocation(payload)
-      await insertPost({
-        location_id: location.id,
-        rating,
-        // Left out when there is none, so saving works before the column exists.
-        ...(price && { price }),
-        notes: notes.trim() || null,
-        photo_urls,
-        author_name: displayName,
-      })
-      await reload()
-      navigate(`/location/${location.id}`)
+      let itemId: string | null = null
+      try {
+        if (spot) itemId = await putOnTrip(spot, location)
+        if (been) {
+          await insertPost({
+            location_id: location.id,
+            rating,
+            // Left out when there is none, so saving works before the column exists.
+            ...(price && { price }),
+            notes: notes.trim() || null,
+            photo_urls,
+            author_name: displayName,
+            // On a trip still being planned, it's about an earlier visit.
+            ...(spot?.done && itemId && { trip_item_id: itemId }),
+          })
+        } else if (!spot) await setSaved(location.id, true)
+      } catch (err) {
+        // Don't leave them behind, or trying again adds a second one.
+        if (itemId) await deleteItem(itemId)
+        await deleteLocation(location.id)
+        throw err
+      }
+      await Promise.all([reload(), spot && reloadTrips()])
+      if (spot) navigate(-1)
+      else navigate(`/location/${location.id}`)
     } catch (err) {
       setError(friendlyError(err))
       setBusy(false)
@@ -193,7 +226,22 @@ export default function LocationForm({
 
   return (
     <>
-      <PageHeader title={isEdit ? 'Edit place' : 'Add a place'} />
+      <PageHeader
+        title={isEdit ? 'Edit place' : 'Add a place'}
+        below={
+          spot && (
+            <p>
+              It goes on the site and on{' '}
+              <strong>
+                {[trip?.title ?? 'your trip', trip && dayLabel(trip, spot.day_id)]
+                  .filter(Boolean)
+                  .join(', ')}
+              </strong>
+              .
+            </p>
+          )
+        }
+      />
       <form
         onSubmit={handleSubmit}
         className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 pb-12 pt-6"
@@ -224,22 +272,40 @@ export default function LocationForm({
         {duplicates.length > 0 && (
           <div className="rounded-xl bg-sun p-4">
             <p className="font-bold">
-              Is it one of these existing places? Add your review there instead of
-              creating a duplicate:
+              {spot
+                ? 'Is it one of these existing places? Tap it to put it on your trip instead of creating a duplicate:'
+                : 'Is it one of these existing places? Add your review there instead of creating a duplicate:'}
             </p>
             <ul className="mt-2 flex flex-col gap-1">
-              {duplicates.map((l) => (
-                <li key={l.id}>
-                  <Link
-                    to={`/location/${l.id}`}
-                    className="inline-flex min-h-11 items-center gap-2 font-bold underline"
-                  >
+              {duplicates.map((l) => {
+                const place = (
+                  <>
                     <Icon name={l.category} size={20} />
                     {l.name}
                     {l.nickname && `, “${l.nickname}”`} ({typeLabel(l)})
-                  </Link>
-                </li>
-              ))}
+                  </>
+                )
+                const look =
+                  'inline-flex min-h-11 items-center gap-2 text-left font-bold underline'
+                return (
+                  <li key={l.id}>
+                    {spot ? (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => pickExisting(spot, l)}
+                        className={look}
+                      >
+                        {place}
+                      </button>
+                    ) : (
+                      <Link to={`/location/${l.id}`} className={look}>
+                        {place}
+                      </Link>
+                    )}
+                  </li>
+                )
+              })}
             </ul>
           </div>
         )}
@@ -294,7 +360,7 @@ export default function LocationForm({
         </div>
 
         {/* First review (create mode only) */}
-        {!isEdit && canSave && (
+        {!isEdit && (spot || canSave) && (
           <fieldset>
             <legend className="mb-1 text-sm font-medium text-slate-700">
               Have you been?
@@ -302,7 +368,7 @@ export default function LocationForm({
             <div className="flex flex-wrap gap-2">
               {[
                 { value: true, label: 'Yes, I’ll review it' },
-                { value: false, label: 'Not yet, I want to go' },
+                { value: false, label: spot ? 'Not yet' : 'Not yet, I want to go' },
               ].map(({ value, label }) => (
                 <label
                   key={label}
@@ -321,7 +387,9 @@ export default function LocationForm({
             </div>
             {!been && (
               <p className="mt-2 text-slate-600">
-                Everyone can see the place, but only you can see it’s on your list.
+                {spot
+                  ? 'Everyone can see the place, but only people on the trip can see the plan.'
+                  : 'Everyone can see the place, but only you can see it’s on your list.'}
               </p>
             )}
           </fieldset>
