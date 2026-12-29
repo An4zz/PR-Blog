@@ -4,6 +4,7 @@ import type {
   Location,
   LocationWithStats,
   NewLocation,
+  PlaceHours,
   Post,
 } from '../lib/types'
 import { SAMPLE_LOCATIONS, SAMPLE_POSTS } from './sampleData'
@@ -79,6 +80,20 @@ export async function updateLocation(
 /** Replaces a place's facts. Unlike the rest of a place, anyone logged in can. */
 export async function saveFacts(id: string, facts: FactId[]): Promise<void> {
   const { error } = await supabase.rpc('set_place_facts', { place: id, new_facts: facts })
+  if (error) throw error
+}
+
+/** Replaces a place's hours and phone number, which anyone logged in can do too. */
+export async function saveHours(
+  id: string,
+  hours: PlaceHours | null,
+  phone: string | null
+): Promise<void> {
+  const { error } = await supabase.rpc('set_place_hours', {
+    place: id,
+    new_hours: hours,
+    new_phone: phone,
+  })
   if (error) throw error
 }
 

@@ -38,6 +38,12 @@ alter table public.locations add column if not exists other_types text[];
 -- src/data/facts.ts.
 alter table public.locations add column if not exists facts text[]
   check (cardinality(facts) <= 20);
+-- Opening hours and phone number. The shape of the hours is PlaceHours in
+-- src/lib/types.ts.
+alter table public.locations add column if not exists hours jsonb
+  check (jsonb_typeof(hours) = 'object' and length(hours::text) <= 4000);
+alter table public.locations add column if not exists phone text
+  check (length(phone) <= 40);
 
 -- 2. Posts (a visit/review of a location) ------------------------------------
 create table if not exists public.posts (
@@ -140,6 +146,16 @@ language sql security definer set search_path = ''
 as $$ update public.locations set facts = new_facts where id = place $$;
 revoke execute on function public.set_place_facts(uuid, text[]) from public, anon;
 grant execute on function public.set_place_facts(uuid, text[]) to authenticated;
+
+-- The same goes for hours and phone numbers, which change more often than the rest.
+create or replace function public.set_place_hours(place uuid, new_hours jsonb, new_phone text)
+returns void
+language sql security definer set search_path = ''
+as $$
+  update public.locations set hours = new_hours, phone = new_phone where id = place
+$$;
+revoke execute on function public.set_place_hours(uuid, jsonb, text) from public, anon;
+grant execute on function public.set_place_hours(uuid, jsonb, text) to authenticated;
 
 -- 4b. Feedback (bug reports + suggestions) -----------------------------------
 -- Anyone (even anonymous visitors) can submit; only logged-in users can read

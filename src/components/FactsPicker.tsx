@@ -1,20 +1,27 @@
 import FactToggle from './FactToggle'
-import { factGroupsFor, toggleFact } from '../data/facts'
+import { factGroupsFor, MEALS, toggleFact } from '../data/facts'
 import type { CategoryId, FactId } from '../lib/types'
 
 /** Pick what's true of a place. Anything left alone counts as not known. */
 export default function FactsPicker({
   types,
+  part = 'all',
   value,
   onChange,
 }: {
   types: CategoryId[]
+  /** Just the meals, or everything but them. */
+  part?: 'all' | 'meals' | 'rest'
   value: FactId[]
   onChange: (facts: FactId[]) => void
 }) {
+  const groups = factGroupsFor(types, value).filter(
+    (g) => part === 'all' || (g === MEALS) === (part === 'meals')
+  )
+  if (groups.length === 0) return null
   return (
     <div className="flex flex-col gap-4">
-      {factGroupsFor(types, value).map((group) => (
+      {groups.map((group) => (
         <fieldset key={group.label} className="min-w-0">
           <legend className="mb-1.5 text-sm font-medium text-slate-700">
             {group.label}

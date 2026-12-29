@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import FactsPicker from './FactsPicker'
+import HoursPicker from './HoursPicker'
 import GoogleLinkFill from './GoogleLinkFill'
 import Icon from './Icon'
 import LocationPicker from './LocationPicker'
@@ -21,11 +22,12 @@ import { useSavedPlaces } from '../hooks/useSavedPlaces'
 import { useTrips } from '../hooks/useTrips'
 import { useAuth } from '../context/AuthContext'
 import { findDuplicates } from '../lib/geo'
+import { hoursProblem, islandToday, readHours } from '../lib/hours'
 import { friendlyError } from '../lib/errors'
 import { mapsLink } from '../lib/mapsLink'
 import { plain } from '../lib/names'
 import { dayLabel } from '../lib/trips'
-import type { CategoryId, FactId, Location, NewLocation, TripSpot } from '../lib/types'
+import type { CategoryId, FactId, Location, NewLocation, PlaceHours, TripSpot } from '../lib/types'
 
 /** Whether a saved Google Maps link was made from the pin or address. */
 function isAutomatic(link: string, place: Location): boolean {
@@ -55,6 +57,10 @@ export default function LocationForm({
   const [nickname, setNickname] = useState(existing?.nickname ?? '')
   const [types, setTypes] = useState<CategoryId[]>(existing ? typesOf(existing) : [])
   const [facts, setFacts] = useState<FactId[]>(existing?.facts ?? [])
+  const [hours, setHours] = useState<PlaceHours | null>(() => readHours(existing?.hours))
+  const [phone, setPhone] = useState(existing?.phone ?? '')
+  // Without the columns there is nowhere to save these to yet.
+  const canSaveHours = (existing ? [existing] : locations).some((l) => l.hours !== undefined)
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(
     existing ? { lat: existing.latitude, lng: existing.longitude } : null
   )
@@ -154,6 +160,11 @@ export default function LocationForm({
     if (!name.trim()) return setError('Please enter a name.')
     if (types.length === 0) return setError('Please pick at least one type.')
     if (!coords) return setError('Please set the location on the map.')
+    const problem = hoursProblem(hours?.times ?? [])
+    if (problem) return setError(problem)
+    const openHours = readHours(hours && { ...hours, note: hours.note?.trim() || null })
+    const sameHours =
+      JSON.stringify(openHours) === JSON.stringify(readHours(existing?.hours))
 
     setBusy(true)
     try {
@@ -171,6 +182,12 @@ export default function LocationForm({
           other_types: types.slice(1),
         }),
         ...((facts.length > 0 || existing?.facts) && { facts }),
+        ...(canSaveHours && {
+          // Left alone, they were last checked when they were before.
+          hours:
+            openHours && !sameHours ? { ...openHours, checked: islandToday() } : openHours,
+          phone: phone.trim() || null,
+        }),
         ...((address.trim() || existing?.address) && {
           address: address.trim() || null,
         }),
@@ -329,6 +346,7 @@ export default function LocationForm({
         )}
 
         <TypePicker value={types} onChange={setTypes} />
+        <FactsPicker types={types} part="meals" value={facts} onChange={setFacts} />
 
         <div className="flex flex-col gap-1">
           <span className="text-sm font-medium text-slate-700">Location *</span>
@@ -371,10 +389,22 @@ export default function LocationForm({
           </label>
         </div>
 
+        {canSaveHours && (
+          <div className="flex flex-col gap-3">
+            <h2 className={sectionTitle}>Hours and phone</h2>
+            <HoursPicker
+              hours={hours}
+              onHours={setHours}
+              phone={phone}
+              onPhone={setPhone}
+            />
+          </div>
+        )}
+
         <div className="flex flex-col gap-3">
           <h2 className={sectionTitle}>Good to know</h2>
           <p>Optional. Pick what you know and leave the rest blank.</p>
-          <FactsPicker types={types} value={facts} onChange={setFacts} />
+          <FactsPicker types={types} part="rest" value={facts} onChange={setFacts} />
         </div>
 
         {/* First review (create mode only) */}

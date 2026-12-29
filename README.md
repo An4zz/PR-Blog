@@ -207,6 +207,13 @@ https://ven-conmigo.com/
   in `src/data/facts.ts`. A place shows only what someone picked, so anything missing
   is unknown rather than a no. Anyone logged in can change them, through
   `set_place_facts`. `supabase/quick-facts.sql` adds them and fills in 9 places.
+- **Meals**: breakfast, lunch, dinner and coffee shop / bakery are quick facts too, asked
+  about under the type on the form and filtered in a row of their own.
+- **Hours and phone**: in `locations.hours` (read with `src/lib/hours.ts`) and
+  `locations.phone`. "Open until 9 PM" goes by Puerto Rico's clock. Anyone logged in can
+  change them, through `set_place_hours`. `supabase/hours.sql` adds them and fills in the
+  places to eat that were on the blog. They don't update themselves, so the page says when
+  they were last checked.
 - **Photos** are redrawn in the browser (`src/lib/image.ts`), which also drops hidden
   details like GPS, then uploaded to the public `photos` Supabase Storage bucket in two
   sizes: a full JPEG (longest side 1920px) and a small one under `small/` for lists and
