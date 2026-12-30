@@ -94,6 +94,7 @@ export default function LocationForm({
       : ''
   )
   const [address, setAddress] = useState(existing?.address ?? startingPlace?.address ?? '')
+  const [showLink, setShowLink] = useState(false)
   // What the last Google link filled in.
   const filledName = useRef('')
   const filledType = useRef<CategoryId | null>(null)
@@ -348,8 +349,6 @@ export default function LocationForm({
         onSubmit={handleSubmit}
         className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 pb-12 pt-6"
       >
-        <GoogleLinkFill knownAs={name} onFill={fillFrom} />
-
         {isEdit ? (
           <label className="flex flex-col gap-1">
             <span className="text-sm font-medium text-slate-700">Name *</span>
@@ -374,8 +373,15 @@ export default function LocationForm({
               else navigate(`/location/${place.id}`)
             }}
             onFill={(place) => fillFrom(place, true)}
+            onPasteLink={() => setShowLink(true)}
           />
         )}
+        <GoogleLinkFill
+          open={showLink}
+          onToggle={() => setShowLink((shown) => !shown)}
+          knownAs={name}
+          onFill={fillFrom}
+        />
 
         <label className="flex flex-col gap-1">
           <span className="text-sm font-medium text-slate-700">What we call it</span>

@@ -32,6 +32,7 @@ import { islandAddPath, islandGoogleUrl } from '../lib/islandLinks'
 import { plain } from '../lib/names'
 import { withTown, type MappedPlace } from '../lib/places'
 import { hoodAt, townAt } from '../lib/regions'
+import { webLink } from '../lib/webLink'
 
 /** About half an hour's drive, and enough to take in the biggest town. */
 const MAX_MILES = 15
@@ -495,6 +496,7 @@ function NewRow({ place, miles }: { place: IslandPlace; miles: number | null }) 
   const town = townAt(place.lat, place.lng)
   const area = hoodAt(town, place.lat, place.lng) ?? town
   const street = place.address.split(',')[0]
+  const website = webLink(place.website ?? '')
   return (
     <article className="border-b-2 border-mist pt-3">
       <span className="flex items-baseline justify-between gap-3">
@@ -507,6 +509,22 @@ function NewRow({ place, miles }: { place: IslandPlace; miles: number | null }) 
         {[...new Set([street, area?.name])].filter((s) => s && s !== 'PR').join(', ')}
       </p>
       <p className="flex flex-wrap gap-x-5 text-lagoon">
+        {place.phone && (
+          <a href={`tel:${place.phone}`} className={textButton}>
+            <span className="sr-only">Call {place.name}: </span>
+            {place.phone}
+          </a>
+        )}
+        {website && (
+          <a
+            href={website}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={textButton}
+          >
+            Website<span className="sr-only">: {place.name}</span>
+          </a>
+        )}
         <a
           href={islandGoogleUrl(place)}
           target="_blank"

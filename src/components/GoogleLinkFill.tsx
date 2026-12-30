@@ -3,13 +3,17 @@ import { lookUpGooglePlace, type GooglePlace } from '../data/googlePlace'
 import { getCategory } from '../data/categories'
 import { findUrl } from '../lib/googleLink'
 import { friendlyError } from '../lib/errors'
-import { field, primaryButton } from './tripStyles'
+import { field, primaryButton, textButton } from './tripStyles'
 
-/** Paste a Google link to fill in the rest of the form. */
+/** Paste a Google link to fill in the rest of the form. Folded away until it's wanted. */
 export default function GoogleLinkFill({
+  open,
+  onToggle,
   knownAs,
   onFill,
 }: {
+  open: boolean
+  onToggle: () => void
   /** The name typed in the form so far. */
   knownAs: string
   onFill: (place: GooglePlace) => void
@@ -35,54 +39,67 @@ export default function GoogleLinkFill({
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-2xl bg-sun p-4 md:p-5">
-      <label htmlFor="google-link" className="text-lg font-extrabold">
-        Have a Google link?
-      </label>
-      <p id="google-link-help">
-        Open the place in Google Maps or Google search, tap Share and copy the link. Paste it here to
-        fill in the details below. If you’ve already typed your own name for it, that’s
-        kept too.
-      </p>
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <input
-          id="google-link"
-          aria-describedby="google-link-help"
-          value={link}
-          onChange={(e) => setLink(e.target.value)}
-          onPaste={(e) => {
-            const text = e.clipboardData.getData('text')
-            const url = findUrl(text)
-            if (busy || !url) return
-            e.preventDefault()
-            setLink(url)
-            fill(url)
-          }}
-          onKeyDown={(e) => {
-            if (e.key !== 'Enter') return
-            e.preventDefault() // Don't submit the whole form.
-            fill(link)
-          }}
-          placeholder="Paste the link here"
-          inputMode="url"
-          autoComplete="off"
-          className={field}
-        />
-        <button
-          type="button"
-          disabled={busy || !link.trim()}
-          onClick={() => fill(link)}
-          className={`${primaryButton} shrink-0`}
-        >
-          {busy ? 'Looking it up…' : 'Fill in details'}
-        </button>
-      </div>
-      {error && (
-        <p role="alert" className="rounded-md bg-white p-3 text-red-700">
-          {error}
-        </p>
+    <div>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={onToggle}
+        className={textButton}
+      >
+        {open ? 'Hide the Google link box' : 'Have a Google link? Paste it here'}
+      </button>
+      {open && (
+        <div className="mt-2 flex flex-col gap-2 rounded-2xl border-2 border-ink bg-white p-4 md:p-5">
+          <label htmlFor="google-link" className="text-lg font-extrabold">
+            Google link
+          </label>
+          <p id="google-link-help">
+            Open the place in Google Maps or Google search, tap Share and copy the link. Paste it here to
+            fill in the details below. If you’ve already typed your own name for it, that’s
+            kept too.
+          </p>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              id="google-link"
+              autoFocus
+              aria-describedby="google-link-help"
+              value={link}
+              onChange={(e) => setLink(e.target.value)}
+              onPaste={(e) => {
+                const text = e.clipboardData.getData('text')
+                const url = findUrl(text)
+                if (busy || !url) return
+                e.preventDefault()
+                setLink(url)
+                fill(url)
+              }}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter') return
+                e.preventDefault() // Don't submit the whole form.
+                fill(link)
+              }}
+              placeholder="Paste the link here"
+              inputMode="url"
+              autoComplete="off"
+              className={field}
+            />
+            <button
+              type="button"
+              disabled={busy || !link.trim()}
+              onClick={() => fill(link)}
+              className={`${primaryButton} shrink-0`}
+            >
+              {busy ? 'Looking it up…' : 'Fill in details'}
+            </button>
+          </div>
+          {error && (
+            <p role="alert" className="rounded-md bg-white p-3 text-red-700">
+              {error}
+            </p>
+          )}
+          <div role="status">{filled && <Summary place={filled} />}</div>
+        </div>
       )}
-      <div role="status">{filled && <Summary place={filled} />}</div>
     </div>
   )
 }

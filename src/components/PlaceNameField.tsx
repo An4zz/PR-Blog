@@ -25,6 +25,8 @@ interface Props {
   onPickExisting: (place: Location) => void
   /** Called with the details of a place picked from the island list. */
   onFill: (place: GooglePlace) => void
+  /** Opens the box for pasting a Google link. */
+  onPasteLink: () => void
 }
 
 /** The name of a new place, suggesting ones on the site and around the island. */
@@ -35,6 +37,7 @@ export default function PlaceNameField({
   onSiteHint,
   onPickExisting,
   onFill,
+  onPasteLink,
 }: Props) {
   const id = useId()
   const { locations } = useLocations()
@@ -130,11 +133,14 @@ export default function PlaceNameField({
   }
 
   return (
-    <div ref={box} className="flex scroll-mt-4 flex-col gap-1">
-      <label htmlFor={`${id}-name`} className="text-sm font-medium text-slate-700">
-        Name *
+    <div ref={box} className="flex scroll-mt-4 flex-col gap-2 rounded-2xl bg-sun p-4 md:p-5">
+      <label htmlFor={`${id}-name`} className="text-lg font-extrabold">
+        Search for the place *
       </label>
       <div className="relative">
+        <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center">
+          <Icon name="search" size={22} />
+        </span>
         <input
           id={`${id}-name`}
           role="combobox"
@@ -152,7 +158,8 @@ export default function PlaceNameField({
           }}
           placeholder="Start typing, e.g. Flamenco Beach"
           autoComplete="off"
-          className={field}
+          enterKeyHint="search"
+          className={`${field} pl-11!`}
         />
         {searchable && (
           <div className="absolute z-[1000] mt-1 max-h-96 w-full overflow-auto rounded-md border-2 border-ink bg-white">
@@ -196,14 +203,25 @@ export default function PlaceNameField({
                 >
                   Find it in Google Maps
                 </a>
-                , then paste its share link in the box above.
+                , then{' '}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false)
+                    onPasteLink()
+                  }}
+                  className="py-2 font-bold text-lagoon underline underline-offset-4"
+                >
+                  paste its share link
+                </button>
+                .
               </p>
             )}
           </div>
         )}
       </div>
-      <p role="status" className="text-sm text-slate-700 empty:hidden">
-        {note}
+      <p role="status" className="empty:hidden">
+        {note ?? (typed ? null : 'Pick it from the list to fill in the rest. Not there? Just type its name.')}
       </p>
     </div>
   )
